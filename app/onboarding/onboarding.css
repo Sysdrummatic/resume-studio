@@ -107,7 +107,7 @@
   width: 48px;
   height: 48px;
   font-size: 1.5rem;
-  color: white;
+  color: var(--ocv-on-ink);
   border-color: var(--ed-accent);
   background: var(--ed-accent);
   box-shadow: 0 0 0 4px var(--ed-accent-bg);
@@ -366,6 +366,7 @@
   width: min(46vw, 560px);
   pointer-events: none;
   perspective: 1100px;
+  opacity: 0.35;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
   mask-image: linear-gradient(90deg, transparent, #000 45%);
 }
@@ -445,7 +446,7 @@
   opacity: 0;
 }
 .onboarding__steps li[data-state="complete"] .onboarding__step-number {
-  color: #fff;
+  color: var(--ocv-on-ink);
   background: transparent;
 }
 .onboarding__steps li[data-state="complete"] .onboarding__step-number::before {
@@ -519,7 +520,7 @@
 @media (max-width: 900px) {
   .onboarding__stack {
     width: 60vw;
-    opacity: 0.55;
+    opacity: 0.3;
   }
 }
 @media (prefers-reduced-motion: reduce) {

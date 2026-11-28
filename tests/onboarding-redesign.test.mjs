@@ -43,3 +43,16 @@ test("the redesign leaves the data flow alone: same endpoints, explicit publish 
   assert.ok(client.includes("finish(true)") && client.includes("finish(false)"));
   assert.equal((client.match(/fetch\(/g) ?? []).length, 2);
 });
+
+// Regression: ISSUE-001 — the slab stack competed with the form text on narrow desktops
+// Found by /qa on 2026-11-29
+test("the background stack stays faint so it never fights the form text", () => {
+  const rule = css.match(/\.onboarding__stack \{[^}]*\}/)[0];
+  assert.ok(Number(rule.match(/opacity:\s*([\d.]+)/)[1]) <= 0.4);
+});
+
+// Regression: ISSUE-002 — white numerals on the light indigo of the dark theme
+// Found by /qa on 2026-11-29
+test("rail numerals follow the theme instead of a hard-coded white", () => {
+  assert.doesNotMatch(css, /color:\s*(white|#fff(fff)?)\s*;/i);
+});
