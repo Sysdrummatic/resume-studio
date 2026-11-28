@@ -1630,6 +1630,36 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                   </div>
                 </div>
               ) : null}
+              <div className="resume-editor-preview-toolbar">
+                <label className="resume-editor-style-select">
+                  {editorText("Template")}
+                  <select
+                    value={selectedStyle}
+                    onChange={(event) => {
+                      const nextStyle = event.target.value as ResumeEditorStyle;
+                      setSelectedStyle(nextStyle);
+                      if (nextStyle !== "empty") {
+                        setCvStyle({ ...cvStyle, template: nextStyle as ResumeVisualTemplate });
+                      }
+                    }}
+                  >
+                    {EDITOR_STYLES.map((style) => (
+                      <option key={style.code} value={style.code}>
+                        {editorText(style.label)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="resume-editor-style-select">
+                  {editorText("Primary color")}
+                  <input
+                    type="color"
+                    value={cvStyle.accentColor}
+                    aria-label={editorText("Primary color")}
+                    onChange={(event) => setCvStyle({ ...cvStyle, accentColor: event.target.value })}
+                  />
+                </label>
+              </div>
               <div className="resume-editor-preview">
                 {isLoading ? (
                   <p>{editorText("Loading preview…")}</p>
