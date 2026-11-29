@@ -7,6 +7,8 @@ import type { AppRole, ProfileRecord } from "../lib/auth-types";
 import { hasCapability, isNonStaffRole } from "../lib/rbac";
 import { getRequestAppI18n } from "../i18n/server";
 import { formatAppMessage } from "../i18n/locale";
+import { buttonClassName } from "../components/design-system/primitives";
+import "./admin.css";
 
 type UserOverview = {
   id: string;
@@ -95,23 +97,21 @@ export default async function AdminPage() {
       };
 
   return (
-    <section className="card stack">
-      <header className="card-header">
-        <div>
-          <h1>{text["Admin panel"]}</h1>
-          <p className="card-lead">
+    <div className="ocv-page ocv-page--wide">
+      <header className="admin-head">
+        <div className="ocv-page-head">
+          <h1 className="ocv-title">{text["Admin panel"]}</h1>
+          <p className="ocv-lead">
             {formatAppMessage(text["Role: {role}. Manage users, roles, activity and account deletion."], { role: actor.role })}
           </p>
         </div>
-        <div className="actions-row">
-          {canReadAudit ? (
-            <Link href="/admin/audit" className="button button--ghost button--small">
-              {text["View Audit Logs"]}
-            </Link>
-          ) : null}
-        </div>
+        {canReadAudit ? (
+          <Link href="/admin/audit" className={buttonClassName("secondary")}>
+            {text["View Audit Logs"]}
+          </Link>
+        ) : null}
       </header>
       <AdminUsersClient actorRole={actor.role} initialUsers={initialUsers} initialStats={initialStats} />
-    </section>
+    </div>
   );
 }
