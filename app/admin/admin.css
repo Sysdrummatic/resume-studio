@@ -1,0 +1,168 @@
+/* /admin and /admin/audit: tables, stat tiles and filters from the LiveCV mockup ("tables" block). */
+
+.admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--ocv-line);
+  border-radius: 14px;
+  background: var(--ocv-line);
+  overflow: hidden;
+}
+
+.admin-stats > div {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 14px 16px;
+  background: var(--ocv-raise);
+}
+
+.admin-stats dt {
+  font-size: 0.8125rem;
+  color: var(--ocv-ink-2);
+}
+
+.admin-stats dd {
+  margin: 0;
+}
+
+.admin-stats__value {
+  font: var(--ocv-display-weight) 2.125rem / 1.1 var(--ocv-font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-stats__note {
+  font-size: 0.8125rem;
+  color: var(--ocv-ink-3);
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+  padding: 6px;
+}
+
+.admin-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  font-size: 0.90625rem;
+}
+
+.admin-table th {
+  padding: 12px 14px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ocv-ink-3);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-table td {
+  padding: 10px 14px;
+  border-top: 1px solid var(--ocv-line);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.admin-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-table .ocv-input {
+  min-height: var(--ocv-hit-small);
+  min-width: 96px;
+}
+
+.admin-table input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ocv-teal-ink);
+}
+
+.admin-table__num {
+  font-family: var(--ocv-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-table__right {
+  text-align: right;
+}
+
+.admin-table__empty {
+  padding: 28px 14px;
+  text-align: center;
+  color: var(--ocv-ink-2);
+  white-space: normal;
+}
+
+.admin-table__hash {
+  font-family: var(--ocv-font-mono);
+  font-size: 0.8125rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* On a narrow screen the table scrolls sideways; the first column stays so a row never loses its owner. */
+@media (max-width: 767px) {
+  .admin-table th:first-child,
+  .admin-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--ocv-raise);
+    box-shadow: 1px 0 0 var(--ocv-line);
+  }
+}
+
+.admin-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px 14px;
+  align-items: end;
+}
+
+.admin-filters__head {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.admin-filters__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 980px) {
+  .admin-filters__actions {
+    grid-column: auto;
+  }
+}
+
+.admin-section {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-code {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--ocv-line-strong);
+  border-radius: 14px;
+  background: var(--ocv-bg);
+  color: var(--ocv-ink);
+  font: 400 0.8125rem / 1.6 var(--ocv-font-mono);
+  overflow: auto;
+}

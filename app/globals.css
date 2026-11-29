@@ -3657,7 +3657,7 @@ a {
   font-size: 0.9rem;
 }
 
-.public-resume-route__cta a {
+.public-resume-route__cta a:not(.ocv-btn) {
   color: inherit;
   text-underline-offset: 3px;
 }

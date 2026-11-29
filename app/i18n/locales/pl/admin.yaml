@@ -23,6 +23,8 @@ admin:
     "Display name": Nazwa wyświetlana
     "Role": Rola
     "Status": Status
+    "Active": Aktywne
+    "Inactive": Nieaktywne
     "Test user": Konto testowe
     "OCV Staff": Zespół OpenCiVera
     "Storage": Pamięć
