@@ -82,7 +82,7 @@
 
 .admin-table .ocv-input {
   min-height: var(--ocv-hit-small);
-  min-width: 96px;
+  min-width: 8.5rem;
 }
 
 .admin-table input[type="checkbox"] {
@@ -131,6 +131,11 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 12px 14px;
   align-items: end;
+}
+
+.admin-filters .ocv-input {
+  width: 100%;
+  min-width: 0;
 }
 
 .admin-filters__head {
