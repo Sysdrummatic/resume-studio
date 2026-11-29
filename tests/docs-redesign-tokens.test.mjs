@@ -39,3 +39,13 @@ test("docs collapse on the portal breakpoint ladder, display type for headings",
   assert.equal(rules.includes("@media (max-width: 979px)"), true);
   assert.equal(rules.includes("--ocv-font-display"), true);
 });
+
+// Regression: ISSUE-001 — docs search showed the native search clear button next to the custom one
+// Found by /qa on 2026-11-29
+test("docs search hides the native search clear button (the field has its own)", () => {
+  assert.equal(
+    /\.docs-search input::-webkit-search-cancel-button\s*\{[^}]*display:\s*none/.test(rules),
+    true,
+    "a duplicate clear control renders without this rule"
+  );
+});

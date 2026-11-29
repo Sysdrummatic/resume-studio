@@ -149,6 +149,9 @@
 .docs-search input:focus-visible {
   outline: none;
 }
+.docs-search input::-webkit-search-cancel-button {
+  display: none;
+}
 .docs-search input::placeholder {
   color: var(--ocv-ink-2);
 }
