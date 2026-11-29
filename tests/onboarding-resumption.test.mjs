@@ -10,6 +10,7 @@ register("./helpers/ts-extension-resolve.mjs", import.meta.url);
 const domain = await import("../app/lib/resume-onboarding.ts");
 const { defaultResumeDocument } = await import("../app/lib/resume-schema.ts");
 const { default: OnboardingProgress } = await import("../app/onboarding/onboarding-progress.tsx");
+const { default: OnboardingStack } = await import("../app/onboarding/onboarding-stack.tsx");
 const require = createRequire(import.meta.url);
 const { outputText } = ts.transpileModule(readFileSync("app/onboarding/onboarding-client.tsx", "utf8"), {
   compilerOptions: {
@@ -35,6 +36,7 @@ const dependencies = {
     }),
   },
   "./onboarding-progress": OnboardingProgress,
+  "./onboarding-stack": OnboardingStack,
   "../lib/resume-onboarding": domain,
   "../lib/resume-export": { buildPublishedResumeExportUrls: () => null },
 };

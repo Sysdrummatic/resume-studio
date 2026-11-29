@@ -5,6 +5,7 @@ import Link from "next/link";
 import AppBrand from "../components/app-brand";
 import { useAppI18n } from "../components/app-i18n-provider";
 import OnboardingProgress from "./onboarding-progress";
+import OnboardingStack from "./onboarding-stack";
 import { buildPublishedResumeExportUrls } from "../lib/resume-export";
 import {
   ONBOARDING_PUBLISH_STEP,
@@ -50,6 +51,7 @@ export default function OnboardingClient(props: Props) {
   const [finished, setFinished] = useState(false);
   const [publicPath, setPublicPath] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
   const lock = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const disabled = busy || props.loading || props.importing || props.loadError;
@@ -105,6 +107,7 @@ export default function OnboardingClient(props: Props) {
       if (step >= 2 || props.imported) await props.onSave();
       await progress(nextStep);
       props.onSection(ONBOARDING_SECTIONS[nextStep - 2] ?? "personal");
+      setDirection(nextStep >= step ? "forward" : "back");
       setStep(nextStep);
       window.scrollTo({ top: 0, behavior: "instant" });
     });
@@ -143,6 +146,7 @@ export default function OnboardingClient(props: Props) {
       lang={appLocale}
       aria-labelledby="onboarding-title"
     >
+      <OnboardingStack step={step} finished={finished} published={finished && Boolean(publicPath)} />
       <aside className="onboarding__sidebar">
         <AppBrand href={null} />
         <OnboardingProgress
@@ -153,7 +157,13 @@ export default function OnboardingClient(props: Props) {
           completeLabel={t("Complete")}
         />
       </aside>
-      <div className="onboarding__card" aria-busy={busy}>
+      <div
+        key={step}
+        className="onboarding__card"
+        aria-busy={busy}
+        data-direction={direction}
+        data-published={finished && publicPath ? "true" : undefined}
+      >
         <div className="onboarding__topline">
           <span className="onboarding__step-count">
             {t("Your first CV")}
@@ -331,7 +341,7 @@ export default function OnboardingClient(props: Props) {
             </p>
             {publicPath ? (
               <>
-                <label>
+                <label className="onboarding__link ocv-traced">
                   {t("CV link")}
                   <input
                     readOnly
