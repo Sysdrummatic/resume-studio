@@ -107,7 +107,7 @@
   width: 48px;
   height: 48px;
   font-size: 1.5rem;
-  color: white;
+  color: var(--ocv-on-ink);
   border-color: var(--ed-accent);
   background: var(--ed-accent);
   box-shadow: 0 0 0 4px var(--ed-accent-bg);
@@ -138,9 +138,9 @@
   font-variant-numeric: tabular-nums;
 }
 .onboarding h1 {
-  font-family: var(--font-body);
+  font-family: var(--ocv-font-display);
+  font-weight: var(--ocv-display-weight);
   font-size: clamp(1.65rem, 3vw, 2.5rem);
-  font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.03em;
   margin-bottom: 1.25rem;
@@ -353,5 +353,187 @@
   .onboarding__choice {
     padding: 1rem;
     gap: 0.65rem;
+  }
+}
+
+/* ---------- LiveCV redesign (epic #190, stage #293): presentation only ---------- */
+
+/* Background stack: one indigo slab per completed section, teal once published. Decorative. */
+.onboarding__stack {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 0;
+  width: min(46vw, 560px);
+  pointer-events: none;
+  perspective: 1100px;
+  opacity: 0.35;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
+  mask-image: linear-gradient(90deg, transparent, #000 45%);
+}
+.onboarding__stack-scene {
+  position: absolute;
+  inset: 50% 12% auto auto;
+  width: 260px;
+  height: 170px;
+  transform-style: preserve-3d;
+  transform: translateY(-40%) rotateX(58deg) rotateZ(-30deg);
+}
+.onboarding__stack i {
+  --k: 1;
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: var(--ocv-slab);
+  box-shadow:
+    inset 0 0 0 1.5px var(--ocv-slab-edge),
+    inset 0 0 8px color-mix(in srgb, var(--ocv-slab-edge) 45%, transparent);
+  transform: translateZ(calc(var(--k) * 16px));
+  transition:
+    background var(--motion-slow) var(--ease-out) calc(var(--k) * 45ms),
+    box-shadow var(--motion-slow) var(--ease-out) calc(var(--k) * 45ms);
+  animation: onboarding-slab-in var(--motion-slow) var(--ease-out) both;
+}
+.onboarding__stack i:nth-child(2) { --k: 2; }
+.onboarding__stack i:nth-child(3) { --k: 3; }
+.onboarding__stack i:nth-child(4) { --k: 4; }
+.onboarding__stack i:nth-child(5) { --k: 5; }
+.onboarding__stack i:nth-child(6) { --k: 6; }
+.onboarding__stack i:nth-child(7) { --k: 7; }
+.onboarding__stack i:nth-child(8) { --k: 8; }
+.onboarding__stack i:nth-child(9) { --k: 9; }
+.onboarding__stack i:nth-child(10) { --k: 10; }
+.onboarding__stack i:nth-child(11) { --k: 11; }
+.onboarding__stack[data-published="true"] i {
+  background: var(--ocv-sel);
+  box-shadow:
+    inset 0 0 0 1.5px var(--ocv-sel-edge),
+    inset 0 0 8px color-mix(in srgb, var(--ocv-sel-edge) 55%, transparent);
+}
+@keyframes onboarding-slab-in {
+  from {
+    opacity: 0;
+    translate: 0 0 90px;
+  }
+}
+.onboarding__sidebar,
+.onboarding__card {
+  position: relative;
+  z-index: 1;
+}
+
+/* Steps slide in the direction of travel. */
+.onboarding__card {
+  animation: onboarding-step-in var(--motion-slow) var(--ease-out) both;
+}
+.onboarding__card[data-direction="back"] {
+  --slide: -28px;
+}
+@keyframes onboarding-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--slide, 28px));
+  }
+}
+
+/* Rail: the number fills with indigo, the connector draws down. */
+.onboarding__step-number::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: var(--ed-accent);
+  transform: scale(0);
+  opacity: 0;
+}
+.onboarding__steps li[data-state="complete"] .onboarding__step-number {
+  color: var(--ocv-on-ink);
+  background: transparent;
+}
+.onboarding__steps li[data-state="complete"] .onboarding__step-number::before {
+  animation: onboarding-dot-fill var(--motion-slow) var(--ease-out) both;
+}
+.onboarding__step-number {
+  isolation: isolate;
+}
+.onboarding__step-number::before {
+  z-index: -1;
+}
+.onboarding__steps li[data-state="complete"]:not(:last-child)::after {
+  transform-origin: top;
+  animation: onboarding-line-draw var(--motion-slow) var(--ease-out) both;
+}
+@keyframes onboarding-dot-fill {
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes onboarding-line-draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* Scratch / import choices read as cards. */
+.onboarding__choice {
+  border-radius: var(--ocv-radius-tile, 16px);
+  transition:
+    border-color var(--motion-base) var(--ease-out),
+    background var(--motion-base) var(--ease-out);
+}
+.onboarding__choice:hover {
+  border-color: var(--ocv-ink);
+}
+
+/* Preview: the selected entries fly into the sheet. */
+.onboarding__preview :is(section, article):nth-child(-n + 8) {
+  animation: onboarding-fly-in var(--motion-slow) var(--ease-out) both;
+}
+.onboarding__preview :is(section, article):nth-child(2) { animation-delay: 60ms; }
+.onboarding__preview :is(section, article):nth-child(3) { animation-delay: 120ms; }
+.onboarding__preview :is(section, article):nth-child(4) { animation-delay: 180ms; }
+.onboarding__preview :is(section, article):nth-child(5) { animation-delay: 240ms; }
+.onboarding__preview :is(section, article):nth-child(n + 6) { animation-delay: 300ms; }
+@keyframes onboarding-fly-in {
+  from {
+    opacity: 0;
+    transform: translate(48px, 24px) scale(0.96);
+  }
+}
+
+/* Publish: the card turns from indigo to teal, the link box traces itself in. */
+.onboarding__card[data-published="true"] h1 {
+  color: var(--ocv-teal-ink);
+}
+.onboarding__link {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--ocv-radius-tile, 16px);
+  background: var(--ocv-teal-wash);
+  color: var(--ocv-teal-ink);
+}
+.onboarding__link input[readonly] {
+  margin-top: 0;
+}
+
+@media (max-width: 900px) {
+  .onboarding__stack {
+    width: 60vw;
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .onboarding__card,
+  .onboarding__stack i,
+  .onboarding__preview :is(section, article),
+  .onboarding__step-number::before,
+  .onboarding__steps li::after {
+    animation: none;
+    transition: none;
+  }
+  .onboarding__steps li[data-state="complete"] .onboarding__step-number::before {
+    transform: scale(1);
+    opacity: 1;
   }
 }
