@@ -5,7 +5,11 @@
  * expand/collapse, an amber wash on a new entry, a flash on the changed block in the live preview.
  */
 
-section.resume-editor-shell {
+/* :root[data-app-theme] outranks the legacy `:root[data-app-theme="light"] .resume-editor-shell`
+   palette in globals.css; with the bare selector the light theme kept the old --ed-* values
+   (the bare selector stays for a page rendered before the theme script sets the attribute) */
+section.resume-editor-shell,
+:root[data-app-theme] section.resume-editor-shell {
   --ed-nav-bg: var(--ocv-bg);
   --ed-nav-hover: var(--ocv-raise);
   --ed-nav-on: var(--ocv-raise);
@@ -262,4 +266,18 @@ section.resume-editor-shell .resume-editor-nav__status[data-status="ok"] {
   border: 1px solid var(--ed-line-2);
   border-radius: var(--ed-radius);
   background: var(--ed-work);
+}
+
+/* The editor's main action is the portal primary (.ocv-btn--primary): an ink pill, teal on hover.
+   The legacy rule filled it with --ed-accent and a hard-coded #fff, which in the dark theme put
+   white text on the light indigo (#8f9aff). */
+section.resume-editor-shell .button--primary {
+  border-color: var(--ocv-ink);
+  background: var(--ocv-ink);
+  color: var(--ocv-on-ink);
+}
+
+section.resume-editor-shell .button--primary:hover:not(:disabled) {
+  border-color: var(--ocv-teal-ink);
+  background: var(--ocv-teal-ink);
 }
