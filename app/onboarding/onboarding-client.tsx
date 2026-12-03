@@ -79,7 +79,7 @@ export default function OnboardingClient(props: Props) {
     setFirstPresetId(result.state.first_preset_id);
   }
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, failure?: () => string) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
@@ -88,9 +88,10 @@ export default function OnboardingClient(props: Props) {
       await action();
     } catch {
       setError(
-        t(
-          "Could not save or finish this step. Check your connection and try again; your entries remain on this screen."
-        )
+        failure?.() ||
+          t(
+            "Could not save or finish this step. Check your connection and try again; your entries remain on this screen."
+          )
       );
     } finally {
       lock.current = false;
@@ -114,9 +115,12 @@ export default function OnboardingClient(props: Props) {
   }
 
   function finish(publish: boolean) {
+    // Saving runs first; once it succeeded, a failure is about finishing or publishing, so say that.
+    let saved = false;
     void run(async () => {
       await props.onSave();
       await progress(ONBOARDING_PUBLISH_STEP);
+      saved = true;
       const response = await fetch(progressEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -127,7 +131,15 @@ export default function OnboardingClient(props: Props) {
       if (publish && !result.publicPath) throw new Error("link");
       setPublicPath(result.publicPath);
       setFinished(true);
-    });
+    }, () =>
+      saved
+        ? t(
+            publish
+              ? "Your entries are saved, but your LiveCV could not be published. Try again."
+              : "Your entries are saved, but the guide could not be finished. Try again."
+          )
+        : ""
+    );
   }
 
   async function copyLink() {
@@ -320,11 +332,25 @@ export default function OnboardingClient(props: Props) {
               {t("If you finish without publishing, your Experience Base stays saved. You can create a LiveCV from the dashboard at any time.")}
             </p>
             {!isFirstCvReady(resume) ? (
-              <p role="status">
-                {t(
-                  "Add your name and a professional summary before creating a link. You can also save and finish without publishing."
-                )}
-              </p>
+              <div role="status" className="onboarding__missing">
+                <p>
+                  {t(
+                    "Add your name and a professional summary before creating a link. You can also save and finish without publishing."
+                  )}
+                </p>
+                <div className="onboarding__missing-actions">
+                  {!resume.first_name.trim() && !resume.family_name.trim() ? (
+                    <button className="button button--ghost" type="button" disabled={disabled} onClick={() => go(2)}>
+                      {t("Add your name")}
+                    </button>
+                  ) : null}
+                  {!resume.summary.some((item) => item.position.trim() || item.description.trim()) ? (
+                    <button className="button button--ghost" type="button" disabled={disabled} onClick={() => go(3)}>
+                      {t("Add a professional summary")}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
             ) : null}
           </>
         ) : null}

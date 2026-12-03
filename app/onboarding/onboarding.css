@@ -537,3 +537,25 @@
     opacity: 1;
   }
 }
+
+/* Publish step: what is missing, with a direct way back to it (design review 2026-12-03). */
+.onboarding__missing {
+  display: grid;
+  gap: 12px;
+}
+
+.onboarding__missing p {
+  margin: 0;
+}
+
+.onboarding__missing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.onboarding__missing-actions .button {
+  min-height: var(--ocv-hit-small);
+  border: 1px solid var(--ocv-line-strong);
+  border-radius: var(--ocv-radius-pill);
+}

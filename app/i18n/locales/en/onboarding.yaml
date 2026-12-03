@@ -58,6 +58,10 @@ onboarding:
     "Not now": Finish without publishing
     "If you finish without publishing, your Experience Base stays saved. You can create a LiveCV from the dashboard at any time.": If you finish without publishing, your Experience Base stays saved. You can create a LiveCV from the dashboard at any time.
     "Download PDF": Download PDF
+    "Add your name": "Add your name"
+    "Add a professional summary": "Add a professional summary"
+    "Your entries are saved, but your LiveCV could not be published. Try again.": "Your entries are saved, but your LiveCV could not be published. Try again."
+    "Your entries are saved, but the guide could not be finished. Try again.": "Your entries are saved, but the guide could not be finished. Try again."
     "Saving…": Saving…
     "Yes, create my CV with a link": Yes, publish my LiveCV
     "Let’s begin": Let’s begin
