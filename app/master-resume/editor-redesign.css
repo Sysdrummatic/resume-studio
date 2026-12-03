@@ -334,3 +334,22 @@ section.resume-editor-shell .resume-editor-linkage-status__badge {
   text-transform: none;
   letter-spacing: 0;
 }
+
+/* Phone save bar: below 768px the page scrolls as one column and the toolbar scrolls away, so the
+   primary action stays within thumb reach at the bottom of the screen. */
+@media (max-width: 767px) {
+  section.resume-editor-shell .resume-editor-toolbar .button--primary {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    left: 16px;
+    z-index: 20;
+    min-height: var(--ocv-hit);
+    box-shadow: var(--ocv-shadow-float);
+  }
+
+  section.resume-editor-shell .resume-editor-workspace,
+  body:has(section.resume-editor-shell) .ocv-footer {
+    padding-bottom: calc(var(--ocv-hit) + 40px + env(safe-area-inset-bottom, 0px));
+  }
+}

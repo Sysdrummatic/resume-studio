@@ -1760,7 +1760,8 @@ a {
 /* Breakpoint ladder, mirroring the approved editor mockup:
      ≤767px   one column — sidebar swaps for a section select
      768px+   two columns — sidebar returns, preview stays a slide-over
-     1440px+  three columns — preview grows up to 540px
+     1280px+  three columns — preview grows up to 540px (was 1440px; moved
+              2026-12-03 so 1280/1366 laptops keep the split view)
      1600px+  preview grows up to 630px
    Columns are separated by borders, never gaps, so the panes stay flush. */
 .resume-editor-layout {
@@ -1803,7 +1804,7 @@ a {
   }
 }
 
-@media (min-width: 1440px) {
+@media (min-width: 1280px) {
   .resume-editor-layout {
     grid-template-columns: 246px minmax(0, 1fr) min(540px, calc(100% - 720px));
   }
@@ -2204,7 +2205,7 @@ a {
   border-top: 1px solid var(--ed-line);
 }
 
-@media (min-width: 1440px) {
+@media (min-width: 1280px) {
   .resume-editor-side-panel {
     border-top: 0;
     border-left: 1px solid var(--ed-line);
@@ -2235,7 +2236,7 @@ a {
   display: none;
 }
 
-@media (max-width: 1439px) {
+@media (max-width: 1279px) {
   .resume-editor-toolbar__panel-trigger,
   .resume-editor-side-panel__close {
     display: inline-flex;
