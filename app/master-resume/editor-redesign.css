@@ -281,3 +281,29 @@ section.resume-editor-shell .button--primary:hover:not(:disabled) {
   border-color: var(--ocv-teal-ink);
   background: var(--ocv-teal-ink);
 }
+
+/* Language tabs: amber dot for unsaved changes (PRODUCT.md colour meanings), a ring in the tab's own
+   text colour marks the default version (visible on the active indigo tab too), and the manage trigger reads as a control, not a hint. */
+section.resume-editor-shell .locale-tab-strip__dot {
+  position: relative;
+  background: var(--ocv-amber);
+}
+
+section.resume-editor-shell .locale-tab-strip__dot--error {
+  background: var(--ocv-danger);
+}
+
+section.resume-editor-shell .locale-tab-strip__default {
+  position: relative;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 0.4rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+section.resume-editor-shell .locale-tab-strip__manage {
+  color: var(--ocv-ink-2);
+  font: 500 var(--ocv-text-meta) / 1 var(--ocv-font-ui);
+}

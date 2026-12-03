@@ -27,7 +27,8 @@ type Props = {
   onClose: () => void;
 };
 
-const BASIC_PREVIEW_WIDTH = 920;
+// The inline preview renders the plain CV sheet, which is A4: 210mm = 794px at 96dpi.
+const BASIC_PREVIEW_WIDTH = 794;
 
 export default function ResumeLivePreview({
   locale,
@@ -107,7 +108,7 @@ export default function ResumeLivePreview({
             onLanguageSelect={onLanguageSelect}
             status="draft"
             aiGenerated={aiGenerated}
-            showChrome
+            showChrome={false}
             mode="editor"
             draftPdfEnabled={draftPdfEnabled}
             cvStyle={cvStyle}
@@ -132,6 +133,7 @@ export default function ResumeLivePreview({
               status="draft"
             aiGenerated={aiGenerated}
             showChrome
+            labels={{ draftBadge: text["Preview, not published"] }}
             mode="public"
             draftPdfEnabled={draftPdfEnabled}
             cvStyle={cvStyle}

@@ -212,6 +212,11 @@ editor:
     "Published LiveCVs keep their previous content until you publish them again.": Published LiveCVs keep their previous content until you publish them again.
     "Go to dashboard": Go to dashboard
     "Learn more": Learn more
+    "Language versions": Language versions
+    "+ Language": "+ Language"
+    "Manage language versions": Manage language versions
+    "Default language": Default language
+    "Preview, not published": Preview, not published
     "CV unavailable": LiveCV unavailable
     "Already have a CV?": Already have a CV?
     "Upload a PDF, DOCX, YAML, or TXT file and we'll transfer the content into the form.": Upload a PDF, DOCX, YAML or TXT file. You can review the extracted information before adding it to your Experience Base.

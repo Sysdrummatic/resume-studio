@@ -213,6 +213,11 @@ editor:
     "Published LiveCVs keep their previous content until you publish them again.": Opublikowane LiveCV pokazują poprzednią treść, dopóki nie opublikujesz ich ponownie.
     "Go to dashboard": Przejdź do panelu
     "Learn more": Dowiedz się więcej
+    "Language versions": Wersje językowe
+    "+ Language": "+ Język"
+    "Manage language versions": Zarządzaj wersjami językowymi
+    "Default language": Język domyślny
+    "Preview, not published": Podgląd, nieopublikowane
     "CV unavailable": LiveCV jest niedostępne
     "Already have a CV?": Masz już CV?
     "Upload a PDF, DOCX, YAML, or TXT file and we'll transfer the content into the form.": Wgraj plik PDF, DOCX, YAML lub TXT. Przed dodaniem danych do Bazy doświadczeń zobaczysz ich podgląd.

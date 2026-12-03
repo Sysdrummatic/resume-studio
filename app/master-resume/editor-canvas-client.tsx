@@ -1342,6 +1342,13 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
               dirtyLocales={dirtyLocales}
               errorLocales={errorLocales}
               showManageTrigger
+              labels={{
+                tablist: editorText("Language versions"),
+                manage: editorText("+ Language"),
+                manageLabel: editorText("Manage language versions"),
+                defaultLanguage: editorText("Default language"),
+                unsaved: editorText("Unsaved changes"),
+              }}
               disabled={isBusy || isLoading}
               onSelect={handleLocaleSwitch}
               onManageLanguages={() => setIsLanguageModalOpen(true)}
