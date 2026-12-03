@@ -38,6 +38,10 @@ test("an unknown locale falls back to the configured default", () => {
   assert.ok(html.includes(fallback.labels.summary_heading));
 });
 
+test("the sample page draws no fake browser address bar", () => {
+  assert.doesNotMatch(readFileSync("app/resume/page.tsx", "utf8"), /ocv-browser/);
+});
+
 test("the public sample path no longer loads the browser YAML parser or fetches", () => {
   const page = readFileSync("app/resume/page.tsx", "utf8");
   const client = readFileSync("app/resume/resume-view-client.tsx", "utf8");

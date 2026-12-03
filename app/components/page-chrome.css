@@ -1,4 +1,4 @@
-/* Chrome around pages that are not an app screen: policy prose, 404, sample LiveCV and the public LiveCV.
+/* Chrome around pages that are not an app screen: policy prose, 404 and the public LiveCV.
    The CV itself is not styled here (resume.css, #277 / #279-#285). */
 
 .ocv-prose {
@@ -49,43 +49,6 @@
   gap: 10px;
 }
 
-/* The same browser window as on the start page, around the sample LiveCV. */
-.ocv-browser {
-  border: 1px solid var(--ocv-line-strong);
-  border-radius: var(--ocv-radius-tile);
-  background: var(--ocv-raise);
-  overflow: hidden;
-}
-
-.ocv-browser__bar {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0;
-  padding: 12px 14px;
-}
-
-.ocv-browser__bar i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--ocv-line-strong);
-}
-
-.ocv-browser__url {
-  flex: 1;
-  min-width: 0;
-  margin-left: 8px;
-  padding: 7px 14px;
-  border-radius: var(--ocv-radius-pill);
-  background: var(--ocv-bg);
-  color: var(--ocv-ink);
-  font: 500 0.8125rem / 1.3 var(--ocv-font-mono);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .public-resume-route__bar {
   display: flex;
   flex-wrap: wrap;
@@ -101,7 +64,6 @@
 }
 
 @media print {
-  .ocv-browser__bar,
   .public-resume-route__bar {
     display: none;
   }
