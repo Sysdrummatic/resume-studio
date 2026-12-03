@@ -289,8 +289,8 @@ tworzyć rewizje i cofać dokumenty kont user/recruiter). Niski priorytet: `is_l
   jest nałożona na test i prod, ale zapytanie `select count(*) from public.profiles where person_slug = 'adminsettings'`
   nie zostało wykonane na prod (uprawnienia MCP). Gdyby taki profil istniał, jego LiveCV
   `/adminsettings/{publicId}` zniknąłby po wdrożeniu trasy. Sprawdzić przed wdrożeniem.
-- **Tryb beta jako sekcja strony.** Pozycja „Tryb testów beta” w menu konta kieruje do
-  `/adminsettings#beta-test-mode` (wcześniej modal). Pełny redesign ustawień to etap #294.
+- **Tryb beta jako sekcja strony.** Tryb testów beta jest sekcją `/adminsettings#beta-test-mode`
+  (wcześniej modal), dostępną z jednej pozycji menu „Ustawienia administratora”. Pełny redesign ustawień to etap #294.
 - **Wspólna sekcja testu onboardingu.** `OnboardingTestSection` (`app/settings/`) jest
   używana przez `/settings` i `/adminsettings` i importuje `app/adminsettings/admin-settings.css`;
   `/settings` zostaje w starym układzie do #294, ale sekcja ma już wygląd prymitywów.

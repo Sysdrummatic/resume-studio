@@ -61,7 +61,6 @@ export type AppDictionary = {
     actions_aria: string;
     profile: string;
     user_management: string;
-    beta_test_mode: string;
     admin_settings: string;
     settings: string;
     signing_out: string;

@@ -250,11 +250,6 @@ export default function AccountMenu({ email, displayName, firstName, lastName, a
           </Link>
         )}
         {isAdminRole(role) && (
-          <Link href="/adminsettings#beta-test-mode" className="ocv-menu__item">
-            {labels.beta_test_mode}
-          </Link>
-        )}
-        {isAdminRole(role) && (
           <Link href="/adminsettings" className="ocv-menu__item">
             {labels.admin_settings}
           </Link>

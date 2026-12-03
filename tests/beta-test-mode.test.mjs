@@ -102,12 +102,13 @@ test("login page threads restriction into the client and disables submit buttons
   assert.equal(clientSource.includes("if (restricted) {"), true);
 });
 
-test("account menu sends admins to the Beta test mode section of /adminsettings (#291)", () => {
+test("beta test mode is reached through Admin settings, not its own account-menu item", () => {
   const menuSource = read(accountMenuPath);
   const sectionSource = read(sectionPath);
 
-  assert.match(menuSource, /\{isAdminRole\(role\) && \(\s*<Link href="\/adminsettings#beta-test-mode"/);
-  assert.equal(menuSource.includes("labels.beta_test_mode"), true);
+  assert.equal(menuSource.includes("#beta-test-mode"), false);
+  assert.equal(menuSource.includes("labels.beta_test_mode"), false);
+  assert.match(menuSource, /\{isAdminRole\(role\) && \(\s*<Link href="\/adminsettings" className="ocv-menu__item">/);
   assert.equal(menuSource.includes("BetaTestModeModal"), false, "the modal moved to /adminsettings");
 
   assert.equal(sectionSource.includes("Restrict access"), true);

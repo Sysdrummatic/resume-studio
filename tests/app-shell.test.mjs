@@ -90,7 +90,8 @@ test("account menu keeps its role boundaries", () => {
   const menu = read("app/components/account-menu.tsx");
 
   assert.equal(menu.includes("{canAccessAdminArea(role) && ("), true);
-  assert.match(menu, /\{isAdminRole\(role\) && \(\s*<Link href="\/adminsettings#beta-test-mode"/);
+  // Beta test mode lives only inside /adminsettings, not as its own menu item.
+  assert.equal(menu.includes("#beta-test-mode"), false);
   assert.match(menu, /\{isAdminRole\(role\) \? \(\s*<Link href="\/settings"[\s\S]*?\) : \(\s*<MenuItem disabled>\{labels\.settings\}<\/MenuItem>/);
   // #291: Admin settings is admin-only and sits directly above Settings.
   assert.match(
