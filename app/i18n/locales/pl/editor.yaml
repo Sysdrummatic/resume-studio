@@ -218,6 +218,9 @@ editor:
     "Manage language versions": Zarządzaj wersjami językowymi
     "Default language": Język domyślny
     "Preview, not published": Podgląd, nieopublikowane
+    "Preview of your Experience Base. It is not published. Select it to enlarge.": Podgląd Bazy doświadczeń. Nie jest opublikowany. Wybierz go, aby powiększyć.
+    "Language versions match": Wersje językowe są zgodne
+    "Import a CV file": Importuj CV z pliku
     "CV unavailable": LiveCV jest niedostępne
     "Already have a CV?": Masz już CV?
     "Upload a PDF, DOCX, YAML, or TXT file and we'll transfer the content into the form.": Wgraj plik PDF, DOCX, YAML lub TXT. Przed dodaniem danych do Bazy doświadczeń zobaczysz ich podgląd.

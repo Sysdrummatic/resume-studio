@@ -322,7 +322,6 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
   // is the primary interaction, and it only applies to the form. YAML stays one
   // click away in the toolbar.
   const [editorTab, setEditorTab] = useState<EditorTab>("human");
-  const [isParityDetailsOpen, setIsParityDetailsOpen] = useState(false);
   const [selectedStyle, setSelectedStyle] = useState<ResumeEditorStyle>(cvStyle.template);
   const [isBusy, setIsBusy] = useState(false);
   const { toast, showToast, closeToast } = useStatusToast();
@@ -1456,7 +1455,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
             </div>
           ) : null}
 
-          {editorTab === "human" ? <ImportCvBanner isBusy={isImporting} onFileSelected={(file) => void handleImportFile(file)} /> : null}
+          {editorTab === "human" ? <ImportCvBanner isBusy={isImporting} compact={completion.percent === 100} onFileSelected={(file) => void handleImportFile(file)} /> : null}
 
           <header className="resume-editor-workspace__header">
             <h2>
@@ -1483,45 +1482,34 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                 >
                   <div className="resume-editor-linkage-status__heading">
                     <strong>{editorText("Language version consistency")}</strong>
-                    <span className="resume-editor-linkage-status__badge">
-                      {parityStatus.ok ? editorText("OK") : editorText("Needs attention")}
-                    </span>
-                    <span
-                      className="resume-editor-linkage-status__badge"
-                      title={parityStatus.difference.perLocale.map((entry) => `${entry.locale}: ${entry.percent}%`).join(", ")}
-                    >
-                      {formatAppMessage(editorText("{percent}% different from the other versions"), { percent: String(parityStatus.difference.percent) })}
-                    </span>
-                    <span className="resume-editor-linkage-status__actions">
-                      <button
-                        type="button"
-                        className="button button--small"
-                        disabled={parityStatus.ok || isBusy || isLoading}
-                        onClick={() => void handleMatchOthers()}
-                      >
-                        {editorText("Match")}
-                      </button>
-                      <button
-                        type="button"
-                        className="resume-editor-linkage-status__toggle"
-                        aria-expanded={isParityDetailsOpen}
-                        aria-controls="resume-editor-parity-details"
-                        aria-label={isParityDetailsOpen ? editorText("Hide details") : editorText("Show details")}
-                        title={isParityDetailsOpen ? editorText("Hide details") : editorText("Show details")}
-                        onClick={() => setIsParityDetailsOpen((open) => !open)}
-                      >
-                        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-                          <path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </button>
-                    </span>
+                    {parityStatus.ok ? (
+                      <span className="resume-editor-linkage-status__badge">{editorText("Language versions match")}</span>
+                    ) : (
+                      <>
+                        <span className="resume-editor-linkage-status__badge">{editorText("Needs attention")}</span>
+                        <span
+                          className="resume-editor-linkage-status__badge"
+                          title={parityStatus.difference.perLocale.map((entry) => `${entry.locale}: ${entry.percent}%`).join(", ")}
+                        >
+                          {formatAppMessage(editorText("{percent}% different from the other versions"), { percent: String(parityStatus.difference.percent) })}
+                        </span>
+                        <span className="resume-editor-linkage-status__actions">
+                          <button
+                            type="button"
+                            className="button button--small"
+                            disabled={isBusy || isLoading}
+                            onClick={() => void handleMatchOthers()}
+                          >
+                            {editorText("Match")}
+                          </button>
+                        </span>
+                      </>
+                    )}
                   </div>
-                  {isParityDetailsOpen ? (
+                  {!parityStatus.ok ? (
                   <div id="resume-editor-parity-details" className="resume-editor-linkage-status__details">
                   {parityStatus.parseError ? (
                     <p>{parityStatus.parseError}</p>
-                  ) : parityStatus.ok ? (
-                    <p>{editorText("All language versions have the same entries.")}</p>
                   ) : (
                     <>
                       <p>{editorText("The other language versions do not have the same entries as this one. Match brings them to this version's structure.")}</p>
@@ -1648,36 +1636,9 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                   </div>
                 </div>
               ) : null}
-              <div className="resume-editor-preview-toolbar">
-                <label className="resume-editor-style-select">
-                  {editorText("Template")}
-                  <select
-                    value={selectedStyle}
-                    onChange={(event) => {
-                      const nextStyle = event.target.value as ResumeEditorStyle;
-                      setSelectedStyle(nextStyle);
-                      if (nextStyle !== "empty") {
-                        setCvStyle({ ...cvStyle, template: nextStyle as ResumeVisualTemplate });
-                      }
-                    }}
-                  >
-                    {EDITOR_STYLES.map((style) => (
-                      <option key={style.code} value={style.code}>
-                        {editorText(style.label)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="resume-editor-style-select">
-                  {editorText("Primary color")}
-                  <input
-                    type="color"
-                    value={cvStyle.accentColor}
-                    aria-label={editorText("Primary color")}
-                    onChange={(event) => setCvStyle({ ...cvStyle, accentColor: event.target.value })}
-                  />
-                </label>
-              </div>
+              <p className="resume-editor-preview-caption">
+                {editorText("Preview of your Experience Base. It is not published. Select it to enlarge.")}
+              </p>
               <div className="resume-editor-preview">
                 {isLoading ? (
                   <p>{editorText("Loading preview…")}</p>

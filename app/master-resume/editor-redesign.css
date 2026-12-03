@@ -307,3 +307,30 @@ section.resume-editor-shell .locale-tab-strip__manage {
   color: var(--ocv-ink-2);
   font: 500 var(--ocv-text-meta) / 1 var(--ocv-font-ui);
 }
+
+/* One completeness reading: the sidebar has it from 768px, so the toolbar meter is the phone fallback. */
+@media (min-width: 768px) {
+  section.resume-editor-shell .resume-editor-meter {
+    display: none;
+  }
+}
+
+/* Template and colour live in the Style tab; the Preview tab only says what the preview is. */
+.resume-editor-preview-caption {
+  margin: 0;
+  color: var(--ocv-ink-2);
+  font-size: var(--ocv-text-meta);
+}
+
+.resume-editor-import-banner--compact {
+  justify-content: flex-end;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* Status badges carry sentences ("Language versions match"), so no uppercase. */
+section.resume-editor-shell .resume-editor-linkage-status__badge {
+  text-transform: none;
+  letter-spacing: 0;
+}
