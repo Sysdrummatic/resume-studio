@@ -105,7 +105,7 @@ editor:
     "All language versions have the same entries.": "All language versions have the same entries."
     "The other language versions do not have the same entries as this one. Match brings them to this version's structure.": "The other language versions do not have the same entries as this one. Match brings them to this version's structure."
     "Adding, removing or moving an entry in the form changes every language version at once. Match is for changes made by hand in YAML.": "Adding, removing or moving an entry in the form changes every language version at once. Match is for changes made by hand in YAML."
-    "The language versions do not have the same entries. Use Match in the YAML editor before saving.": "The language versions do not have the same entries. Use Match in the YAML editor before saving."
+    "The language versions do not have the same entries. Use Match in the YAML editor before saving.": "The language versions do not have the same entries. Use Match in the language consistency panel before saving."
     "{where}: {actual} entries, this version has {expected}": "{where}: {actual} entries, this version has {expected}"
     "{where}: {field} differs from this version": "{where}: {field} differs from this version"
     "{where}: {actual} bullets, this version has {expected}": "{where}: {actual} bullets, this version has {expected}"
@@ -209,6 +209,9 @@ editor:
     "Rollback failed.": Rollback failed.
     "Revision preview failed.": Revision preview failed.
     "Save failed": Save failed
+    "Published LiveCVs keep their previous content until you publish them again.": Published LiveCVs keep their previous content until you publish them again.
+    "Go to dashboard": Go to dashboard
+    "Learn more": Learn more
     "CV unavailable": LiveCV unavailable
     "Already have a CV?": Already have a CV?
     "Upload a PDF, DOCX, YAML, or TXT file and we'll transfer the content into the form.": Upload a PDF, DOCX, YAML or TXT file. You can review the extracted information before adding it to your Experience Base.

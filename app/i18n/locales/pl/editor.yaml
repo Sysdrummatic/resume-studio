@@ -106,7 +106,7 @@ editor:
     "All language versions have the same entries.": "Wszystkie wersje językowe mają te same wpisy."
     "The other language versions do not have the same entries as this one. Match brings them to this version's structure.": "Pozostałe wersje językowe nie mają tych samych wpisów co ta. Dopasuj dostosuje je do struktury tej wersji."
     "Adding, removing or moving an entry in the form changes every language version at once. Match is for changes made by hand in YAML.": "Dodanie, usunięcie lub przesunięcie wpisu w formularzu zmienia wszystkie wersje językowe naraz. Dopasuj służy do zmian wprowadzonych ręcznie w YAML-u."
-    "The language versions do not have the same entries. Use Match in the YAML editor before saving.": "Wersje językowe nie mają tych samych wpisów. Przed zapisaniem użyj Dopasuj w edytorze YAML."
+    "The language versions do not have the same entries. Use Match in the YAML editor before saving.": "Wersje językowe nie mają tych samych wpisów. Przed zapisaniem użyj Dopasuj w panelu zgodności wersji językowych."
     "{where}: {actual} entries, this version has {expected}": "{where}: {actual} wpisów, ta wersja ma {expected}"
     "{where}: {field} differs from this version": "{where}: pole {field} różni się od tej wersji"
     "{where}: {actual} bullets, this version has {expected}": "{where}: {actual} punktów, ta wersja ma {expected}"
@@ -119,7 +119,7 @@ editor:
     "Needs attention": Wymaga uwagi
     "Checking": Sprawdzanie
     "Save MasterCV": Zapisz Bazę doświadczeń
-    "Resume section": Sekcja LiveCV
+    "Resume section": Sekcja Bazy doświadczeń
     "Unsaved local draft from {time} found for this language version.": "Znaleziono lokalny szkic tej wersji językowej z godziny {time}."
     "Restore": Przywróć
     "Delete": Usuń
@@ -132,7 +132,7 @@ editor:
     "History": Historia
     "Style": Styl
     "Close": Zamknij
-    "Revision #{number} preview": "Podgląd wersji #{number}"
+    "Revision #{number} preview": "Podgląd zapisu #{number}"
     "Exit": Zakończ podgląd
     "Loading preview…": Ładowanie podglądu…
     "Template": Szablon
@@ -147,12 +147,12 @@ editor:
     "unsaved": niezapisany
     "Saved only in this browser — not yet part of your revision history.": Ten szkic istnieje tylko w tej przeglądarce. Zapisz Bazę doświadczeń, aby zachować go na koncie.
     "just now": przed chwilą
-    "Revision #{number}": "Wersja #{number}"
+    "Revision #{number}": "Zapis #{number}"
     "current": bieżąca
     "No note": Brak opisu
     "Viewing": Wyświetlana
     "Rollback": Przywróć ten stan
-    "Resume sections": Sekcje LiveCV
+    "Resume sections": Sekcje Bazy doświadczeń
     "Complete": Uzupełniona
     "Needs content": Wymaga uzupełnienia
     "Save MasterCV version": Zapisz punkt w historii
@@ -205,11 +205,14 @@ editor:
     "Save failed: {message}": "Zapisywanie nie powiodło się: {message}"
     "Saved {saved}, failed {failed}: {message}": "Zapisano: {saved}; błędy: {failed}. {message}"
     "{locale}: saved, but the revision history or public profile could not be updated. Save again to finish.": "{locale}: zapisano, ale nie udało się zaktualizować historii zmian ani profilu publicznego. Zapisz ponownie, aby dokończyć."
-    "Rolling back to revision {number}...": "Przywracanie wersji {number}…"
-    "Rollback complete. Current document now matches revision {number}.": "Przywrócono wersję {number}."
+    "Rolling back to revision {number}...": "Przywracanie zapisu #{number}…"
+    "Rollback complete. Current document now matches revision {number}.": "Przywrócono zapis #{number}."
     "Rollback failed.": Nie udało się przywrócić wersji.
-    "Revision preview failed.": Nie udało się wyświetlić podglądu wersji.
+    "Revision preview failed.": Nie udało się wyświetlić podglądu zapisu.
     "Save failed": Zapisywanie nie powiodło się
+    "Published LiveCVs keep their previous content until you publish them again.": Opublikowane LiveCV pokazują poprzednią treść, dopóki nie opublikujesz ich ponownie.
+    "Go to dashboard": Przejdź do panelu
+    "Learn more": Dowiedz się więcej
     "CV unavailable": LiveCV jest niedostępne
     "Already have a CV?": Masz już CV?
     "Upload a PDF, DOCX, YAML, or TXT file and we'll transfer the content into the form.": Wgraj plik PDF, DOCX, YAML lub TXT. Przed dodaniem danych do Bazy doświadczeń zobaczysz ich podgląd.

@@ -800,11 +800,16 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
         .map((entry) => (entry.messageKey ? formatAppMessage(editorText(entry.messageKey), entry.messageParams ?? {}) : entry.message))
         .join(" ");
       const docsUrl = result.failed.find((entry) => entry.docsUrl)?.docsUrl;
-      const link = docsUrl ? { href: docsUrl, label: "Learn more" } : undefined;
+      const link = docsUrl ? { href: docsUrl, label: editorText("Learn more") } : undefined;
       if (result.failed.length === 0) {
-        showToast(formatAppMessage(editorText("Saved {count} language versions."), { count: result.succeeded.length }));
+        // Saving the Experience Base never republishes: say so, and point to where publishing happens.
+        showToast(
+          `${formatAppMessage(editorText("Saved {count} language versions."), { count: result.succeeded.length })} ${editorText("Published LiveCVs keep their previous content until you publish them again.")}`,
+          "success",
+          { href: "/dashboard", label: editorText("Go to dashboard") },
+        );
       } else if (result.succeeded.length === 0) {
-        showToast(`Save failed: ${failures}`, "error", link);
+        showToast(formatAppMessage(editorText("Save failed: {message}"), { message: failures }), "error", link);
       } else {
         showToast(
           formatAppMessage(editorText("Saved {saved}, failed {failed}: {message}"), {
@@ -1400,6 +1405,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
               onClick={() => setIsSaveVersionModalOpen(true)}
               disabled={isBusy || isLoading || !parityStatus.ok}
               title={!parityStatus.ok ? editorText("The language versions do not have the same entries. Use Match in the YAML editor before saving.") : undefined}
+              aria-describedby={!parityStatus.ok ? "resume-editor-parity-status" : undefined}
             >
               {editorText("Save MasterCV")}
             </button>
@@ -1459,9 +1465,10 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
             <p>{editorTab === "yaml" ? editorText("The sidebar jumps to the matching block.") : editorText(activeSection.hint)}</p>
           </header>
 
-          {editorTab === "yaml" ? (
-            <div className="stack">
+          {/* Parity blocks saving, so its status is visible in the Form view too whenever the versions differ. */}
+          {editorTab === "yaml" || !parityStatus.ok ? (
                 <section
+                  id="resume-editor-parity-status"
                   className="resume-editor-linkage-status"
                   data-status={parityStatus.ok ? "ok" : "error"}
                   aria-live="polite"
@@ -1522,6 +1529,10 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                   </div>
                   ) : null}
                 </section>
+          ) : null}
+
+          {editorTab === "yaml" ? (
+            <div className="stack">
                 <textarea
                   ref={yamlTextareaRef}
                   className="resume-editor-yaml"
