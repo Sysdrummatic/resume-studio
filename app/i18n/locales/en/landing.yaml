@@ -1,15 +1,15 @@
 landing:
   hero:
     title:
-      - Create your
-      - ideal LiveCV,
-    title_prefix: one that
-    title_suffix: with you.
+      - One Experience Base,
+      - a separate LiveCV
+    title_prefix: for every
+    title_suffix: you pursue.
     rotating_words:
-      - grows
-      - evolves
-      - adapts
-      - develops
+      - role
+      - job offer
+      - career path
+      - position
     description:
       - Traditional CVs become outdated as soon as you publish them. Even a small change means generating another file. What if your experience lets you apply for three distinct career paths? You end up maintaining three editable versions and documents tailored to specific opportunities.
       - OpenCiVera lets you build one structured source of career data and select content for separate LiveCVs. Publish each under its own link, and when you add new experience, publish it again. If you need a PDF version, you can download one whenever you need it.
@@ -58,7 +58,7 @@ landing:
       - id: feats
         label: Features
         title: OpenCiVera features
-        body: No paywalls, open data import and export in several formats, GDPR compliance and full control over what you share.
+        body: No paywalls, open data import and export in several formats, data stored in the European Union and full control over what you share.
       - id: go
         label: Get started
         title: Your LiveCV as a public profile.
@@ -84,7 +84,7 @@ landing:
   features:
     list_label: OpenCiVera features
     close: Close feature description
-    description: OpenCiVera gives you the tools to build one structured source of career data and select content from it for separate LiveCVs. No other CV builder offers this combination. The platform has no paywalls, supports open data import and export in multiple formats, complies with the GDPR, and gives you full control over what you share.
+    description: OpenCiVera gives you the tools to build one structured source of career data and select content from it for separate LiveCVs. The platform has no paywalls, supports open data import and export in multiple formats, stores your data in the European Union, and gives you full control over what you share.
     items:
       - tag: Experience Base
         chip: One source of truth
@@ -127,9 +127,9 @@ landing:
         title: Manage your CV version history
         description: OpenCiVera lets you manage your LiveCV version history. Every publication is saved, and you can restore a previous version at any time.
       - tag: GDPR
-        chip: Your data is protected
-        title: GDPR compliance
-        description: Your data stays private. OpenCiVera does not share it with third parties. You can download your data and delete your account at any time.
+        chip: Your data under your control
+        title: Your data, your decisions
+        description: Your data is stored in the European Union (Frankfurt). We do not use it for advertising and we do not sell it. You can download your data and delete your account at any time. The privacy policy has the details.
   faq:
     title: Answers to frequently asked questions.
     close: Close questions and answers
@@ -150,16 +150,14 @@ landing:
         answer: Your Experience Base is private. A public link recipient sees only the information selected for that published LiveCV.
       - question: How does publishing work?
         answer: Your Experience Base stays private. Select the content for a LiveCV, then choose to publish it. Editing the base does not change a LiveCV you have already published. To share new information, publish that LiveCV version again. You can disable the public link at any time.
-      - question: Does changing my data update a published LiveCV?
-        answer: No. Editing your Experience Base does not automatically change a publication. To share new information, publish the selected LiveCV version again.
       - question: Can I create several LiveCV versions?
         answer: Yes. You can prepare separate versions for different roles, opportunities, and languages from the same Experience Base.
-      - question: Is OpenCiVera GDPR compliant?
-        answer: Yes. Your data stays private. OpenCiVera does not share it with third parties. You can download your data and delete your account at any time.
+      - question: How does OpenCiVera handle my data?
+        answer: Your data is stored in the European Union (Frankfurt). We do not use it for advertising and we do not sell it. You can download your data and delete your account at any time. The privacy policy describes which providers process it.
   cta:
     primary_action: Create LiveCV
   footer:
-    sample_resume: Sample resume
+    sample_resume: Sample LiveCV
     docs: Documentation
     faq: FAQ
     platform: Platform

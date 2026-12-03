@@ -282,7 +282,8 @@ test("landing polish (#290 review): copy, hero lines, browser window, chips, lin
   assert.equal(pl.story.short_screen.text, "Treść strony jest zaprojektowana dla okien o wysokości większej niż 560 px. Powiększ okno, aby otworzyć pełnowartościową animację.");
   /* 3. the hero in four lines: two from the title list, the rotating word's line, the suffix */
   for (const locale of ["pl", "en"]) assert.equal(readAppDictionary(locale).landing.hero.title.length, 2, locale + ": two title lines");
-  assert.deepEqual(pl.hero.title, ["Stwórz swoje", "idealne LiveCV,"]);
+  // Headline rewritten in the 2026-12-03 design review: it states the model instead of a LiveCV that "grows".
+  assert.deepEqual(pl.hero.title, ["Jedna Baza doświadczeń,", "osobne LiveCV"]);
   assert.match(story, /hero\.title\.map\(/);
   assert.match(story, /<span>\{hero\.title_suffix\}<\/span>/);
   assert.match(css, /:global\(\.lp-rot__word\) \{[^}]*position: absolute;/);
