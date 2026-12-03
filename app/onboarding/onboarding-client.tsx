@@ -316,6 +316,9 @@ export default function OnboardingClient(props: Props) {
                 "Anyone with the link can view this CV. Search engine indexing will be disabled. Your Master CV stays private."
               )}
             </p>
+            <p className="onboarding__hint">
+              {t("If you finish without publishing, your Experience Base stays saved. You can create a LiveCV from the dashboard at any time.")}
+            </p>
             {!isFirstCvReady(resume) ? (
               <p role="status">
                 {t(

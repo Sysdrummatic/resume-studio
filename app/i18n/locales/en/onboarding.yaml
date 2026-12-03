@@ -30,15 +30,15 @@ onboarding:
     "Onboarding test: this is a separate draft. Your Master CV and profile stay unchanged. Publishing creates a CV named Test onboardingu.": "Onboarding test: this is a separate draft. Your Experience Base and profile stay unchanged. Publishing creates a LiveCV named Test onboardingu."
     "Could not load your CV. Reload this page before continuing.": Could not load your LiveCV. Reload this page before continuing.
     "Loading your CV…": Loading your LiveCV…
-    "Tell your story, one section at a time. We’ll help you build your Master CV and turn it into a CV you can share with a link.": Build your Experience Base step by step. At the end, select the information and create a LiveCV you can share with a link.
-    "CV language": LiveCV language
+    "Tell your story, one section at a time. We’ll help you build your Master CV and turn it into a CV you can share with a link.": Build your Experience Base step by step. It is your private, complete career record. At the end we create your first LiveCV from it, which you can share with a link.
+    "CV language": Main language
     "Start from scratch": Start from scratch
     "Fill in each section with short prompts.": Fill in each section with short prompts.
     "Import my CV": Import my CV
     "Upload your file, check the imported details and fill in anything missing.": Upload your file, check the imported details, and fill in anything missing.
     "Import applied. Continue to check each section.": Import applied. Continue to check each section.
     "Optional. Add what is relevant, or continue to skip this section.": Optional. Add what is relevant, or continue to skip this section.
-    "Add the details you want in your CV. You can edit them later.": Add the details you want in your LiveCV. You can edit them later.
+    "Add the details you want in your CV. You can edit them later.": Add the details you want in your Experience Base. You can edit them later.
     "This preview uses your selected professional summary and completed entries. Check the information before sharing.": This preview uses your selected professional summary and completed entries. Check the information before sharing.
     "Create your first saved CV and a link you can send immediately? It will appear in your dashboard.": Create your first LiveCV and publish it under a shareable link? It will appear in your dashboard, where you can later change its content or unpublish it.
     "Anyone with the link can view this CV. Search engine indexing will be disabled. Your Master CV stays private.": Anyone with the link can view this LiveCV. Search engine indexing will be disabled. Your Experience Base stays private.
@@ -55,7 +55,9 @@ onboarding:
     "Your entries are saved to your account when you change steps or finish later.": Your entries are saved to your account when you change steps or finish later.
     "Finish later": Finish later
     "Back": Back
-    "Not now": Not now
+    "Not now": Finish without publishing
+    "If you finish without publishing, your Experience Base stays saved. You can create a LiveCV from the dashboard at any time.": If you finish without publishing, your Experience Base stays saved. You can create a LiveCV from the dashboard at any time.
+    "Download PDF": Download PDF
     "Saving…": Saving…
     "Yes, create my CV with a link": Yes, publish my LiveCV
     "Let’s begin": Let’s begin

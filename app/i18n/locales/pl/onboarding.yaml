@@ -30,15 +30,15 @@ onboarding:
     "Onboarding test: this is a separate draft. Your Master CV and profile stay unchanged. Publishing creates a CV named Test onboardingu.": Test onboardingu odbywa się na osobnym szkicu. Baza doświadczeń i profil pozostają bez zmian. Publikacja utworzy LiveCV o nazwie „Test onboardingu”.
     "Could not load your CV. Reload this page before continuing.": Nie udało się wczytać LiveCV. Odśwież stronę przed przejściem dalej.
     "Loading your CV…": Wczytywanie LiveCV…
-    "Tell your story, one section at a time. We’ll help you build your Master CV and turn it into a CV you can share with a link.": Uzupełnij Bazę doświadczeń krok po kroku. Na końcu wybierzesz informacje i utworzysz LiveCV, które możesz udostępnić za pomocą linku.
-    "CV language": Język LiveCV
+    "Tell your story, one section at a time. We’ll help you build your Master CV and turn it into a CV you can share with a link.": Uzupełnij Bazę doświadczeń krok po kroku. To Twój prywatny, pełny zapis przebiegu kariery. Na końcu utworzymy z niej Twoje pierwsze LiveCV, które możesz udostępnić za pomocą linku.
+    "CV language": Główny język
     "Start from scratch": Zaczynam od zera
     "Fill in each section with short prompts.": Uzupełnij kolejne sekcje z pomocą krótkich wskazówek.
     "Import my CV": Importuję moje CV
     "Upload your file, check the imported details and fill in anything missing.": Wgraj plik, sprawdź odczytane dane i uzupełnij brakujące informacje.
     "Import applied. Continue to check each section.": Dane zostały zaimportowane. Przejdź dalej i sprawdź każdą sekcję.
     "Optional. Add what is relevant, or continue to skip this section.": Ta sekcja jest opcjonalna. Dodaj potrzebne informacje albo przejdź dalej.
-    "Add the details you want in your CV. You can edit them later.": Dodaj informacje, które chcesz umieścić w LiveCV. Możesz je później zmienić.
+    "Add the details you want in your CV. You can edit them later.": Dodaj informacje, które chcesz umieścić w Bazie doświadczeń. Możesz je później zmienić.
     "This preview uses your selected professional summary and completed entries. Check the information before sharing.": Podgląd zawiera wybrane podsumowanie zawodowe i uzupełnione wpisy. Sprawdź dane przed udostępnieniem.
     "Create your first saved CV and a link you can send immediately? It will appear in your dashboard.": Czy chcesz utworzyć pierwsze LiveCV i opublikować je pod linkiem? LiveCV pojawi się w panelu, gdzie możesz później zmienić jego treść lub wycofać publikację.
     "Anyone with the link can view this CV. Search engine indexing will be disabled. Your Master CV stays private.": Każda osoba posiadająca link będzie mogła zobaczyć to LiveCV. Indeksowanie w wyszukiwarkach pozostanie wyłączone, a Baza doświadczeń będzie prywatna.
@@ -55,7 +55,9 @@ onboarding:
     "Your entries are saved to your account when you change steps or finish later.": Dane są zapisywane na koncie po zmianie kroku lub wybraniu opcji dokończenia później.
     "Finish later": Dokończę później
     "Back": Wstecz
-    "Not now": Nie teraz
+    "Not now": Zakończ bez publikowania
+    "If you finish without publishing, your Experience Base stays saved. You can create a LiveCV from the dashboard at any time.": Jeśli zakończysz bez publikowania, Baza doświadczeń pozostanie zapisana. LiveCV możesz utworzyć w każdej chwili w panelu.
+    "Download PDF": Pobierz PDF
     "Saving…": Zapisywanie…
     "Yes, create my CV with a link": Tak, opublikuj moje LiveCV
     "Let’s begin": Zaczynamy
