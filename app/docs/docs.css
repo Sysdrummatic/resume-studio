@@ -58,7 +58,7 @@
 .docs-nav__label {
   padding: 0 12px 7px;
   color: var(--ocv-ink-2);
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
 }
 .docs-nav__link {
   display: flex;
@@ -84,7 +84,7 @@
   margin-top: auto;
   padding: 20px 12px 0;
   border-top: 1px solid var(--ocv-line);
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
 }
 .docs-sidebar__footer p {
   margin-top: 6px;
@@ -188,12 +188,13 @@
   background: var(--ocv-indigo-wash);
 }
 .docs-button--primary {
-  background: var(--ocv-indigo);
-  border-color: var(--ocv-indigo);
+  background: var(--ocv-ink);
+  border-color: var(--ocv-ink);
   color: var(--ocv-on-ink);
 }
 .docs-button--primary:hover {
-  background: var(--ocv-indigo-ink);
+  background: var(--ocv-teal-ink);
+  border-color: var(--ocv-teal-ink);
 }
 .docs-section-heading {
   display: flex;
@@ -208,7 +209,7 @@
   letter-spacing: -0.02em;
 }
 .docs-section-heading > span {
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
   color: var(--ocv-ink-2);
 }
 .docs-resources {
@@ -265,7 +266,7 @@
   margin-top: 24px;
   border-top: 1px solid var(--ocv-line);
   color: var(--ocv-ink-2);
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
 }
 .docs-outline {
   align-self: start;
@@ -274,7 +275,7 @@
   padding: 34px 24px 24px 0;
   max-height: calc(100dvh - var(--app-header-height) - 24px);
   overflow-y: auto;
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
 }
 .docs-outline strong {
   display: block;
@@ -309,7 +310,7 @@
   align-items: center;
   gap: 12px;
   margin-bottom: 16px;
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
   color: var(--ocv-ink-2);
 }
 .docs-prose {
@@ -395,9 +396,8 @@
   padding: 14px 18px;
   margin: 20px 0;
   border: 1px solid var(--ocv-line-strong);
-  border-left: 3px solid var(--ocv-indigo);
   border-radius: var(--ocv-radius-control);
-  background: var(--ocv-raise);
+  background: var(--ocv-indigo-wash);
 }
 .docs-callout > :first-child {
   margin-top: 0;
@@ -406,15 +406,15 @@
   margin-bottom: 0;
 }
 .docs-callout--warning {
-  border-left-color: var(--ocv-amber);
+  border-color: var(--ocv-amber);
   background: var(--ocv-amber-wash);
 }
 .docs-callout--tip {
-  border-left-color: var(--ocv-teal);
+  border-color: var(--ocv-teal);
   background: var(--ocv-teal-wash);
 }
 .docs-callout--danger {
-  border-left-color: var(--ocv-danger);
+  border-color: var(--ocv-danger);
   background: var(--ocv-danger-wash);
 }
 .docs-mobile-nav {
@@ -537,8 +537,9 @@
 .docs-optional {
   padding: 14px 18px;
   margin-bottom: 24px !important;
-  border-left: 2px solid var(--ocv-indigo);
-  background: var(--ocv-raise);
+  border: 1px solid var(--ocv-line);
+  border-radius: var(--ocv-radius-control);
+  background: var(--ocv-indigo-wash);
   color: var(--ocv-ink-2);
   font-size: 14px;
   line-height: 1.8;
