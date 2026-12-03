@@ -1654,12 +1654,13 @@ h1.title > span {
   pointer-events: none;
 }
 
-/* the same veil as on the start page: the form stays readable, the sheets show toward the right */
+/* the veil covers the whole headline column (it reaches ~half the width at 1440px), so no sheet
+   runs through the display type; the sheets show between the headline and the form and beyond */
 .ambient::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, var(--ocv-bg) 16%, transparent 62%);
+  background: linear-gradient(90deg, var(--ocv-bg) 40%, transparent 64%);
 }
 
 .ambientLens {
