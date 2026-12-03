@@ -557,11 +557,20 @@ img {
   font-size: var(--role-font-size);
 }
 
+/* Justified like the PDF (PdfSummary). No hyphenation: it would move the wrap points away
+   from the PDF (tests/pdf-web-style-parity). A phone-width column is too short to justify
+   without hyphens (wide gaps between words) and has no A4 counterpart, so it reads ragged-right. */
 .summary-text {
   text-align: justify;
   margin: 0;
   font-size: var(--font-size-md);
   color: var(--text);
+}
+
+@media (max-width: 639px) {
+  .summary-text {
+    text-align: start;
+  }
 }
 
 .gdpr-clause {
