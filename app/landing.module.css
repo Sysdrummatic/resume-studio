@@ -94,14 +94,15 @@
   height: var(--lp-stage-h);
 }
 
-/* Text stays readable on the left; the scene shows toward the right (as in the mockup). */
+/* Text stays readable on the left; the scene shows toward the right (as in the mockup). The solid part
+   covers the caption column (2026-12-03): at 4% a drifting sheet ran under the end of the lead text. */
 .stage::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: linear-gradient(70deg, var(--ocv-bg) 4%, transparent 52%);
+  background: linear-gradient(70deg, var(--ocv-bg) 32%, transparent 60%);
 }
 
 /* ---------- Scene ---------- */
@@ -1097,6 +1098,23 @@ h1.title > span {
 .rail button:hover,
 .railOn button {
   color: var(--ocv-ink);
+}
+
+/* Rail on wide screens (2026-12-03): no boxes behind the labels, and only the current stage is named
+   until the pointer or focus reaches the rail, so the labels stop sitting on top of the sheets.
+   Phones already show the rail as dashes. */
+@media (min-width: 768px) {
+  .rail button {
+    background: none;
+  }
+
+  .rail:not(:hover, :focus-within) li:not(.railOn) button {
+    color: transparent;
+  }
+
+  .rail:not(:hover, :focus-within) li:not(.railOn) button::after {
+    background: var(--ocv-ink-3);
+  }
 }
 
 .rail button::after {
