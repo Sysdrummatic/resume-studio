@@ -115,10 +115,11 @@ for (const locale of ["pl", "en"]) {
     assert.equal((rail[2].match(/<button/g) || []).length, 9, "one rail button per stage");
     assert.ok(html.includes(story.next));
 
-    assert.equal(features.items.length, 11);
+    // Grouped from eleven to six in the 2026-12-03 design review.
+    assert.equal(features.items.length, 6);
     for (const item of features.items) assert.ok(html.includes(item.title), item.title);
     const buttons = html.match(/<button[^>]*data-feature="\d+"[^>]*>/g) || [];
-    assert.equal(buttons.length, 11, "every feature has a real button");
+    assert.equal(buttons.length, features.items.length, "every feature has a real button");
     for (const button of buttons) assert.match(button, /aria-expanded="false"/);
 
     const dialog = html.match(/<dialog[^>]*id="faq"[^>]*>([\s\S]*?)<\/dialog>/);

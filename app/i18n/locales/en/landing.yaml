@@ -87,49 +87,23 @@ landing:
     description: OpenCiVera gives you the tools to build one structured source of career data and select content from it for separate LiveCVs. The platform has no paywalls, supports open data import and export in multiple formats, stores your data in the European Union, and gives you full control over what you share.
     items:
       - tag: Experience Base
-        chip: One source of truth
-        title: Your career in one place
-        description: Bring your work experience, skills, and achievements together and keep them up to date in one place. Your Experience Base stays private, and you decide which information to share in a LiveCV.
+        title: Your career in one private place
+        description: Bring your work experience, skills, and achievements together and keep them up to date in one place. Your Experience Base stays private; a LiveCV shows only what you select, and you can disable its public link at any time.
       - tag: Import
-        chip: PDF / DOCX / YAML / TXT
         title: Start with your existing CV
         description: Get started quickly by importing a PDF, DOCX, YAML, or TXT file. Review the extracted information and fill in anything missing in the form.
-      - tag: LiveCV
-        chip: Public link
-        title: Share your LiveCV
-        description: Publish selected content under a link you can share with a recruiter, or download a ready-to-send file.
-      - tag: Export
-        chip: PDF / YAML / TXT
-        title: Download your CV in multiple formats
-        description: Download your LiveCV as a PDF, YAML, or TXT file at any time. You can also export structured data from your Experience Base and reuse it.
-      - tag: Tailored versions
-        chip: Many LiveCVs
-        title: Choose what fits the role
-        description: Give each LiveCV its own summary, selected experience, skills, and appearance. Your complete career record stays in the base.
+      - tag: Tailored LiveCVs
+        title: A LiveCV for every role
+        description: Give each LiveCV its own summary, selected experience, skills, and appearance, and share it under its own link. Your complete career record stays in the base.
       - tag: Languages
-        chip: EN / PL
         title: Your experience in multiple languages
-        description: Maintain separate language versions and choose which to publish. This lets you make one LiveCV available in the languages you know. You can also download the published LiveCV as a PDF in your chosen language.
-      - tag: Privacy
-        chip: Your decision
-        title: Keep the full record private
-        description: Your Experience Base stays private. Share only what you want to show in a LiveCV. You can disable its public link at any time.
-      - tag: Updates
-        chip: Publication control
-        title: Refresh the version you choose
-        description: Add new achievements without changing previously published LiveCVs. When a version is ready to share again, publish it again.
-      - tag: CV-as-Code
-        chip: Your CV as code
-        title: Structured content in YAML
-        description: Your LiveCV and Experience Base are stored in YAML. This makes it easy to download your data and use it with other tools.
-      - tag: CLM
-        chip: CV Lifecycle Management
-        title: Manage your CV version history
-        description: OpenCiVera lets you manage your LiveCV version history. Every publication is saved, and you can restore a previous version at any time.
-      - tag: GDPR
-        chip: Your data under your control
-        title: Your data, your decisions
-        description: Your data is stored in the European Union (Frankfurt). We do not use it for advertising and we do not sell it. You can download your data and delete your account at any time. The privacy policy has the details.
+        description: Maintain separate language versions and choose which to publish. One LiveCV can be available in the languages you know, and you can download the published LiveCV as a PDF in your chosen language.
+      - tag: Publication control
+        title: You decide when a LiveCV changes
+        description: Add new achievements without changing previously published LiveCVs. Every publication is saved, so you can return to an earlier one, and a version changes only when you publish it again.
+      - tag: Your data
+        title: Export everything, keep control
+        description: Download your LiveCV as a PDF, YAML, or TXT file and export your Experience Base as YAML to reuse with other tools. Your data is stored in the European Union (Frankfurt), is not used for advertising or sold, and you can delete your account at any time.
   faq:
     title: Answers to frequently asked questions.
     close: Close questions and answers

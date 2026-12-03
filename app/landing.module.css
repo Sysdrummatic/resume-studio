@@ -657,19 +657,6 @@
   text-overflow: ellipsis;
 }
 
-.tileChip {
-  justify-self: start;
-  max-width: 100%;
-  padding: 1.6cqw 2.7cqw;
-  border-radius: 1.6cqw;
-  background: var(--ocv-bg);
-  color: var(--ocv-indigo-ink);
-  font: 500 3.7cqw / 1 var(--ocv-font-mono);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .tileTitle {
   display: -webkit-box;
   margin-top: 1.4cqw;
@@ -1024,14 +1011,6 @@ h1.title > span {
   font: 500 0.6875rem / 1.5 var(--ocv-font-mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-}
-
-.featureCard .chip {
-  padding: 6px 9px;
-  border-radius: 6px;
-  background: var(--ocv-indigo-wash);
-  color: var(--ocv-indigo-ink);
-  font: 500 0.71875rem / 1 var(--ocv-font-mono);
 }
 
 .iconButton {

@@ -743,7 +743,7 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
                           }}
                         >
                           <b>{item.title}</b>
-                          <span>{item.chip}</span>
+                          <span>{item.tag}</span>
                         </button>
                       </li>
                     ))}
@@ -778,7 +778,6 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
                 </svg>
               </button>
               <p className={styles.tag}>{feature.tag}</p>
-              <p className={styles.chip}>{feature.chip}</p>
               <h3>{feature.title}</h3>
               <p>{feature.description}</p>
             </>

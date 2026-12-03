@@ -141,12 +141,11 @@ export function WebFace() {
   );
 }
 
-/** one feature as on its card: tag, chip, title and the first line of the description */
+/** one feature as on its card: tag, title and the first line of the description */
 export function TileFace({ feature }: { feature: AppDictionary["landing"]["features"]["items"][number] }) {
   return (
     <div className={styles.tileFace}>
       <span className={styles.tileTag}>{feature.tag}</span>
-      <span className={styles.tileChip}>{feature.chip}</span>
       <b className={styles.tileTitle}>{feature.title}</b>
       <span className={styles.tileAbout}>{feature.description}</span>
     </div>
