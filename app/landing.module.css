@@ -85,7 +85,8 @@
   /* exactly the height the stage shows: a taller slot would let mandatory snapping rest anywhere in the extra */
   height: var(--lp-stage-h);
   scroll-snap-align: start;
-  scroll-snap-stop: always;
+  /* normal, not always (2026-12-03): a hard fling may pass several stages on its way to the FAQ or footer */
+  scroll-snap-stop: normal;
   pointer-events: none;
 }
 
@@ -1397,9 +1398,11 @@ h1.title > span {
     bottom: calc(var(--lp-foot-h) + (var(--lp-rest) - 34px) / 2);
   }
 
-  /* The rail row needs the full width; the footer link keeps FAQ reachable. */
+  /* Phones: FAQ sits at the bottom right, level with the Scroll button, because the rail row needs
+     the full top width (it was hidden until 2026-12-03, leaving FAQ behind nine stages). */
   .faqButton {
-    display: none;
+    top: auto;
+    bottom: calc((var(--lp-rest) - 34px) / 2);
   }
 }
 

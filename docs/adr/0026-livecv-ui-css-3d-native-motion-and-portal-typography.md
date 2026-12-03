@@ -49,7 +49,9 @@ Constraints that shape the implementation:
    custom properties the box faces read), still stage-based: scroll picks the stage and
    the timeline position follows it over ~600ms. **Amended again 2026-11-21 (#290, epic
    #190 decisions 4 and 5):** the page snaps stage by stage (`scroll-snap-type: y
-   mandatory`, `scroll-snap-stop: always`; no wheel handler) and the timeline follows the
+   mandatory`, `scroll-snap-stop: always`; no wheel handler) — **amended 2026-12-03 (design
+   review): `scroll-snap-stop: normal`, so a hard fling can pass several stages and the FAQ and
+   footer are not nine forced stops away** — and the timeline follows the
    scroll the way the mockup's does (a share of the remaining way per frame: the mockup's 0.1,
    slowed to 0.068 so a transition lasts 50% longer), with no lean, no
    fade-and-jump on fast scroll and no rounding of written values. The loop sleeps once a stage has settled,

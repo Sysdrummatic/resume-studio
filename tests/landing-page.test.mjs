@@ -197,7 +197,8 @@ test("landing motion animates transform and opacity only, besides the traced-out
   }
   /* one gesture moves exactly one stage and the page rests on it (CSS scroll snap, no wheel hijacking) */
   assert.match(css, /scroll-snap-type:\s*y mandatory/);
-  assert.match(css, /\.slot \{[^}]*scroll-snap-align: start;[^}]*scroll-snap-stop: always;/);
+  // scroll-snap-stop moved from always to normal in the 2026-12-03 design review (ADR 0026 amendment).
+  assert.match(css, /\.slot \{[^}]*scroll-snap-align: start;[^}]*scroll-snap-stop: normal;/);
   assert.match(css, /\.footer \{[^}]*scroll-snap-align: end;/, "the footer stays reachable");
   assert.doesNotMatch(readFileSync("app/components/landing/landing-story.tsx", "utf8"), /addEventListener\("wheel"/, "no wheel hijacking");
   assert.match(css, /animation-play-state:\s*paused/, "CSS loops idle with the scene");
