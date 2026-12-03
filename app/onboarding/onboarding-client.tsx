@@ -15,6 +15,7 @@ import {
   type OnboardingState
 } from "../lib/resume-onboarding";
 import type { ResumeDocument } from "../lib/resume-schema";
+import { computeResumeCompletion } from "../master-resume/resume-completion";
 
 type Props = {
   testRunId?: string;
@@ -56,6 +57,12 @@ export default function OnboardingClient(props: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const disabled = busy || props.loading || props.importing || props.loadError;
   const section = ONBOARDING_SECTIONS[step - 2];
+  // Steps 8+ (courses … GDPR) are optional: the button says Skip until the section has content.
+  const isOptionalStep = step >= 8 && step < ONBOARDING_REVIEW_STEP;
+  const sectionFilled =
+    section === "gdpr"
+      ? resume.gdpr_clause.trim().length > 0
+      : Boolean(section && computeResumeCompletion(resume).statuses[section] === "ok");
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -462,6 +469,16 @@ export default function OnboardingClient(props: Props) {
                     {t("Back")}
                   </button>
                 ) : null}
+                {isOptionalStep && step < ONBOARDING_REVIEW_STEP - 1 ? (
+                  <button
+                    className="button button--ghost"
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => go(ONBOARDING_REVIEW_STEP)}
+                  >
+                    {t("Skip optional sections")}
+                  </button>
+                ) : null}
                 {step === ONBOARDING_PUBLISH_STEP ? (
                   <>
                     <button
@@ -492,9 +509,7 @@ export default function OnboardingClient(props: Props) {
                       ? t("Saving…")
                       : step === 0
                         ? t("Let’s begin")
-                        : step >= 8 && step < ONBOARDING_REVIEW_STEP
-                          ? t("Continue / skip")
-                          : t("Continue")}
+                        : isOptionalStep ? (sectionFilled ? t("Continue") : t("Skip")) : t("Continue")}
                   </button>
                 )}
               </div>

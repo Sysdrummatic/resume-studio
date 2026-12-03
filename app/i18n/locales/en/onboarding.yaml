@@ -65,7 +65,8 @@ onboarding:
     "Saving…": Saving…
     "Yes, create my CV with a link": Yes, publish my LiveCV
     "Let’s begin": Let’s begin
-    "Continue / skip": Continue / skip
+    "Skip": "Skip"
+    "Skip optional sections": "Skip optional sections"
     "Continue": Continue
     "Onboarding test": Onboarding test
     "Resume test": Resume test

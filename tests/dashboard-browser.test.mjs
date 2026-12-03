@@ -457,7 +457,8 @@ test(
         }
         await clause.focus();
         assert.equal(await clause.evaluate((element) => element === document.activeElement), true);
-        await page.getByRole("button", { name: polish ? "Dalej / pomiń" : "Continue / skip", exact: true }).click();
+        // Optional steps read Skip while empty and Continue once filled (design review 2026-12-03).
+        await page.getByRole("button", { name: polish ? /^(Pomiń|Dalej)$/ : /^(Skip|Continue)$/ }).click();
         await page.getByRole("heading", { name: polish ? "Sprawdź swoje pierwsze LiveCV" : "Review your first LiveCV", exact: true }).waitFor();
         assert.equal(progressWrites.at(-1).step, 13);
         await page.getByRole("button", { name: polish ? "Dalej" : "Continue", exact: true }).click();
