@@ -281,7 +281,9 @@ lines (`grid-column: 1 / 8`) on wide product surfaces.
 stage under the shared header, full bleed. Captions sit bottom left (32px gutter from
 768px, 16px below) behind a left veil; the scene shows toward the right; the stage
 rail sits on the right (a single row at the top on phones). The landing's own footer
-is frosted glass sliding over the end of the pinned story. See Motion → Landing story.
+comes after the pinned story: it shows only when the visitor scrolls on from the last stage
+("Get started"), never during the transition into it (was frosted glass over the end of the
+story until 2026-12-04). See Motion → Landing story.
 
 **App shell (#289, revised from "navigation sits to the left after the brand"):**
 the brand sits alone on the left; everything else is right-aligned in the mockup's

@@ -1115,7 +1115,7 @@ h1.title > span {
   position: absolute;
   z-index: 4;
   left: 50%;
-  /* in the strip the footer slides into, as in the mockup; "Back" rises above the footer */
+  /* in the bottom strip under the caption, as in the mockup */
   bottom: calc((var(--lp-foot-h) - 34px) / 2);
   display: inline-flex;
   align-items: center;
@@ -1179,10 +1179,6 @@ h1.title > span {
   transition: transform 400ms var(--ease-out);
 }
 
-.nextBack {
-  bottom: calc(var(--lp-foot-h) + (var(--lp-rest) - 34px) / 2);
-}
-
 .nextBack .nextIcon {
   transform: rotate(180deg);
 }
@@ -1207,16 +1203,14 @@ h1.title > span {
   border-color: var(--ocv-ink);
 }
 
-/* ---------- Footer: frosted glass over the end of the pinned story ---------- */
+/* ---------- Footer: after the story, shown only by scrolling on from the last stage (2026-12-04) ---------- */
 
 .footer {
   position: relative;
   z-index: 5;
-  margin-top: calc(-1 * var(--lp-foot-h));
   scroll-snap-align: end;
   border-top: 1px solid var(--ocv-line);
-  background: color-mix(in srgb, var(--ocv-bg) 84%, transparent);
-  backdrop-filter: blur(14px);
+  background: var(--ocv-bg);
   color: var(--ocv-ink-3);
   font-size: 0.84375rem;
 }
@@ -1379,20 +1373,6 @@ h1.title > span {
 
   .next {
     bottom: calc((var(--lp-rest) - 34px) / 2);
-  }
-
-  /* The last caption and "Back" rise above the footer, which is taller on a phone. */
-  .caption[data-stage="go"] {
-    bottom: calc(var(--lp-rest) + var(--lp-foot-h));
-  }
-
-  .caption[data-stage="go"] > .lead,
-  .caption[data-stage="go"] .formats {
-    display: none;
-  }
-
-  .nextBack {
-    bottom: calc(var(--lp-foot-h) + (var(--lp-rest) - 34px) / 2);
   }
 
   /* Phones: FAQ sits at the bottom right, level with the Scroll button, because the rail row needs
@@ -1637,10 +1617,6 @@ h1.title > span {
     position: static;
     width: min(100%, 640px);
     opacity: 1;
-  }
-
-  .footer {
-    margin-top: 0;
   }
 }
 
