@@ -338,3 +338,27 @@ edytorze (specyficzność), przycisk główny edytora i `/docs`, objaśnienia `/
   linki „Nie pamiętasz hasła?” / „Załóż konto” na `/login` (19 px). Cel: `--ocv-hit-small` dla linków w tekście.
 - **Dane testowe:** w bazie `test` link `adminopencivera/8c374d7b24fc40` ma zduplikowane języki
   w `available_locales` (`pl` dwa razy), jeszcze dwa linki podobnie.
+
+## Poprawki po krytyce `/impeccable critique` (2026-12-03, gałąź `ocv-0190-critique-fixes`): co zostało
+
+**Status:** otwarte. Wdrożone kroki 1–12 są w commitach `fix(ocv-0190)` na tej gałęzi; tu tylko to, czego
+nie dało się zrobić bez decyzji albo co wykracza poza zakres.
+
+- **Polskie nagłówki sekcji CV bez znaków diakrytycznych.** `app/lib/resume-schema.ts:527-533` ma
+  „Doswiadczenie”, „Umiejetnosci”, „Jezyki” (widoczne na każdym publicznym LiveCV po polsku i w podglądzie
+  edytora). Te same wartości zapisała migracja `20260506000000_resume_language_metadata.sql` w bazie, więc
+  poprawka w kodzie nie wystarczy: potrzebna decyzja, czy i jak poprawić zapisane metadane języka (nowa
+  migracja na test i prod).
+- **„Learn more” po angielsku w dashboardzie.** `app/dashboard/dashboard-client.tsx` (dwa miejsca,
+  `label: "Learn more"`), przypięte w `tests/resume-save-publish-limits.test.mjs`. Edytor jest już
+  tłumaczony (`editorText("Learn more")`).
+- **Onboarding: jeden krok „Opcjonalne dodatki” zamiast siedmiu.** Zrobiony wariant lżejszy (przycisk
+  „Pomiń sekcje opcjonalne”, etykieta Pomiń/Dalej); scalenie kroków zmieniłoby numerację zapisywaną przez
+  `PATCH /api/resume/onboarding` i `resume_onboarding.step`, czyli kontrakt API i dane.
+- **Edytor: liczba opublikowanych LiveCV w komunikacie po zapisie.** Komunikat mówi ogólnie, że
+  opublikowane LiveCV pokazują poprzednią treść, i linkuje do panelu; liczba „N” wymagałaby dodatkowego
+  zapytania o wersje — do rozważenia razem z chipem „nieaktualne” przy stanie zapisu.
+- **Parytet a zapis prywatnej Bazy.** Krytyka pyta, czy parytet powinien blokować zapis, skoro serwer i tak
+  blokuje publikację (ADR 0024). Nie zmienione — to decyzja produktowa.
+- **Ikony i kolory w CV:** biały tekst na domyślnym turkusie (3,4:1) — patrz sekcja „Design review
+  całego portalu” wyżej.
