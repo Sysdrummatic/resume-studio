@@ -1184,9 +1184,12 @@ h1.title > span {
 }
 
 .nextBack {
-  /* the stage stays pinned while the footer scrolls in over its bottom strip (2026-12-04): Back lifts
-     from the Scroll strip to the middle of the strip above the footer */
   --lp-back-lift: calc((var(--lp-foot-h) + var(--lp-rest)) / 2);
+}
+
+/* the stage stays pinned while the footer scrolls in over its bottom strip (2026-12-04): Back lifts
+   from the Scroll strip to the middle of the strip above the footer as the footer comes in, not before */
+.stage[data-footer="in"] .nextBack {
   transform: translate(-50%, calc(-1 * var(--lp-back-lift)));
 }
 

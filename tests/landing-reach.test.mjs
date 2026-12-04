@@ -36,3 +36,10 @@ test("Scroll glides up into Back instead of jumping", () => {
   const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /\.next \{\s*transition: none;/);
 });
+
+test("Back lifts only when the footer scrolls in, not on arrival at the last stage", () => {
+  const css = read("app/landing.module.css");
+  const story = read("app/components/landing/landing-story.tsx");
+  assert.match(css, /\.stage\[data-footer="in"\] \.nextBack \{[^}]*transform: translate\(-50%, calc\(-1 \* var\(--lp-back-lift\)\)\);/);
+  assert.match(story, /dataset\.footer = entry\.intersectionRatio >= 0\.05 \? "in" : "out"/, "touching the viewport edge at rest does not count");
+});
