@@ -92,6 +92,8 @@
 
 .slot:last-child {
   height: var(--lp-stage-h);
+  /* the last stage always stops a fling, so the footer comes only with a scroll of its own (2026-12-04) */
+  scroll-snap-stop: always;
 }
 
 /* Text stays readable on the left; the scene shows toward the right (as in the mockup). The solid part

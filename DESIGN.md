@@ -516,7 +516,9 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   is stage by stage with native snapping: `scroll-snap-type: y mandatory` and slots exactly
   as tall as the stage with `scroll-snap-stop: normal` (was `always` until the 2026-12-03 design
   review), so one wheel step, swipe or key moves one stage and the page rests on it, while a hard
-  fling may pass several stages on its way to the FAQ or footer (no wheel handler). The timeline follows the scroll
+  fling may pass several stages on its way to the FAQ (no wheel handler). The last stage is the
+  exception: `scroll-snap-stop: always` (2026-12-04), so a fling always comes to rest on "Get started"
+  and the footer shows only with a further scroll. The timeline follows the scroll
   position as in the mockup (`follow`: `FOLLOW = 0.068` of the remaining way per 60Hz frame,
   frame rate corrected; the mockup's 0.1 slowed so a transition lasts 50% longer; `SLOW_SEGMENTS`
   play LiveCV? to base, pick to ready and the feature tiles coming and going at 0.55 of that pace;

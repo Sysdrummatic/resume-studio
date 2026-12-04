@@ -8,7 +8,12 @@ const read = (p) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
 test("a fling can pass several stages: slots snap, but do not force a stop", () => {
   const css = read("app/landing.module.css");
   assert.match(css, /\.slot \{[^}]*scroll-snap-align: start;[^}]*scroll-snap-stop: normal;/);
-  assert.equal(/scroll-snap-stop: always/.test(css), false);
+  assert.equal(css.split("scroll-snap-stop: always").length - 1, 1, "only the last stage forces a stop");
+});
+
+test("a fling stops on the last stage; the footer needs a scroll of its own", () => {
+  const css = read("app/landing.module.css");
+  assert.match(css, /\.slot:last-child \{[^}]*scroll-snap-stop: always;/);
 });
 
 test("the FAQ button stays on phones, next to the Scroll button", () => {
