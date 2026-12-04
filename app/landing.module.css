@@ -1130,6 +1130,8 @@ h1.title > span {
   transform: translateX(-50%);
   opacity: 0;
   cursor: pointer;
+  /* on the last stage the ring glides up into its place above the footer, the label switches to Back */
+  transition: transform 400ms var(--ease-out);
 }
 
 .next:hover {
@@ -1180,8 +1182,10 @@ h1.title > span {
 }
 
 .nextBack {
-  /* the stage stays pinned while the footer scrolls in over its bottom strip (2026-12-04) */
-  bottom: calc(var(--lp-foot-h) + (var(--lp-rest) - 34px) / 2);
+  /* the stage stays pinned while the footer scrolls in over its bottom strip (2026-12-04): Back lifts
+     from the Scroll strip to the middle of the strip above the footer */
+  --lp-back-lift: calc((var(--lp-foot-h) + var(--lp-rest)) / 2);
+  transform: translate(-50%, calc(-1 * var(--lp-back-lift)));
 }
 
 .nextBack .nextIcon {
@@ -1391,7 +1395,7 @@ h1.title > span {
   }
 
   .nextBack {
-    bottom: calc(var(--lp-foot-h) + (var(--lp-rest) - 34px) / 2);
+    --lp-back-lift: var(--lp-foot-h);
   }
 
   /* Phones: FAQ sits at the bottom right, level with the Scroll button, because the rail row needs
@@ -1567,6 +1571,10 @@ h1.title > span {
 /* ---------- Reduced motion: a static frame per stage and a crossfade ---------- */
 
 @media (prefers-reduced-motion: reduce) {
+  .next {
+    transition: none;
+  }
+
   .dust,
   .nextRing rect,
   .box[data-trace] .trace {

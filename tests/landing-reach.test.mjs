@@ -22,5 +22,12 @@ test("the footer comes after the last stage, not over it", () => {
   const css = read("app/landing.module.css");
   const footer = css.match(/\n\.footer \{[^}]*\}/)[0];
   assert.equal(/margin-top/.test(footer), false, "no negative margin pulling the footer over the story");
-  assert.match(css, /\.nextBack \{[^}]*bottom: calc\(var\(--lp-foot-h\) \+/, "Back rises above the footer that scrolls in over the pinned stage");
+  assert.match(css, /\.nextBack \{[^}]*transform: translate\(-50%, calc\(-1 \* var\(--lp-back-lift\)\)\);/, "Back rises above the footer that scrolls in over the pinned stage");
+});
+
+test("Scroll glides up into Back instead of jumping", () => {
+  const css = read("app/landing.module.css");
+  assert.match(css, /\n\.next \{[^}]*transition: transform 400ms var\(--ease-out\);/);
+  const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(reduced, /\.next \{\s*transition: none;/);
 });
