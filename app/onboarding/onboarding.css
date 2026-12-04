@@ -240,7 +240,8 @@
   margin: 1rem 0;
 }
 .onboarding__error {
-  border-left: 3px solid var(--ed-warn);
+  border: 1px solid var(--ed-warn-border);
+  border-radius: var(--ocv-radius-control);
   padding: 0.75rem 1rem;
   background: var(--ed-warn-bg);
 }
@@ -358,12 +359,17 @@
 
 /* ---------- LiveCV redesign (epic #190, stage #293): presentation only ---------- */
 
-/* Background stack: one indigo slab per completed section, teal once published. Decorative. */
+/* Background stack: one indigo slab per completed section, teal once published. Decorative, so it
+   lives in the right gutter beside the centred 880px card (half of what the 280px sidebar and the card
+   leave) and is clipped to it; it shows only from 1600px, where that gutter is wide enough. On narrower
+   screens it ran under the form fields and the step text (design review 2026-12-03). */
 .onboarding__stack {
+  display: none;
   position: fixed;
   inset: 0 0 0 auto;
   z-index: 0;
-  width: min(46vw, 560px);
+  width: min(calc((100vw - 280px - 880px) / 2), 560px);
+  overflow: hidden;
   pointer-events: none;
   perspective: 1100px;
   opacity: 0.35;
@@ -517,10 +523,9 @@
   margin-top: 0;
 }
 
-@media (max-width: 900px) {
+@media (min-width: 1600px) {
   .onboarding__stack {
-    width: 60vw;
-    opacity: 0.3;
+    display: block;
   }
 }
 @media (prefers-reduced-motion: reduce) {

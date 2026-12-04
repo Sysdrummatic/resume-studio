@@ -1070,7 +1070,7 @@ h1.title > span {
   border: 0;
   background: color-mix(in srgb, var(--ocv-bg) 80%, transparent);
   color: var(--ocv-ink-3);
-  font: 400 0.6875rem / 1 var(--ocv-font-mono);
+  font: 500 0.75rem / 1 var(--ocv-font-ui);
   cursor: pointer;
 }
 
@@ -1126,7 +1126,7 @@ h1.title > span {
   border-radius: var(--ocv-radius-pill);
   background: color-mix(in srgb, var(--ocv-bg) 70%, transparent);
   color: var(--ocv-ink-2);
-  font: 400 0.6875rem / 1 var(--ocv-font-mono);
+  font: 500 0.75rem / 1 var(--ocv-font-ui);
   transform: translateX(-50%);
   opacity: 0;
   cursor: pointer;
