@@ -22,6 +22,5 @@ test("the footer comes after the last stage, not over it", () => {
   const css = read("app/landing.module.css");
   const footer = css.match(/\n\.footer \{[^}]*\}/)[0];
   assert.equal(/margin-top/.test(footer), false, "no negative margin pulling the footer over the story");
-  assert.equal(/\.nextBack \{/.test(css), false, "Back no longer has to rise above a footer");
-  assert.equal(/\.caption\[data-stage="go"\] \{/.test(css), false, "the last caption is not raised over a footer on phones");
+  assert.match(css, /\.nextBack \{[^}]*bottom: calc\(var\(--lp-foot-h\) \+/, "Back rises above the footer that scrolls in over the pinned stage");
 });

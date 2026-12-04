@@ -1115,7 +1115,7 @@ h1.title > span {
   position: absolute;
   z-index: 4;
   left: 50%;
-  /* in the bottom strip under the caption, as in the mockup */
+  /* in the bottom strip under the caption, as in the mockup; "Back" rises above the footer */
   bottom: calc((var(--lp-foot-h) - 34px) / 2);
   display: inline-flex;
   align-items: center;
@@ -1177,6 +1177,11 @@ h1.title > span {
   width: 14px;
   height: 14px;
   transition: transform 400ms var(--ease-out);
+}
+
+.nextBack {
+  /* the stage stays pinned while the footer scrolls in over its bottom strip (2026-12-04) */
+  bottom: calc(var(--lp-foot-h) + (var(--lp-rest) - 34px) / 2);
 }
 
 .nextBack .nextIcon {
@@ -1373,6 +1378,20 @@ h1.title > span {
 
   .next {
     bottom: calc((var(--lp-rest) - 34px) / 2);
+  }
+
+  /* The last caption and "Back" rise above the footer, which is taller on a phone. */
+  .caption[data-stage="go"] {
+    bottom: calc(var(--lp-rest) + var(--lp-foot-h));
+  }
+
+  .caption[data-stage="go"] > .lead,
+  .caption[data-stage="go"] .formats {
+    display: none;
+  }
+
+  .nextBack {
+    bottom: calc(var(--lp-foot-h) + (var(--lp-rest) - 34px) / 2);
   }
 
   /* Phones: FAQ sits at the bottom right, level with the Scroll button, because the rail row needs
