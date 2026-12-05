@@ -7,4 +7,4 @@ sample_livecv:
   # ścieżka w serwisie (zaczyna się od /) albo pełny adres https://
   url: /resume
   # Tekst wyświetlany na linku
-  label: opencivera.com/arianaholt/2f1a2877322e46
+  label: opencivera.com/resume

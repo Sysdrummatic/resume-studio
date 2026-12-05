@@ -88,26 +88,14 @@
   text-underline-offset: 3px;
 }
 
-/* ---------- Experience Base: a stack of indigo slabs down its left edge, as in the 3D scene ---------- */
+/* ---------- Experience Base ----------
+   No decoration down the left edge: the dashed indigo "slab stack" from the #291 mockup was removed
+   at the owner's request (design review 2026-12-03). */
 
 .dashboard-master {
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 24px clamp(24px, 4vw, 56px);
-  padding-left: clamp(34px, 4vw, 48px);
-}
-
-.dashboard-master::before {
-  content: "";
-  position: absolute;
-  left: 14px;
-  top: 22px;
-  bottom: 22px;
-  width: 8px;
-  border-radius: 4px;
-  background: repeating-linear-gradient(to bottom, var(--ocv-slab-edge) 0 14px, transparent 14px 18px);
-  pointer-events: none;
 }
 
 .dashboard-master__main,

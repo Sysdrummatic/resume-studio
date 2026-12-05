@@ -104,8 +104,8 @@
 
   /* Shape */
   --ocv-radius-control: 12px;
-  --ocv-radius-tile: 16px;
-  --ocv-radius-panel: 20px;
+  --ocv-radius-tile: 8px;
+  --ocv-radius-panel: 10px;
   --ocv-radius-pill: 999px;
   --ocv-hit: 44px;
   --ocv-hit-small: 38px;

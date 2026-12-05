@@ -308,3 +308,57 @@ tworzyć rewizje i cofać dokumenty kont user/recruiter). Niski priorytet: `is_l
   a odrzucona obietnica jest nieobsłużona. Dialog usuwania zamyka się też po nieudanym usunięciu
   (`.then(() => setConfirmDeletePreset(null))` nie sprawdza wyniku). Naprawa to zmiana zachowania,
   więc poza zakresem etapów redesignu: zgłoszenie #304.
+
+## Design review całego portalu (`/design-review`, 2026-12-03): punkty bez poprawki
+
+**Status:** otwarte. Przegląd: 11 ekranów, jasny/ciemny, PL/EN, 1440 i 390 px. Poprawione w tym samym
+przeglądzie: stopka `/login` pod scenami, nagłówek `/login` na kartkach, stara paleta `--ed-*` w jasnym
+edytorze (specyficzność), przycisk główny edytora i `/docs`, objaśnienia `/docs` z paskiem z boku, tekst
+11 px w `/docs`, tabela `/admin` chowająca kolumnę „Działania” przy 1440 px, wyjustowane podsumowanie CV na telefonie.
+
+- **Kontrast akcentu CV.** Biały tekst na domyślnym turkusie `#009c8a` (aktywny język „Polski”, inicjały,
+  plakietki) ma 3,4:1, a `#007d6c` na `#e6f4f2` 4,48:1. Domena CV (`resume.css`) i parytet z PDF, kolor
+  wybiera użytkownik („Kolor główny”), więc poprawka wymaga decyzji: ciemniejszy domyślny akcent albo
+  tekst ciemny na jasnym akcencie liczony z koloru. `/impeccable colorize app/resume`.
+- **Tekst 11,5 px w arkuszu CV** (podgląd w edytorze i LiveCV) — skala CV jest spięta z PDF
+  (`tests/pdf-web-style-parity.test.mjs`), zmiana tylko razem z motywem PDF.
+- **Dwa wejścia do testu onboardingu w `/adminsettings`.** Karta „Onboarding test” z „Resume test” i sekcja
+  „Testing tools → Onboarding” z „Start now” prowadzą do tego samego (tekst pod przyciskami: „Start now
+  resumes an unfinished test”). Do scalenia w jedną sekcję; w EN tekst zawiera polską nazwę „Test onboardingu”.
+- **Przełącznik języka CV miesza kody i nazwy** („DE / EN / Polski”): aktywny język pokazuje nazwę, pozostałe kod.
+  Plakietka „PUBLIC” na polskim LiveCV jest po angielsku.
+- **Etykiety szyny przewijania na `/` w Geist Mono** („Start”, „Wybór”…). `DESIGN.md`: mono tylko dla
+  wartości, „never as a technical costume”. Do decyzji przy scenie landingu (#290).
+- **„Usuń” jako czerwony wypełniony przycisk w każdym wierszu `/admin`** — osiem silnych akcentów
+  destrukcyjnych naraz; rozważyć przycisk drugorzędny w kolorze zagrożenia, wypełniony tylko w dialogu potwierdzenia.
+- **Adres w pigułce publicznego LiveCV łamie się w środku identyfikatora** na 390 px
+  (`.public-resume-route__url`, `overflow-wrap: anywhere`). Celowe, żeby adres był widoczny w całości;
+  ładniej byłoby łamać po `/` (`<wbr>` w `app/[personSlug]/[publicId]/page.tsx`).
+- **Za małe cele dotyku**: okruszki i linki w treści `/docs` (16–21 px), pola wyboru w `/admin` (18 px),
+  linki „Nie pamiętasz hasła?” / „Załóż konto” na `/login` (19 px). Cel: `--ocv-hit-small` dla linków w tekście.
+- **Dane testowe:** w bazie `test` link `adminopencivera/8c374d7b24fc40` ma zduplikowane języki
+  w `available_locales` (`pl` dwa razy), jeszcze dwa linki podobnie.
+
+## Poprawki po krytyce `/impeccable critique` (2026-12-03, gałąź `ocv-0190-critique-fixes`): co zostało
+
+**Status:** otwarte. Wdrożone kroki 1–12 są w commitach `fix(ocv-0190)` na tej gałęzi; tu tylko to, czego
+nie dało się zrobić bez decyzji albo co wykracza poza zakres.
+
+- **Polskie nagłówki sekcji CV bez znaków diakrytycznych.** `app/lib/resume-schema.ts:527-533` ma
+  „Doswiadczenie”, „Umiejetnosci”, „Jezyki” (widoczne na każdym publicznym LiveCV po polsku i w podglądzie
+  edytora). Te same wartości zapisała migracja `20260506000000_resume_language_metadata.sql` w bazie, więc
+  poprawka w kodzie nie wystarczy: potrzebna decyzja, czy i jak poprawić zapisane metadane języka (nowa
+  migracja na test i prod).
+- **„Learn more” po angielsku w dashboardzie.** `app/dashboard/dashboard-client.tsx` (dwa miejsca,
+  `label: "Learn more"`), przypięte w `tests/resume-save-publish-limits.test.mjs`. Edytor jest już
+  tłumaczony (`editorText("Learn more")`).
+- **Onboarding: jeden krok „Opcjonalne dodatki” zamiast siedmiu.** Zrobiony wariant lżejszy (przycisk
+  „Pomiń sekcje opcjonalne”, etykieta Pomiń/Dalej); scalenie kroków zmieniłoby numerację zapisywaną przez
+  `PATCH /api/resume/onboarding` i `resume_onboarding.step`, czyli kontrakt API i dane.
+- **Edytor: liczba opublikowanych LiveCV w komunikacie po zapisie.** Komunikat mówi ogólnie, że
+  opublikowane LiveCV pokazują poprzednią treść, i linkuje do panelu; liczba „N” wymagałaby dodatkowego
+  zapytania o wersje — do rozważenia razem z chipem „nieaktualne” przy stanie zapisu.
+- **Parytet a zapis prywatnej Bazy.** Krytyka pyta, czy parytet powinien blokować zapis, skoro serwer i tak
+  blokuje publikację (ADR 0024). Nie zmienione — to decyzja produktowa.
+- **Ikony i kolory w CV:** biały tekst na domyślnym turkusie (3,4:1) — patrz sekcja „Design review
+  całego portalu” wyżej.

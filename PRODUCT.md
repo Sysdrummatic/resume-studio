@@ -74,7 +74,10 @@ mixing. No decorative typefaces. Geist carries the full system."
 
 ## Color System
 Colour carries one meaning across every surface (epic #190 decision 7):
-- **Indigo** — the private Experience Base (and focus).
+- **Indigo** — the private Experience Base (and focus). It marks the Base (the
+  "Private" badge, completeness, the active section), never the primary button:
+  every primary action, Base actions included, is the ink pill `.ocv-btn--primary`
+  (decided 2026-12-03, design review; same as "Edit Experience Base" on the dashboard).
 - **Teal** — a published LiveCV and its link; "in step" states.
 - **Amber** — unsaved changes.
 - Red is reserved for destructive actions and errors.

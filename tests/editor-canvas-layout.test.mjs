@@ -15,13 +15,14 @@ test("editor canvas is a three-column grid with a full-height sidebar", () => {
   assert.match(styles, /\.resume-editor-toolbar\s*\{[\s\S]*?grid-column:\s*2\s*\/\s*4/);
   // Breakpoint ladder from the mockup:
   //   768px+  sidebar returns as a column (two columns)
-  //   1440px+ preview joins the grid as a third column
+  //   1280px+ preview joins the grid as a third column (moved from the
+  //           mockup's 1440px in the 2026-12-03 design review)
   //   1600px+ preview column widens
-  // and below 1440px the preview is a slide-over instead.
+  // and below 1280px the preview is a slide-over instead.
   assert.equal(styles.includes("@media (min-width: 768px)"), true);
-  assert.equal(styles.includes("@media (min-width: 1440px)"), true);
+  assert.equal(styles.includes("@media (min-width: 1280px)"), true);
   assert.equal(styles.includes("@media (min-width: 1600px)"), true);
-  assert.equal(styles.includes("@media (max-width: 1439px)"), true);
+  assert.equal(styles.includes("@media (max-width: 1279px)"), true);
   assert.equal(styles.includes("@media (max-width: 767px)"), true);
 
   const layout = styles.slice(styles.indexOf("@media (min-width: 768px)"));

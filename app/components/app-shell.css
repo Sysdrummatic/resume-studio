@@ -295,7 +295,11 @@
 
 /* ---------- Footer ---------- */
 
+/* positioned so it paints above fixed decoration from the page (the /login sheets live in a
+   positioned, isolated .entry and otherwise covered the legal links) */
 .ocv-footer {
+  position: relative;
+  background: var(--ocv-bg);
   border-top: 1px solid var(--ocv-line);
   color: var(--ocv-ink-2);
   font: 400 0.84375rem / 1.4 var(--ocv-font-ui);
@@ -434,7 +438,7 @@
   justify-items: start;
   padding: 14px 16px;
   border: 1px solid var(--ocv-danger);
-  border-radius: 14px;
+  border-radius: var(--ocv-radius-tile);
 }
 
 .account-profile__danger h3 {

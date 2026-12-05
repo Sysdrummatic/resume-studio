@@ -99,7 +99,7 @@
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 20px;
-  --radius-button: 12px;
+  --radius-button: var(--ocv-radius-pill);
   --radius-bento: 16px;
   --radius-card: 20px;
   --shadow-glass:
@@ -808,7 +808,7 @@ a {
 
 .tab {
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--ocv-radius-pill);
   background: var(--portal-surface-ghost);
   color: var(--muted);
   padding: 0.45rem 0.85rem;
@@ -990,7 +990,7 @@ a {
 
 .button {
   border: 1px solid var(--portal-control-border);
-  border-radius: 10px;
+  border-radius: var(--ocv-radius-pill);
   background: var(--portal-control-bg);
   color: var(--text);
   font: inherit;
@@ -1272,7 +1272,7 @@ a {
   align-items: center;
   padding: 0.34rem 0.7rem;
   border: 1px solid var(--portal-border);
-  border-radius: 999px;
+  border-radius: var(--ocv-radius-pill);
   background: var(--portal-surface-ghost);
   color: var(--portal-foreground-subtle);
   font-family: var(--font-mono);
@@ -1390,11 +1390,11 @@ a {
    the editor so the rest of the portal keeps its own button styling. */
 .resume-editor-shell .button {
   border: 1px solid var(--ed-line-2);
-  border-radius: var(--ed-radius);
+  border-radius: var(--ocv-radius-pill);
   background: var(--ed-card);
   color: var(--ed-t1);
   font-family: var(--font-body);
-  font-size: 12.5px;
+  font-size: var(--ocv-text-meta);
   font-weight: 500;
   padding: 7px 13px;
   box-shadow: none;
@@ -1437,7 +1437,7 @@ a {
 }
 
 .resume-editor-shell .button--small {
-  font-size: 11.5px;
+  font-size: var(--ocv-text-meta);
   padding: 5px 10px;
 }
 
@@ -1465,7 +1465,7 @@ a {
 }
 
 .resume-editor-shell .dashboard-modal__body label {
-  font-size: 12px;
+  font-size: var(--ocv-text-meta);
   font-weight: 500;
   color: var(--ed-t2);
 }
@@ -1580,7 +1580,7 @@ a {
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--ocv-radius-pill);
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -1607,7 +1607,7 @@ a {
 
 .locale-tab-strip__manage {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--ocv-radius-pill);
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -1628,30 +1628,29 @@ a {
 /* Language pills read as one segmented control, as in the mockup: a single
    hairline frame with dividers, and a solid accent fill for the active locale. */
 .resume-editor-shell .locale-tab-strip {
-  gap: 0;
+  gap: 2px;
+  padding: 3px;
   border: 1px solid var(--ed-line);
-  border-radius: var(--ed-radius);
+  border-radius: var(--ocv-radius-pill);
   overflow: hidden;
 }
 
 .resume-editor-shell .locale-tab-strip__tab,
 .resume-editor-shell .locale-tab-strip__manage {
   border: 0;
-  border-radius: 0;
-  border-right: 1px solid var(--ed-line);
+  border-radius: var(--ocv-radius-pill);
   background: var(--ed-card);
   color: var(--ed-t2);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
   font-weight: 500;
   padding: 6px 12px;
   box-shadow: none;
 }
 
 .resume-editor-shell .locale-tab-strip__manage {
-  border-right: 0;
   font-family: var(--font-body);
-  font-size: 11.5px;
+  font-size: var(--ocv-text-meta);
   color: var(--ed-t3);
 }
 
@@ -1702,7 +1701,7 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 12px;
+  font-size: var(--ocv-text-meta);
   color: var(--ed-t2);
   white-space: nowrap;
 }
@@ -1725,7 +1724,7 @@ a {
   color: var(--ed-warn);
   border-radius: var(--ed-radius);
   padding: 10px 12px;
-  font-size: 12.5px;
+  font-size: var(--ocv-text-meta);
 }
 
 /* Matches the mockup's ".imp" panel — plain card chrome, not a warning. */
@@ -1750,7 +1749,7 @@ a {
 }
 
 .resume-editor-import-banner span {
-  font-size: 12px;
+  font-size: var(--ocv-text-meta);
   color: var(--ed-t2);
 }
 
@@ -1760,7 +1759,8 @@ a {
 /* Breakpoint ladder, mirroring the approved editor mockup:
      ≤767px   one column — sidebar swaps for a section select
      768px+   two columns — sidebar returns, preview stays a slide-over
-     1440px+  three columns — preview grows up to 540px
+     1280px+  three columns — preview grows up to 540px (was 1440px; moved
+              2026-12-03 so 1280/1366 laptops keep the split view)
      1600px+  preview grows up to 630px
    Columns are separated by borders, never gaps, so the panes stay flush. */
 .resume-editor-layout {
@@ -1803,7 +1803,7 @@ a {
   }
 }
 
-@media (min-width: 1440px) {
+@media (min-width: 1280px) {
   .resume-editor-layout {
     grid-template-columns: 246px minmax(0, 1fr) min(540px, calc(100% - 720px));
   }
@@ -1883,7 +1883,7 @@ a {
 
 .resume-editor-sidebar__header p {
   margin: 2px 0 0;
-  font-size: 11.5px;
+  font-size: var(--ocv-text-meta);
   color: var(--ed-t3);
 }
 
@@ -1936,7 +1936,7 @@ a {
 }
 
 .resume-editor-nav__group-label {
-  font-size: 10px;
+  font-size: var(--ocv-text-meta);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2004,7 +2004,7 @@ a {
   background: var(--ed-nav-on);
   color: var(--ed-t3);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--ocv-text-meta);
 }
 
 .resume-editor-nav__item.is-active .resume-editor-nav__number {
@@ -2021,7 +2021,7 @@ a {
 .resume-editor-nav__count {
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--ocv-text-meta);
   color: var(--ed-t3);
 }
 
@@ -2051,7 +2051,7 @@ a {
 .resume-editor-completion__row {
   display: flex;
   justify-content: space-between;
-  font-size: 11.5px;
+  font-size: var(--ocv-text-meta);
   color: var(--ed-t2);
   margin-bottom: 7px;
 }
@@ -2078,7 +2078,7 @@ a {
 
 .resume-editor-completion small {
   display: block;
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
   color: var(--ed-t3);
   margin-top: 8px;
   line-height: 1.45;
@@ -2104,7 +2104,7 @@ a {
 .resume-editor-workspace label:not(.checkbox-row) {
   display: grid;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--ocv-text-meta);
   font-weight: 500;
   color: var(--ed-t2);
 }
@@ -2174,7 +2174,7 @@ a {
 
 .resume-editor-workspace__header h2 span {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--ocv-text-meta);
   font-weight: 400;
   color: var(--ed-t3);
 }
@@ -2188,7 +2188,7 @@ a {
 
 .resume-editor-hint {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--ocv-text-meta);
   line-height: 1.5;
   color: var(--ed-t3);
 }
@@ -2204,7 +2204,7 @@ a {
   border-top: 1px solid var(--ed-line);
 }
 
-@media (min-width: 1440px) {
+@media (min-width: 1280px) {
   .resume-editor-side-panel {
     border-top: 0;
     border-left: 1px solid var(--ed-line);
@@ -2235,7 +2235,7 @@ a {
   display: none;
 }
 
-@media (max-width: 1439px) {
+@media (max-width: 1279px) {
   .resume-editor-toolbar__panel-trigger,
   .resume-editor-side-panel__close {
     display: inline-flex;
@@ -2285,7 +2285,7 @@ a {
 }
 
 .resume-editor-style-group__label {
-  font-size: 12px;
+  font-size: var(--ocv-text-meta);
   font-weight: 500;
   color: var(--ed-t2);
 }
@@ -2293,7 +2293,7 @@ a {
 .resume-editor-segmented {
   display: flex;
   border: 1px solid var(--ed-line);
-  border-radius: var(--ed-radius);
+  border-radius: var(--ocv-radius-pill);
   background: var(--ed-card);
   overflow: hidden;
 }
@@ -2301,17 +2301,14 @@ a {
 .resume-editor-segmented button {
   flex: 1;
   border: 0;
+  border-radius: var(--ocv-radius-pill);
   background: transparent;
   color: var(--ed-t2);
   font-family: var(--font-body);
-  font-size: 11.5px;
+  font-size: var(--ocv-text-meta);
   font-weight: 500;
   padding: 7px 4px;
   cursor: pointer;
-}
-
-.resume-editor-segmented button + button {
-  border-left: 1px solid var(--ed-line);
 }
 
 .resume-editor-segmented button:hover {
@@ -2330,7 +2327,7 @@ a {
   gap: 12px;
   padding: 10px 0;
   border-bottom: 1px solid var(--ed-line);
-  font-size: 12.5px;
+  font-size: var(--ocv-text-meta);
   color: var(--ed-t1);
 }
 
@@ -2348,7 +2345,7 @@ a {
 .resume-editor-style-select {
   display: grid;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--ocv-text-meta);
   font-weight: 500;
   color: var(--ed-t2);
 }
@@ -2420,7 +2417,7 @@ a {
   width: 28px;
   height: 28px;
   border: 1px solid var(--ed-line);
-  border-radius: 8px;
+  border-radius: var(--ocv-radius-pill);
   background: transparent;
   color: var(--ed-t1);
   cursor: pointer;
@@ -2448,7 +2445,7 @@ a {
   padding: 3px 8px;
   color: var(--ed-t1);
   background: var(--ed-raised);
-  font-size: 0.72rem;
+  font-size: var(--ocv-text-meta);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2507,7 +2504,7 @@ a {
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   border: 1px solid var(--ed-line);
-  border-radius: var(--ed-radius);
+  border-radius: var(--ocv-radius-pill);
   background: var(--ed-card);
   overflow: hidden;
 }
@@ -2519,6 +2516,7 @@ a {
   left: 0;
   z-index: 0;
   background: var(--ed-raised);
+  border-radius: var(--ocv-radius-pill);
   pointer-events: none;
   transition:
     transform var(--motion-settle) var(--ease-out-expo),
@@ -2533,19 +2531,16 @@ a {
   position: relative;
   z-index: 1;
   border: 0;
+  border-radius: var(--ocv-radius-pill);
   background: transparent;
   color: var(--ed-t2);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--ocv-text-meta);
   font-weight: 500;
   white-space: nowrap;
   padding: 7px 13px;
   cursor: pointer;
   transition: color var(--motion-settle) var(--ease-out-expo);
-}
-
-.resume-editor-tabs__tab + .resume-editor-tabs__tab {
-  border-left: 1px solid var(--ed-line);
 }
 
 .resume-editor-tabs__tab:hover,
@@ -2643,11 +2638,11 @@ a {
 .resume-human-editor__add {
   width: 100%;
   border: 1px solid var(--ed-line);
-  border-radius: var(--ed-radius);
+  border-radius: var(--ocv-radius-pill);
   background: var(--ed-card);
   color: var(--ed-t2);
   font-family: var(--font-body);
-  font-size: 12.5px;
+  font-size: var(--ocv-text-meta);
   font-weight: 500;
   padding: 11px;
   margin-top: 2px;
@@ -2696,7 +2691,7 @@ a {
 }
 
 .resume-human-editor__row-label {
-  font-size: 12px;
+  font-size: var(--ocv-text-meta);
   font-weight: 500;
   color: var(--ed-t2);
   align-self: center;
@@ -2770,7 +2765,7 @@ a {
 
 .resume-human-editor__card-meta {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
   color: var(--ed-t3);
 }
 
@@ -3100,13 +3095,13 @@ a {
 
 .resume-editor-revision-ribbon strong {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--ocv-text-meta);
   font-weight: 600;
 }
 
 .resume-editor-revision-ribbon span {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
   opacity: 0.85;
 }
 

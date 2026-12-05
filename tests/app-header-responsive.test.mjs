@@ -60,15 +60,16 @@ test("the current route's link is marked for assistive technology and drawn with
   assert.match(styles, /\.ocv-topbar__link\[aria-current="page"\] \{[^}]*box-shadow: inset 0 -2px var\(--ocv-teal\);/);
 });
 
-test("top bar follows the mockup order: page links, language, theme, then guest actions or account", () => {
+// Owner's decision (2026-12-05): the hamburger sits between the theme switch and the account menu.
+test("top bar order: page links, language, theme, guest actions, hamburger, then account", () => {
   const source = read(navigationPath);
   const order = [
     "{forceInlineItems ? null : inlineNavigation}",
     "{language}",
     "{theme}",
     "{forceInlineItems ? inlineNavigation : null}",
-    "{account}",
     "{navigationMenu}",
+    "{account}",
   ].map((marker) => source.indexOf(marker));
 
   assert.equal(order.includes(-1), false, "every slot is rendered");

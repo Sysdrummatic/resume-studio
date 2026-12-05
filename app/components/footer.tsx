@@ -2,7 +2,7 @@ import Link from "./localized-link";
 import type { AppDictionary } from "../i18n/types";
 import styles from "../landing.module.css";
 
-/* The landing's footer: frosted glass that slides over the pinned story at its end (#290). */
+/* The landing's footer: comes after the pinned story, shown by scrolling on from the last stage (#290, 2026-12-04). */
 export default function LandingPageFooter({ labels }: { labels: AppDictionary["landing"]["footer"] }) {
   return (
     <footer className={styles.footer}>

@@ -2,6 +2,24 @@
   color: var(--ocv-ink);
   font-family: var(--ocv-font-ui);
 }
+/* Breadcrumbs and page head sit and look as on /dashboard. */
+.docs-page {
+  gap: 20px;
+}
+.docs-page > .workspace-breadcrumbs {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ocv-ink-3);
+  font: 400 0.8125rem / 1.5 var(--ocv-font-ui);
+}
+.docs-page > .workspace-breadcrumbs a {
+  color: var(--ocv-ink-2);
+}
+.docs-page > .workspace-breadcrumbs [aria-current="page"] {
+  color: var(--ocv-ink);
+}
 .docs-page :is(h1, h2, h3, p) {
   margin: 0;
 }
@@ -58,7 +76,7 @@
 .docs-nav__label {
   padding: 0 12px 7px;
   color: var(--ocv-ink-2);
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
 }
 .docs-nav__link {
   display: flex;
@@ -84,7 +102,7 @@
   margin-top: auto;
   padding: 20px 12px 0;
   border-top: 1px solid var(--ocv-line);
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
 }
 .docs-sidebar__footer p {
   margin-top: 6px;
@@ -107,15 +125,11 @@
   gap: 28px;
   margin-bottom: 30px;
 }
-.docs-hub__heading h1 {
-  font: var(--ocv-display-weight) var(--ocv-text-title) / 1.1 var(--ocv-font-display);
-  letter-spacing: -0.035em;
-}
 .docs-hub__heading p {
   color: var(--ocv-ink-2);
-  font-size: 13px;
-  line-height: 1.8;
-  margin-top: 12px;
+  font-size: var(--ocv-text-lead);
+  line-height: 1.55;
+  margin-top: 10px;
   max-width: 60ch;
 }
 .docs-search {
@@ -178,7 +192,7 @@
   min-height: 36px;
   padding: 8px 13px;
   border: 1px solid var(--ocv-line-strong);
-  border-radius: var(--ocv-radius-control);
+  border-radius: var(--ocv-radius-pill);
   background: var(--ocv-raise);
   color: var(--ocv-ink);
   font: 500 14px/1.4 var(--ocv-font-ui);
@@ -188,12 +202,13 @@
   background: var(--ocv-indigo-wash);
 }
 .docs-button--primary {
-  background: var(--ocv-indigo);
-  border-color: var(--ocv-indigo);
+  background: var(--ocv-ink);
+  border-color: var(--ocv-ink);
   color: var(--ocv-on-ink);
 }
 .docs-button--primary:hover {
-  background: var(--ocv-indigo-ink);
+  background: var(--ocv-teal-ink);
+  border-color: var(--ocv-teal-ink);
 }
 .docs-section-heading {
   display: flex;
@@ -208,7 +223,7 @@
   letter-spacing: -0.02em;
 }
 .docs-section-heading > span {
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
   color: var(--ocv-ink-2);
 }
 .docs-resources {
@@ -265,7 +280,7 @@
   margin-top: 24px;
   border-top: 1px solid var(--ocv-line);
   color: var(--ocv-ink-2);
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
 }
 .docs-outline {
   align-self: start;
@@ -274,7 +289,7 @@
   padding: 34px 24px 24px 0;
   max-height: calc(100dvh - var(--app-header-height) - 24px);
   overflow-y: auto;
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
 }
 .docs-outline strong {
   display: block;
@@ -309,7 +324,7 @@
   align-items: center;
   gap: 12px;
   margin-bottom: 16px;
-  font-size: 11px;
+  font-size: var(--ocv-text-meta);
   color: var(--ocv-ink-2);
 }
 .docs-prose {
@@ -325,7 +340,8 @@
   scroll-margin-top: calc(var(--app-header-height) + 20px);
 }
 .docs-prose h1 {
-  font: var(--ocv-display-weight) var(--ocv-text-title) / 1.1 var(--ocv-font-display);
+  font: var(--ocv-display-weight) var(--ocv-text-title) / 1.05 var(--ocv-font-display);
+  letter-spacing: -0.03em;
   margin: 0 0 22px;
 }
 .docs-prose h2 {
@@ -395,9 +411,8 @@
   padding: 14px 18px;
   margin: 20px 0;
   border: 1px solid var(--ocv-line-strong);
-  border-left: 3px solid var(--ocv-indigo);
   border-radius: var(--ocv-radius-control);
-  background: var(--ocv-raise);
+  background: var(--ocv-indigo-wash);
 }
 .docs-callout > :first-child {
   margin-top: 0;
@@ -406,15 +421,15 @@
   margin-bottom: 0;
 }
 .docs-callout--warning {
-  border-left-color: var(--ocv-amber);
+  border-color: var(--ocv-amber);
   background: var(--ocv-amber-wash);
 }
 .docs-callout--tip {
-  border-left-color: var(--ocv-teal);
+  border-color: var(--ocv-teal);
   background: var(--ocv-teal-wash);
 }
 .docs-callout--danger {
-  border-left-color: var(--ocv-danger);
+  border-color: var(--ocv-danger);
   background: var(--ocv-danger-wash);
 }
 .docs-mobile-nav {
@@ -537,8 +552,9 @@
 .docs-optional {
   padding: 14px 18px;
   margin-bottom: 24px !important;
-  border-left: 2px solid var(--ocv-indigo);
-  background: var(--ocv-raise);
+  border: 1px solid var(--ocv-line);
+  border-radius: var(--ocv-radius-control);
+  background: var(--ocv-indigo-wash);
   color: var(--ocv-ink-2);
   font-size: 14px;
   line-height: 1.8;

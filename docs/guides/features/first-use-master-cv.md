@@ -56,7 +56,8 @@ prepopulated. Optional sections can be skipped without adding blank CV entries.
 or preset ID from the client. `POST /api/resume/onboarding` requires an explicit
 boolean `publish` choice. Missing or string-valued choices are rejected.
 
-Choosing “Not now” completes the guide with the Master CV saved and no public
+Choosing “Finish without publishing” (labelled “Not now” before the 2026-12-03 design review;
+the dictionary key is still `Not now`) completes the guide with the Master CV saved and no public
 version created. Choosing publication requires a name and a professional summary.
 The server derives the selection from saved YAML: one filled summary (preferring
 the default) and meaningful entries from the remaining selectable sections.
