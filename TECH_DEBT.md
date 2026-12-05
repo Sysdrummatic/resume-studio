@@ -241,3 +241,124 @@ Bezpieczne dla anona (guard poprawnie zawodzi przy NULL): `log_admin_action`,
 `fail_closed_target_user_access`: `create_resume_revision` i `rollback_resume_document` (anon mógł
 tworzyć rewizje i cofać dokumenty kont user/recruiter). Niski priorytet: `is_last_admin` i
 `is_only_profile` działają dla anona jako wyrocznia „czy ten UUID to admin". Dotyczy też zalogowanych użytkowników (wywołują je jako `authenticated`).
+
+## Scena landingu (#290): przybliżenia względem makiety
+
+- **Wydajność do potwierdzenia na buildzie produkcyjnym (benchmark 2026-11-21, serwery dev).** LCP na telefonie
+  1096 → 1668 ms (głównie TTFB +425 ms z jednego przebiegu; LCP−TTFB 123 → 270 ms), CSS 228 → 324 KB
+  (nieminifikowany), węzły DOM strony 601 → 1892 (ściany brył i tekst CV na arkuszach). Zmierzyć
+  `next build` + `next start`; jeśli DOM boli, łączyć warstwy ścian (światło i mgła) albo
+  renderować tekst arkuszy tylko na etapach, na których jest czytelny.
+- **Kartki nie wyginają się.** Makieta (WebGL) wygina arkusz w locie (łuk i fala na
+  krawędzi, sprężyna). Płaszczyzna DOM nie zgina się, więc ta sama sprężyna obraca
+  arkusz o kilka stopni (`airSway` w `scene-model.ts`). Wierniej: arkusz z 3–4 pasków
+  obracanych osobno, kosztem powielenia treści CV na każdym pasku.
+
+## Redesign UI (epik #190): przejściowe długi etapu #288 (stan z 2026-11-19)
+
+**Status:** otwarte, zamykane w kolejnych etapach #289–#296. Decyzja: [ADR 0026](docs/adr/0026-livecv-ui-css-3d-native-motion-and-portal-typography.md).
+
+- **Dwie palety naraz.** Tokeny `--ocv-*` (`app/components/design-system/tokens.css`)
+  są docelowe; ekrany nadal czytają `--portal-*` z `app/globals.css`, a stare atomy
+  (`atoms/Button`, `Typography`, `UserAvatar`, `molecules/ResumePreviewFrame`) z nich
+  korzystają. Usunięcie `--portal-*` i starych atomów to etap #296, po migracji ostatniego
+  konsumenta.
+- **API `Paper`.** Sloty `name`/`role`/`contact` i `PaperSection` zostają bez konsumenta;
+  ewentualne odchudzenie API ocenić przy pierwszym ekranie, który użyje arkusza.
+- **Toast bez kolejki.** Stałe regiony ogłoszeń (`primitives/Toast.tsx`) pokazują ostatni
+  komunikat; kolejka i automatyczne znikanie należą do pierwszego ekranu, który zastąpi
+  obecne toasty.
+- **Powrót do motywu systemu (#289).** Bez cookie portal idzie za systemem (ADR 0012,
+  poprawka 2026-11-21), ale przełącznik ma dwa stany: po wyborze jasny/ciemny wrócić do
+  „systemu” można tylko, usuwając cookie `OpenCiVera-theme`. Trzeci stan albo opcja w
+  ustawieniach — gdy ktoś o to poprosi.
+- **Stare tokeny tła (#289).** Powłoka maluje płaskie `--ocv-bg`; `--portal-body-ambient`,
+  `--portal-body-gradient` i `--portal-grid-line` nie mają już konsumenta w `globals.css`,
+  ale zostają w palecie `--portal-*` do jej usunięcia w #296.
+- **Menu konta jako `<details>` (#289).** Działa z klawiatury natywnie i zamyka się na
+  Escape, ale nie ma animacji wyjścia; modal profilu nadal jest starym overlayem
+  (`profile-modal-overlay`) — przeniesienie na prymityw `Modal` w #294 (Personal Hub).
+- **Licencja Space Grotesk.** `public/fonts/SpaceGrotesk-*.ttf` leżą bez pliku licencji
+  OFL (dla Fraunces jest `Fraunces-OFL.txt`); dodać `SpaceGrotesk-OFL.txt`.
+
+## Dashboard i ustawienia administratora (#291): otwarte punkty (stan z 2026-11-23)
+
+**Status:** otwarte. Audyt `/impeccable audit app/dashboard` dał 17/20 bez P0 i P1; raport w `.impeccable/audit/`.
+
+- **Slug `adminsettings` na prod niesprawdzony.** Migracja `20261122000000_reserve_adminsettings_person_slug`
+  jest nałożona na test i prod, ale zapytanie `select count(*) from public.profiles where person_slug = 'adminsettings'`
+  nie zostało wykonane na prod (uprawnienia MCP). Gdyby taki profil istniał, jego LiveCV
+  `/adminsettings/{publicId}` zniknąłby po wdrożeniu trasy. Sprawdzić przed wdrożeniem.
+- **Tryb beta jako sekcja strony.** Tryb testów beta jest sekcją `/adminsettings#beta-test-mode`
+  (wcześniej modal), dostępną z jednej pozycji menu „Ustawienia administratora”. Pełny redesign ustawień to etap #294.
+- **Wspólna sekcja testu onboardingu.** `OnboardingTestSection` (`app/settings/`) jest
+  używana przez `/settings` i `/adminsettings` i importuje `app/adminsettings/admin-settings.css`;
+  `/settings` zostaje w starym układzie do #294, ale sekcja ma już wygląd prymitywów.
+- **Zmiana filtra listy nie jest ogłaszana** czytnikom ekranu (brak regionu na żywo dla listy
+  i stanu pustego) — `/impeccable harden app/dashboard`.
+- **Pozycje `Menu` mają 43 px** zamiast `--ocv-hit` (44 px) — poprawka w prymitywie.
+- **Miniatura renderuje całą stronę CV** (`.dashboard-thumb__page`, 793 px w `zoom`) przy
+  każdej zmianie zaznaczenia; przy dużych listach rozważyć lżejszy podgląd.
+- **Brak zalogowanego testu przeglądarkowego `/adminsettings`.** Strona jest sprawdzona ręcznie
+  (PL/EN, jasny/ciemny, 500 px) i testami kontraktowymi, ale nie ma testu Playwright
+  z sesją admina.
+- **Usuwanie, publikacja i wycofanie LiveCV bez obsługi błędów sieci** (przegląd #303, kod sprzed #291, bez zmian).
+  `deletePreset`, `publishPreset` i `unpublishPreset` w `app/dashboard/dashboard-client.tsx` nie mają
+  `try/catch`: przy zerwanym połączeniu albo odpowiedzi 5xx bez JSON przycisk zostaje w stanie `busy`,
+  a odrzucona obietnica jest nieobsłużona. Dialog usuwania zamyka się też po nieudanym usunięciu
+  (`.then(() => setConfirmDeletePreset(null))` nie sprawdza wyniku). Naprawa to zmiana zachowania,
+  więc poza zakresem etapów redesignu: zgłoszenie #304.
+
+## Design review całego portalu (`/design-review`, 2026-12-03): punkty bez poprawki
+
+**Status:** otwarte. Przegląd: 11 ekranów, jasny/ciemny, PL/EN, 1440 i 390 px. Poprawione w tym samym
+przeglądzie: stopka `/login` pod scenami, nagłówek `/login` na kartkach, stara paleta `--ed-*` w jasnym
+edytorze (specyficzność), przycisk główny edytora i `/docs`, objaśnienia `/docs` z paskiem z boku, tekst
+11 px w `/docs`, tabela `/admin` chowająca kolumnę „Działania” przy 1440 px, wyjustowane podsumowanie CV na telefonie.
+
+- **Kontrast akcentu CV.** Biały tekst na domyślnym turkusie `#009c8a` (aktywny język „Polski”, inicjały,
+  plakietki) ma 3,4:1, a `#007d6c` na `#e6f4f2` 4,48:1. Domena CV (`resume.css`) i parytet z PDF, kolor
+  wybiera użytkownik („Kolor główny”), więc poprawka wymaga decyzji: ciemniejszy domyślny akcent albo
+  tekst ciemny na jasnym akcencie liczony z koloru. `/impeccable colorize app/resume`.
+- **Tekst 11,5 px w arkuszu CV** (podgląd w edytorze i LiveCV) — skala CV jest spięta z PDF
+  (`tests/pdf-web-style-parity.test.mjs`), zmiana tylko razem z motywem PDF.
+- **Dwa wejścia do testu onboardingu w `/adminsettings`.** Karta „Onboarding test” z „Resume test” i sekcja
+  „Testing tools → Onboarding” z „Start now” prowadzą do tego samego (tekst pod przyciskami: „Start now
+  resumes an unfinished test”). Do scalenia w jedną sekcję; w EN tekst zawiera polską nazwę „Test onboardingu”.
+- **Przełącznik języka CV miesza kody i nazwy** („DE / EN / Polski”): aktywny język pokazuje nazwę, pozostałe kod.
+  Plakietka „PUBLIC” na polskim LiveCV jest po angielsku.
+- **Etykiety szyny przewijania na `/` w Geist Mono** („Start”, „Wybór”…). `DESIGN.md`: mono tylko dla
+  wartości, „never as a technical costume”. Do decyzji przy scenie landingu (#290).
+- **„Usuń” jako czerwony wypełniony przycisk w każdym wierszu `/admin`** — osiem silnych akcentów
+  destrukcyjnych naraz; rozważyć przycisk drugorzędny w kolorze zagrożenia, wypełniony tylko w dialogu potwierdzenia.
+- **Adres w pigułce publicznego LiveCV łamie się w środku identyfikatora** na 390 px
+  (`.public-resume-route__url`, `overflow-wrap: anywhere`). Celowe, żeby adres był widoczny w całości;
+  ładniej byłoby łamać po `/` (`<wbr>` w `app/[personSlug]/[publicId]/page.tsx`).
+- **Za małe cele dotyku**: okruszki i linki w treści `/docs` (16–21 px), pola wyboru w `/admin` (18 px),
+  linki „Nie pamiętasz hasła?” / „Załóż konto” na `/login` (19 px). Cel: `--ocv-hit-small` dla linków w tekście.
+- **Dane testowe:** w bazie `test` link `adminopencivera/8c374d7b24fc40` ma zduplikowane języki
+  w `available_locales` (`pl` dwa razy), jeszcze dwa linki podobnie.
+
+## Poprawki po krytyce `/impeccable critique` (2026-12-03, gałąź `ocv-0190-critique-fixes`): co zostało
+
+**Status:** otwarte. Wdrożone kroki 1–12 są w commitach `fix(ocv-0190)` na tej gałęzi; tu tylko to, czego
+nie dało się zrobić bez decyzji albo co wykracza poza zakres.
+
+- **Polskie nagłówki sekcji CV bez znaków diakrytycznych.** `app/lib/resume-schema.ts:527-533` ma
+  „Doswiadczenie”, „Umiejetnosci”, „Jezyki” (widoczne na każdym publicznym LiveCV po polsku i w podglądzie
+  edytora). Te same wartości zapisała migracja `20260506000000_resume_language_metadata.sql` w bazie, więc
+  poprawka w kodzie nie wystarczy: potrzebna decyzja, czy i jak poprawić zapisane metadane języka (nowa
+  migracja na test i prod).
+- **„Learn more” po angielsku w dashboardzie.** `app/dashboard/dashboard-client.tsx` (dwa miejsca,
+  `label: "Learn more"`), przypięte w `tests/resume-save-publish-limits.test.mjs`. Edytor jest już
+  tłumaczony (`editorText("Learn more")`).
+- **Onboarding: jeden krok „Opcjonalne dodatki” zamiast siedmiu.** Zrobiony wariant lżejszy (przycisk
+  „Pomiń sekcje opcjonalne”, etykieta Pomiń/Dalej); scalenie kroków zmieniłoby numerację zapisywaną przez
+  `PATCH /api/resume/onboarding` i `resume_onboarding.step`, czyli kontrakt API i dane.
+- **Edytor: liczba opublikowanych LiveCV w komunikacie po zapisie.** Komunikat mówi ogólnie, że
+  opublikowane LiveCV pokazują poprzednią treść, i linkuje do panelu; liczba „N” wymagałaby dodatkowego
+  zapytania o wersje — do rozważenia razem z chipem „nieaktualne” przy stanie zapisu.
+- **Parytet a zapis prywatnej Bazy.** Krytyka pyta, czy parytet powinien blokować zapis, skoro serwer i tak
+  blokuje publikację (ADR 0024). Nie zmienione — to decyzja produktowa.
+- **Ikony i kolory w CV:** biały tekst na domyślnym turkusie (3,4:1) — patrz sekcja „Design review
+  całego portalu” wyżej.

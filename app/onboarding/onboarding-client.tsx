@@ -5,6 +5,7 @@ import Link from "next/link";
 import AppBrand from "../components/app-brand";
 import { useAppI18n } from "../components/app-i18n-provider";
 import OnboardingProgress from "./onboarding-progress";
+import OnboardingStack from "./onboarding-stack";
 import { buildPublishedResumeExportUrls } from "../lib/resume-export";
 import {
   ONBOARDING_PUBLISH_STEP,
@@ -14,6 +15,7 @@ import {
   type OnboardingState
 } from "../lib/resume-onboarding";
 import type { ResumeDocument } from "../lib/resume-schema";
+import { computeResumeCompletion } from "../master-resume/resume-completion";
 
 type Props = {
   testRunId?: string;
@@ -50,10 +52,17 @@ export default function OnboardingClient(props: Props) {
   const [finished, setFinished] = useState(false);
   const [publicPath, setPublicPath] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
   const lock = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const disabled = busy || props.loading || props.importing || props.loadError;
   const section = ONBOARDING_SECTIONS[step - 2];
+  // Steps 8+ (courses … GDPR) are optional: the button says Skip until the section has content.
+  const isOptionalStep = step >= 8 && step < ONBOARDING_REVIEW_STEP;
+  const sectionFilled =
+    section === "gdpr"
+      ? resume.gdpr_clause.trim().length > 0
+      : Boolean(section && computeResumeCompletion(resume).statuses[section] === "ok");
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -77,7 +86,7 @@ export default function OnboardingClient(props: Props) {
     setFirstPresetId(result.state.first_preset_id);
   }
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, failure?: () => string) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
@@ -86,9 +95,10 @@ export default function OnboardingClient(props: Props) {
       await action();
     } catch {
       setError(
-        t(
-          "Could not save or finish this step. Check your connection and try again; your entries remain on this screen."
-        )
+        failure?.() ||
+          t(
+            "Could not save or finish this step. Check your connection and try again; your entries remain on this screen."
+          )
       );
     } finally {
       lock.current = false;
@@ -105,15 +115,19 @@ export default function OnboardingClient(props: Props) {
       if (step >= 2 || props.imported) await props.onSave();
       await progress(nextStep);
       props.onSection(ONBOARDING_SECTIONS[nextStep - 2] ?? "personal");
+      setDirection(nextStep >= step ? "forward" : "back");
       setStep(nextStep);
       window.scrollTo({ top: 0, behavior: "instant" });
     });
   }
 
   function finish(publish: boolean) {
+    // Saving runs first; once it succeeded, a failure is about finishing or publishing, so say that.
+    let saved = false;
     void run(async () => {
       await props.onSave();
       await progress(ONBOARDING_PUBLISH_STEP);
+      saved = true;
       const response = await fetch(progressEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -124,7 +138,15 @@ export default function OnboardingClient(props: Props) {
       if (publish && !result.publicPath) throw new Error("link");
       setPublicPath(result.publicPath);
       setFinished(true);
-    });
+    }, () =>
+      saved
+        ? t(
+            publish
+              ? "Your entries are saved, but your LiveCV could not be published. Try again."
+              : "Your entries are saved, but the guide could not be finished. Try again."
+          )
+        : ""
+    );
   }
 
   async function copyLink() {
@@ -143,6 +165,7 @@ export default function OnboardingClient(props: Props) {
       lang={appLocale}
       aria-labelledby="onboarding-title"
     >
+      <OnboardingStack step={step} finished={finished} published={finished && Boolean(publicPath)} />
       <aside className="onboarding__sidebar">
         <AppBrand href={null} />
         <OnboardingProgress
@@ -153,7 +176,13 @@ export default function OnboardingClient(props: Props) {
           completeLabel={t("Complete")}
         />
       </aside>
-      <div className="onboarding__card" aria-busy={busy}>
+      <div
+        key={step}
+        className="onboarding__card"
+        aria-busy={busy}
+        data-direction={direction}
+        data-published={finished && publicPath ? "true" : undefined}
+      >
         <div className="onboarding__topline">
           <span className="onboarding__step-count">
             {t("Your first CV")}
@@ -306,12 +335,29 @@ export default function OnboardingClient(props: Props) {
                 "Anyone with the link can view this CV. Search engine indexing will be disabled. Your Master CV stays private."
               )}
             </p>
+            <p className="onboarding__hint">
+              {t("If you finish without publishing, your Experience Base stays saved. You can create a LiveCV from the dashboard at any time.")}
+            </p>
             {!isFirstCvReady(resume) ? (
-              <p role="status">
-                {t(
-                  "Add your name and a professional summary before creating a link. You can also save and finish without publishing."
-                )}
-              </p>
+              <div role="status" className="onboarding__missing">
+                <p>
+                  {t(
+                    "Add your name and a professional summary before creating a link. You can also save and finish without publishing."
+                  )}
+                </p>
+                <div className="onboarding__missing-actions">
+                  {!resume.first_name.trim() && !resume.family_name.trim() ? (
+                    <button className="button button--ghost" type="button" disabled={disabled} onClick={() => go(2)}>
+                      {t("Add your name")}
+                    </button>
+                  ) : null}
+                  {!resume.summary.some((item) => item.position.trim() || item.description.trim()) ? (
+                    <button className="button button--ghost" type="button" disabled={disabled} onClick={() => go(3)}>
+                      {t("Add a professional summary")}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
             ) : null}
           </>
         ) : null}
@@ -331,7 +377,7 @@ export default function OnboardingClient(props: Props) {
             </p>
             {publicPath ? (
               <>
-                <label>
+                <label className="onboarding__link ocv-traced">
                   {t("CV link")}
                   <input
                     readOnly
@@ -423,6 +469,16 @@ export default function OnboardingClient(props: Props) {
                     {t("Back")}
                   </button>
                 ) : null}
+                {isOptionalStep && step < ONBOARDING_REVIEW_STEP - 1 ? (
+                  <button
+                    className="button button--ghost"
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => go(ONBOARDING_REVIEW_STEP)}
+                  >
+                    {t("Skip optional sections")}
+                  </button>
+                ) : null}
                 {step === ONBOARDING_PUBLISH_STEP ? (
                   <>
                     <button
@@ -453,9 +509,7 @@ export default function OnboardingClient(props: Props) {
                       ? t("Saving…")
                       : step === 0
                         ? t("Let’s begin")
-                        : step >= 8 && step < ONBOARDING_REVIEW_STEP
-                          ? t("Continue / skip")
-                          : t("Continue")}
+                        : isOptionalStep ? (sectionFilled ? t("Continue") : t("Skip")) : t("Continue")}
                   </button>
                 )}
               </div>
