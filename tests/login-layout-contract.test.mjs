@@ -125,7 +125,7 @@ test("the auth card looks like the mockup's panel, on LiveCV tokens, with Accoun
   const card = rule(".entry :global(.auth-card)");
   assert.match(card, /background: var\(--ocv-raise\)/);
   assert.match(card, /border: 1px solid var\(--ocv-line-strong\)/);
-  assert.match(card, /border-radius: 20px/);
+  assert.match(card, /border-radius: var\(--ocv-radius-panel\)/);
   assert.match(rule(".entry :global(.auth-card)::before"), /animation: card-trace/, "traced once round the panel, as in the mockup");
   assert.match(rule(".entry :global(.auth-card__title)"), /var\(--ocv-font-display\)/);
   assert.match(rule(".entry :global(.product-surface__eyebrow)"), /color: var\(--ocv-ink-3\)/);

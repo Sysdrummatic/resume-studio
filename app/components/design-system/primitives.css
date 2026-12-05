@@ -449,7 +449,7 @@ select.ocv-input {
   min-height: var(--ocv-hit);
   padding: 0 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 4px;
   background: none;
   color: var(--ocv-ink);
   font: 400 0.90625rem / 1.3 var(--ocv-font-ui);

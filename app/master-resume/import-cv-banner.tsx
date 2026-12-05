@@ -35,7 +35,7 @@ export default function ImportCvBanner({ isBusy, compact = false, onFileSelected
       )}
       <button
         type="button"
-        className={compact ? "button button--ghost button--small" : "button"}
+        className={compact ? "ocv-btn ocv-btn--small" : "ocv-btn"}
         onClick={() => inputRef.current?.click()}
         disabled={isBusy}
       >

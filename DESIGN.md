@@ -177,7 +177,8 @@ Info: the accent indigo. Light theme defines parallel values at matched roles.
 State colors are reserved for state: toasts, badges, status text, live dots. Never decoration.
 No hardcoded semantic hex in components or page CSS; consume the tokens.
 **Page canvas** (since #289): a flat `--ocv-bg` with the dotted floor (`--ocv-grid`)
-behind the top of every page (`.app-main::before`, `app/components/app-shell.css`). The
+behind the top of every page (`.app-main::before`, `app/components/app-shell.css`), the
+Experience Base editor included, which opens with the same page head as `/dashboard`. The
 former ambient light (`--portal-body-ambient`) and 64px grid overlay painted on
 `body::before/::after`, with its 10s float loop, are gone; the tokens stay until
 `--portal-*` is removed in #296.
@@ -380,11 +381,23 @@ outlive the code it excuses. Migrate opportunistically when you touch the file.
 
 ```
 --radius-sm:      8px    (tags, chips, small controls)
---radius-button:  12px   (all button variants)
+--radius-button:  pill   (all buttons, see the rule below)
 --radius-bento:   16px   (bento grid cells)
 --radius-card:    20px   (cards, panels)
 --radius-full:    9999px (avatars, pills, toggles)
 ```
+
+LiveCV tokens (`app/components/design-system/tokens.css`) override this for containers:
+`--ocv-radius-tile: 8px` (tiles, list rows, menus; menu items 4px) and
+`--ocv-radius-panel: 10px` (panels, modals). Controls keep `--ocv-radius-control` (12px)
+and `--ocv-radius-pill`.
+
+**Rule: every button is a pill** - its short sides are full semicircles at any height,
+like "Create LiveCV" on `/dashboard`. Use `var(--ocv-radius-pill)` (icon-only buttons may
+use `50%`), never a corner radius in px, including editor, docs and CV-template overrides.
+Segmented button groups are a pill frame around pill options. Clickable surfaces are not
+buttons in shape: list rows, cards, the CV thumbnail overlay and menu items keep the
+container scale. Enforced by `tests/ocv-button-pill-rule.test.mjs`.
 
 ---
 
@@ -556,7 +569,7 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   one loop resumes.
 - **Login card (#290)**: the auth card is the mockup's panel, styled in `app/login/login.module.css`
   on LiveCV tokens (no portal palette) while AccountAccessClient keeps its markup and logic: raised
-  panel with a 20px radius traced once in teal, mono eyebrow, display title, plain 13px labels, 12px
+  panel with the panel radius (10px) traced once in teal, mono eyebrow, display title, plain 13px labels, 12px
   rounded fields on the page background, full-width ink pill button (teal on hover), underlined indigo
   links, "forgot password" under the button.
 - **Login sheets (#290)**: the mockup's ten loose sheets (every fourth a real CV) circle

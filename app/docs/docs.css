@@ -2,6 +2,24 @@
   color: var(--ocv-ink);
   font-family: var(--ocv-font-ui);
 }
+/* Breadcrumbs and page head sit and look as on /dashboard. */
+.docs-page {
+  gap: 20px;
+}
+.docs-page > .workspace-breadcrumbs {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ocv-ink-3);
+  font: 400 0.8125rem / 1.5 var(--ocv-font-ui);
+}
+.docs-page > .workspace-breadcrumbs a {
+  color: var(--ocv-ink-2);
+}
+.docs-page > .workspace-breadcrumbs [aria-current="page"] {
+  color: var(--ocv-ink);
+}
 .docs-page :is(h1, h2, h3, p) {
   margin: 0;
 }
@@ -107,15 +125,11 @@
   gap: 28px;
   margin-bottom: 30px;
 }
-.docs-hub__heading h1 {
-  font: var(--ocv-display-weight) var(--ocv-text-title) / 1.1 var(--ocv-font-display);
-  letter-spacing: -0.035em;
-}
 .docs-hub__heading p {
   color: var(--ocv-ink-2);
-  font-size: 13px;
-  line-height: 1.8;
-  margin-top: 12px;
+  font-size: var(--ocv-text-lead);
+  line-height: 1.55;
+  margin-top: 10px;
   max-width: 60ch;
 }
 .docs-search {
@@ -178,7 +192,7 @@
   min-height: 36px;
   padding: 8px 13px;
   border: 1px solid var(--ocv-line-strong);
-  border-radius: var(--ocv-radius-control);
+  border-radius: var(--ocv-radius-pill);
   background: var(--ocv-raise);
   color: var(--ocv-ink);
   font: 500 14px/1.4 var(--ocv-font-ui);
@@ -326,7 +340,8 @@
   scroll-margin-top: calc(var(--app-header-height) + 20px);
 }
 .docs-prose h1 {
-  font: var(--ocv-display-weight) var(--ocv-text-title) / 1.1 var(--ocv-font-display);
+  font: var(--ocv-display-weight) var(--ocv-text-title) / 1.05 var(--ocv-font-display);
+  letter-spacing: -0.03em;
   margin: 0 0 22px;
 }
 .docs-prose h2 {

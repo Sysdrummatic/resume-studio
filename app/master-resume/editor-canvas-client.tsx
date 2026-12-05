@@ -370,7 +370,8 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
     const active = tabs?.querySelector<HTMLElement>(".resume-editor-tabs__tab.is-active");
     if (!tabs || !active) return;
     setTabIndicator({ left: active.offsetLeft, width: active.offsetWidth });
-  }, [sidePanelTab]);
+    // Below 1280px the panel is hidden until opened, and a hidden tab measures 0.
+  }, [sidePanelTab, isSidePanelOpen]);
 
   const activeSection = EDITOR_SECTIONS.find((section) => section.id === activeSectionId) ?? EDITOR_SECTIONS[0];
   const activeSectionCount = activeSection.countField ? resume[activeSection.countField].length : null;
@@ -956,7 +957,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                             {editorText("Default summary")}
                           </label>
                           <div className="resume-human-editor__card-actions">
-                            <button type="button" className="button button--ghost button--small" onClick={(event) => void removeArrayItem("summary", index, event.currentTarget)}>
+                            <button type="button" className="ocv-btn ocv-btn--small ocv-btn--outline-danger" onClick={(event) => void removeArrayItem("summary", index, event.currentTarget)}>
                               {editorText("Remove entry")}
                             </button>
                           </div>
@@ -986,25 +987,34 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                           : null;
                     return (
                       <div className="resume-human-editor__row" key={`qr-${index}`}>
-                        <input aria-label={editorText("Label")} placeholder={editorText("Label")} value={item.label} onChange={(event) => updateQrCode(index, "label", event.target.value)} />
-                        <input
-                          aria-label={editorText("Text or link")}
-                          aria-invalid={errorText ? true : undefined}
-                          placeholder={editorText("Text or link")}
-                          maxLength={QR_CODE_LIMITS.maxValueLength}
-                          value={item.value}
-                          onChange={(event) => updateQrCode(index, "value", event.target.value)}
-                        />
-                        <input
-                          type="number"
-                          min={QR_CODE_LIMITS.minSize}
-                          max={QR_CODE_LIMITS.maxSize}
-                          aria-label={editorText("Size")}
-                          placeholder={editorText("Size")}
-                          value={item.size}
-                          onChange={(event) => updateQrCode(index, "size", event.target.value)}
-                        />
-                        <button type="button" className="button button--danger button--small" onClick={(event) => void removeArrayItem("qr_codes", index, event.currentTarget)}>
+                        <label>
+                          {editorText("Label")}
+                          <input aria-label={editorText("Label")} placeholder={editorText("Label")} value={item.label} onChange={(event) => updateQrCode(index, "label", event.target.value)} />
+                        </label>
+                        <label>
+                          {editorText("Text or link")}
+                          <input
+                            aria-label={editorText("Text or link")}
+                            aria-invalid={errorText ? true : undefined}
+                            placeholder={editorText("Text or link")}
+                            maxLength={QR_CODE_LIMITS.maxValueLength}
+                            value={item.value}
+                            onChange={(event) => updateQrCode(index, "value", event.target.value)}
+                          />
+                        </label>
+                        <label>
+                          {editorText("Size")}
+                          <input
+                            type="number"
+                            min={QR_CODE_LIMITS.minSize}
+                            max={QR_CODE_LIMITS.maxSize}
+                            aria-label={editorText("Size")}
+                            placeholder={editorText("Size")}
+                            value={item.size}
+                            onChange={(event) => updateQrCode(index, "size", event.target.value)}
+                          />
+                        </label>
+                        <button type="button" className="ocv-btn ocv-btn--small ocv-btn--outline-danger" onClick={(event) => void removeArrayItem("qr_codes", index, event.currentTarget)}>
                           {editorText("Remove")}
                         </button>
                         {errorText ? <p className="status status--error resume-human-editor__row-error">{errorText}</p> : null}
@@ -1028,9 +1038,15 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                 <section className="resume-human-editor__section">
                   {resume.skills.map((item, index) => (
                     <div className="resume-human-editor__row resume-human-editor__row--compact" key={`skill-${index}`}>
-                      <input aria-label={editorText("Skill")} placeholder={editorText("Skill")} value={item.name} onChange={(event) => updateSkill(index, "name", event.target.value)} />
-                      <input disabled={!isDefaultLanguage} type="number" min={1} max={5} aria-label={editorText("Level")} placeholder={editorText("Level")} value={item.level} onChange={(event) => updateSkill(index, "level", event.target.value)} />
-                      <button type="button" className="button button--danger button--small" onClick={(event) => void removeArrayItem("skills", index, event.currentTarget)}>
+                      <label>
+                        {editorText("Skill")}
+                        <input aria-label={editorText("Skill")} placeholder={editorText("Skill")} value={item.name} onChange={(event) => updateSkill(index, "name", event.target.value)} />
+                      </label>
+                      <label>
+                        {editorText("Level")}
+                        <input disabled={!isDefaultLanguage} type="number" min={1} max={5} aria-label={editorText("Level")} placeholder={editorText("Level")} value={item.level} onChange={(event) => updateSkill(index, "level", event.target.value)} />
+                      </label>
+                      <button type="button" className="ocv-btn ocv-btn--small ocv-btn--outline-danger" onClick={(event) => void removeArrayItem("skills", index, event.currentTarget)}>
                         {editorText("Remove")}
                       </button>
                     </div>
@@ -1045,8 +1061,11 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                 <section className="resume-human-editor__section">
                   {resume.tech_stack.map((item, index) => (
                     <div className="resume-human-editor__row resume-human-editor__row--single" key={`tech-${index}`}>
-                      <input aria-label={editorText("Technology")} placeholder={editorText("Technology")} value={item} onChange={(event) => updateStringList("tech_stack", index, event.target.value)} />
-                      <button type="button" className="button button--danger button--small" onClick={(event) => void removeArrayItem("tech_stack", index, event.currentTarget)}>
+                      <label>
+                        {editorText("Technology")}
+                        <input aria-label={editorText("Technology")} placeholder={editorText("Technology")} value={item} onChange={(event) => updateStringList("tech_stack", index, event.target.value)} />
+                      </label>
+                      <button type="button" className="ocv-btn ocv-btn--small ocv-btn--outline-danger" onClick={(event) => void removeArrayItem("tech_stack", index, event.currentTarget)}>
                         {editorText("Remove")}
                       </button>
                     </div>
@@ -1061,10 +1080,19 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                 <section className="resume-human-editor__section">
                   {resume.languages.map((item, index) => (
                     <div className="resume-human-editor__row" key={`language-${index}`}>
-                      <input aria-label={editorText("Language")} placeholder={editorText("Language")} value={item.name} onChange={(event) => updateLanguage(index, "name", event.target.value)} />
-                      <input aria-label={editorText("Level text")} placeholder={editorText("Level text")} value={item.level_text} onChange={(event) => updateLanguage(index, "level_text", event.target.value)} />
-                      <input disabled={!isDefaultLanguage} type="number" min={1} max={5} aria-label={editorText("Level")} placeholder={editorText("Level")} value={item.level} onChange={(event) => updateLanguage(index, "level", event.target.value)} />
-                      <button type="button" className="button button--danger button--small" onClick={(event) => void removeArrayItem("languages", index, event.currentTarget)}>
+                      <label>
+                        {editorText("Language")}
+                        <input aria-label={editorText("Language")} placeholder={editorText("Language")} value={item.name} onChange={(event) => updateLanguage(index, "name", event.target.value)} />
+                      </label>
+                      <label>
+                        {editorText("Level text")}
+                        <input aria-label={editorText("Level text")} placeholder={editorText("Level text")} value={item.level_text} onChange={(event) => updateLanguage(index, "level_text", event.target.value)} />
+                      </label>
+                      <label>
+                        {editorText("Level")}
+                        <input disabled={!isDefaultLanguage} type="number" min={1} max={5} aria-label={editorText("Level")} placeholder={editorText("Level")} value={item.level} onChange={(event) => updateLanguage(index, "level", event.target.value)} />
+                      </label>
+                      <button type="button" className="ocv-btn ocv-btn--small ocv-btn--outline-danger" onClick={(event) => void removeArrayItem("languages", index, event.currentTarget)}>
                         {editorText("Remove")}
                       </button>
                     </div>
@@ -1079,8 +1107,11 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                 <section className="resume-human-editor__section">
                   {resume.interests.map((item, index) => (
                     <div className="resume-human-editor__row resume-human-editor__row--single" key={`interest-${index}`}>
-                      <input aria-label={editorText("Interest")} placeholder={editorText("Interest")} value={item} onChange={(event) => updateStringList("interests", index, event.target.value)} />
-                      <button type="button" className="button button--danger button--small" onClick={(event) => void removeArrayItem("interests", index, event.currentTarget)}>
+                      <label>
+                        {editorText("Interest")}
+                        <input aria-label={editorText("Interest")} placeholder={editorText("Interest")} value={item} onChange={(event) => updateStringList("interests", index, event.target.value)} />
+                      </label>
+                      <button type="button" className="ocv-btn ocv-btn--small ocv-btn--outline-danger" onClick={(event) => void removeArrayItem("interests", index, event.currentTarget)}>
                         {editorText("Remove")}
                       </button>
                     </div>
@@ -1105,12 +1136,24 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                         <span className="resume-human-editor__card-meta">{cardMeta([item.company, item.period])}</span>
                       </summary>
                       <div className="resume-human-editor__card-body">
-                        <input disabled={!isDefaultLanguage} aria-label={editorText("Period")} placeholder={editorText("Period")} value={item.period} onChange={(event) => updateExperience(index, "period", event.target.value)} />
-                        <input disabled={!isDefaultLanguage} aria-label={editorText("Company")} placeholder={editorText("Company")} value={item.company} onChange={(event) => updateExperience(index, "company", event.target.value)} />
-                        <input aria-label={editorText("Role")} placeholder={editorText("Role")} value={item.role} onChange={(event) => updateExperience(index, "role", event.target.value)} />
-                        <BulletListTextarea rows={3} ariaLabel={editorText("Highlights, one per line")} placeholder={editorText("Highlights, one per line")} items={item.highlights} onChange={(text) => void updateHighlights(index, text)} />
+                        <label>
+                          {editorText("Period")}
+                          <input disabled={!isDefaultLanguage} aria-label={editorText("Period")} placeholder={editorText("Period")} value={item.period} onChange={(event) => updateExperience(index, "period", event.target.value)} />
+                        </label>
+                        <label>
+                          {editorText("Company")}
+                          <input disabled={!isDefaultLanguage} aria-label={editorText("Company")} placeholder={editorText("Company")} value={item.company} onChange={(event) => updateExperience(index, "company", event.target.value)} />
+                        </label>
+                        <label>
+                          {editorText("Role")}
+                          <input aria-label={editorText("Role")} placeholder={editorText("Role")} value={item.role} onChange={(event) => updateExperience(index, "role", event.target.value)} />
+                        </label>
+                        <label>
+                          {editorText("Highlights, one per line")}
+                          <BulletListTextarea rows={3} ariaLabel={editorText("Highlights, one per line")} placeholder={editorText("Highlights, one per line")} items={item.highlights} onChange={(text) => void updateHighlights(index, text)} />
+                        </label>
                         <div className="resume-human-editor__card-actions">
-                            <button type="button" className="button button--ghost button--small" onClick={(event) => void removeArrayItem("experience", index, event.currentTarget)}>
+                            <button type="button" className="ocv-btn ocv-btn--small ocv-btn--outline-danger" onClick={(event) => void removeArrayItem("experience", index, event.currentTarget)}>
                             {editorText("Remove entry")}
                           </button>
                         </div>
@@ -1141,12 +1184,24 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                         <span className="resume-human-editor__card-meta">{cardMeta([item.degree, item.period])}</span>
                       </summary>
                       <div className="resume-human-editor__card-body">
-                        <input disabled={!isDefaultLanguage} aria-label={editorText("Period")} placeholder={editorText("Period")} value={item.period} onChange={(event) => updateEducation(index, "period", event.target.value)} />
-                        <input disabled={!isDefaultLanguage} aria-label={editorText("School")} placeholder={editorText("School")} value={item.school} onChange={(event) => updateEducation(index, "school", event.target.value)} />
-                        <input aria-label={editorText("Degree")} placeholder={editorText("Degree")} value={item.degree} onChange={(event) => updateEducation(index, "degree", event.target.value)} />
-                        <textarea rows={2} aria-label={editorText("Detail")} placeholder={editorText("Detail")} value={item.detail} onKeyDown={(event) => continueBulletsOnEnter(event, (text) => updateEducation(index, "detail", text))} onChange={(event) => updateEducation(index, "detail", event.target.value)} />
+                        <label>
+                          {editorText("Period")}
+                          <input disabled={!isDefaultLanguage} aria-label={editorText("Period")} placeholder={editorText("Period")} value={item.period} onChange={(event) => updateEducation(index, "period", event.target.value)} />
+                        </label>
+                        <label>
+                          {editorText("School")}
+                          <input disabled={!isDefaultLanguage} aria-label={editorText("School")} placeholder={editorText("School")} value={item.school} onChange={(event) => updateEducation(index, "school", event.target.value)} />
+                        </label>
+                        <label>
+                          {editorText("Degree")}
+                          <input aria-label={editorText("Degree")} placeholder={editorText("Degree")} value={item.degree} onChange={(event) => updateEducation(index, "degree", event.target.value)} />
+                        </label>
+                        <label>
+                          {editorText("Detail")}
+                          <textarea rows={2} aria-label={editorText("Detail")} placeholder={editorText("Detail")} value={item.detail} onKeyDown={(event) => continueBulletsOnEnter(event, (text) => updateEducation(index, "detail", text))} onChange={(event) => updateEducation(index, "detail", event.target.value)} />
+                        </label>
                         <div className="resume-human-editor__card-actions">
-                            <button type="button" className="button button--ghost button--small" onClick={(event) => void removeArrayItem("education", index, event.currentTarget)}>
+                            <button type="button" className="ocv-btn ocv-btn--small ocv-btn--outline-danger" onClick={(event) => void removeArrayItem("education", index, event.currentTarget)}>
                             {editorText("Remove entry")}
                           </button>
                         </div>
@@ -1167,9 +1222,15 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                 <section className="resume-human-editor__section">
                   {resume.courses.map((item, index) => (
                     <div className="resume-human-editor__row resume-human-editor__row--compact" key={`course-${index}`}>
-                      <input aria-label={editorText("Course name")} placeholder={editorText("Course name")} value={item.name} onChange={(event) => updateCourse(index, "name", event.target.value)} />
-                      <input disabled={!isDefaultLanguage} type="number" min={0} aria-label={editorText("Year")} placeholder={editorText("Year")} value={item.year || 0} onChange={(event) => updateCourse(index, "year", event.target.value)} />
-                      <button type="button" className="button button--danger button--small" onClick={(event) => void removeArrayItem("courses", index, event.currentTarget)}>
+                      <label>
+                        {editorText("Course name")}
+                        <input aria-label={editorText("Course name")} placeholder={editorText("Course name")} value={item.name} onChange={(event) => updateCourse(index, "name", event.target.value)} />
+                      </label>
+                      <label>
+                        {editorText("Year")}
+                        <input disabled={!isDefaultLanguage} type="number" min={0} aria-label={editorText("Year")} placeholder={editorText("Year")} value={item.year || 0} onChange={(event) => updateCourse(index, "year", event.target.value)} />
+                      </label>
+                      <button type="button" className="ocv-btn ocv-btn--small ocv-btn--outline-danger" onClick={(event) => void removeArrayItem("courses", index, event.currentTarget)}>
                         {editorText("Remove")}
                       </button>
                     </div>
@@ -1192,13 +1253,13 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                     />
                   </label>
                   <div className="actions-row">
-                    <button type="button" className="button button--ghost button--small" onClick={() => updateGdprClause(STANDARD_GDPR_CLAUSE)}>
+                    <button type="button" className="ocv-btn ocv-btn--small" onClick={() => updateGdprClause(STANDARD_GDPR_CLAUSE)}>
                       {editorText("Use standard PL wording")}
                     </button>
-                    <button type="button" className="button button--ghost button--small" onClick={() => updateGdprClause(STANDARD_GDPR_CLAUSE_EN)}>
+                    <button type="button" className="ocv-btn ocv-btn--small" onClick={() => updateGdprClause(STANDARD_GDPR_CLAUSE_EN)}>
                       {editorText("Use standard EN wording")}
                     </button>
-                    <button type="button" className="button button--ghost button--small" onClick={() => updateGdprClause("")}>
+                    <button type="button" className="ocv-btn ocv-btn--small" onClick={() => updateGdprClause("")}>
                       {editorText("Clear")}
                     </button>
                   </div>
@@ -1295,12 +1356,15 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
       {importReview}
       {confirmDialog}
 
+      {onboarding ? null : (
+        <header className="ocv-page-head resume-editor-page-head">
+          <h1 className="ocv-title">{editorText("Master Resume")}</h1>
+          <p className="ocv-lead">{editorText("Source for every CV version")}</p>
+        </header>
+      )}
+
       <div className="resume-editor-layout">
         <aside className="resume-editor-sidebar">
-          <div className="resume-editor-sidebar__header">
-            <h1>{editorText("Master Resume")}</h1>
-            <p>{editorText("Source for every CV version")}</p>
-          </div>
           <EditorSectionNav groups={navGroups} activeId={activeSectionId} onSelect={handleSectionNavSelect} />
 
           <div className="resume-editor-completion">
@@ -1376,7 +1440,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
             </div>
             <button
               type="button"
-              className="button button--ghost resume-editor-toolbar__panel-trigger"
+              className="ocv-btn ocv-btn--small resume-editor-toolbar__panel-trigger"
               onClick={() => setIsSidePanelOpen(true)}
             >
               {editorText("Preview")}
@@ -1406,7 +1470,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
               </button>
             </div>
             <button
-              className="button button--primary"
+              className="ocv-btn ocv-btn--primary ocv-btn--small button--primary"
               type="button"
               onClick={() => setIsSaveVersionModalOpen(true)}
               disabled={isBusy || isLoading || !parityStatus.ok}
@@ -1445,10 +1509,10 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
             <div className="resume-editor-restore-banner">
               <span>{formatAppMessage(editorText("Unsaved local draft from {time} found for this language version."), { time: formatClockTime(restorableDraft.savedAt) })}</span>
               <div className="actions-row">
-                <button type="button" className="button button--ghost button--small" onClick={restoreLocalDraft}>
+                <button type="button" className="ocv-btn ocv-btn--small" onClick={restoreLocalDraft}>
                   {editorText("Restore")}
                 </button>
-                <button type="button" className="button button--ghost button--small" onClick={discardLocalDraft}>
+                <button type="button" className="ocv-btn ocv-btn--small" onClick={discardLocalDraft}>
                   {editorText("Delete")}
                 </button>
               </div>
@@ -1496,7 +1560,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                         <span className="resume-editor-linkage-status__actions">
                           <button
                             type="button"
-                            className="button button--small"
+                            className="ocv-btn ocv-btn--small"
                             disabled={isBusy || isLoading}
                             onClick={() => void handleMatchOthers()}
                           >
@@ -1548,13 +1612,13 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                 />
                 {yamlError && <p className="resume-editor-yaml__error">{yamlError}</p>}
                 <div className="actions-row">
-                  <button type="button" className="button button--ghost" onClick={() => void resetToTemplate()} disabled={isLoading || isBusy}>
+                  <button type="button" className="ocv-btn ocv-btn--small" onClick={() => void resetToTemplate()} disabled={isLoading || isBusy}>
                     {editorText("Load template")}
                   </button>
-                  <button type="button" className="button button--ghost" onClick={exportYamlFile}>
+                  <button type="button" className="ocv-btn ocv-btn--small" onClick={exportYamlFile}>
                     {editorText("Download YAML")}
                   </button>
-                  <button type="button" className="button button--ghost" onClick={() => setIsLanguageModalOpen(true)}>
+                  <button type="button" className="ocv-btn ocv-btn--small" onClick={() => setIsLanguageModalOpen(true)}>
                     {editorText("Languages")}
                   </button>
                 </div>
@@ -1604,7 +1668,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
               </div>
               <button
                 type="button"
-                className="button button--ghost button--small resume-editor-side-panel__close"
+                className="ocv-btn ocv-btn--small resume-editor-side-panel__close"
                 onClick={() => setIsSidePanelOpen(false)}
               >
                 {editorText("Close")}
@@ -1624,13 +1688,13 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                   <div className="actions-row">
                     <button
                       type="button"
-                      className="button button--ghost button--small"
+                      className="ocv-btn ocv-btn--small"
                       onClick={() => void rollbackToRevision(previewedRevision.revisionNumber)}
                       disabled={isBusy || !documentRow}
                     >
                       {editorText("Restore")}
                     </button>
-                    <button type="button" className="button button--ghost button--small" onClick={() => setPreviewedRevision(null)}>
+                    <button type="button" className="ocv-btn ocv-btn--small" onClick={() => setPreviewedRevision(null)}>
                       {editorText("Exit")}
                     </button>
                   </div>
@@ -1766,11 +1830,11 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                         </div>
                         <div className="actions-row">
                           {restorableDraft ? (
-                            <button type="button" className="button button--ghost button--small" onClick={restoreLocalDraft}>
+                            <button type="button" className="ocv-btn ocv-btn--small" onClick={restoreLocalDraft}>
                               {editorText("Restore")}
                             </button>
                           ) : null}
-                          <button type="button" className="button button--danger button--small" onClick={discardLocalDraft}>
+                          <button type="button" className="ocv-btn ocv-btn--small ocv-btn--outline-danger" onClick={discardLocalDraft}>
                             {editorText("Delete")}
                           </button>
                         </div>
@@ -1796,7 +1860,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                             <div className="actions-row">
                               <button
                                 type="button"
-                                className="button button--ghost button--small"
+                                className="ocv-btn ocv-btn--small"
                                 onClick={() => void previewRevision(revision)}
                                 disabled={isBusy || !documentRow}
                               >
@@ -1804,7 +1868,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                               </button>
                               <button
                                 type="button"
-                                className="button button--ghost button--small"
+                                className="ocv-btn ocv-btn--small"
                                 onClick={() => void rollbackToRevision(revision.revision_number)}
                                 disabled={isBusy || !documentRow}
                               >

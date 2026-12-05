@@ -122,7 +122,7 @@ export default function ResumeLivePreview({
         <div className="resume-editor-preview-modal" role="dialog" aria-modal="true" aria-label={text["Enlarged CV preview"]}>
           <button type="button" className="resume-editor-preview-modal__backdrop" onClick={onClose} aria-label={text["Close preview"]}></button>
           <div ref={modalBodyRef} className="resume-editor-preview-modal__body">
-            <button type="button" className="button button--ghost resume-editor-preview-modal__close" onClick={onClose}>
+            <button type="button" className="ocv-btn ocv-btn--small resume-editor-preview-modal__close" onClick={onClose}>
               {text["Close"]}
             </button>
             <BasicResumeDocument

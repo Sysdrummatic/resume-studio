@@ -306,7 +306,7 @@ img {
   align-items: center;
   justify-content: center;
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--ocv-radius-pill);
   border: 1px solid var(--border);
   background: var(--card-bg);
   color: var(--accent-dark);
@@ -360,7 +360,7 @@ img {
   justify-content: center;
   gap: 6px;
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--ocv-radius-pill);
   border: 1px solid var(--border);
   background: var(--card-bg);
   color: var(--accent-dark);
@@ -1099,7 +1099,7 @@ img {
 .admin-login-form__button {
   padding: 10px 16px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--ocv-radius-pill);
   background: var(--accent);
   color: #fff;
   font-weight: 600;
@@ -1172,7 +1172,7 @@ img {
 .admin-panel__button {
   align-self: flex-start;
   padding: 8px 14px;
-  border-radius: 6px;
+  border-radius: var(--ocv-radius-pill);
   border: 1px solid var(--border);
   background: var(--card-bg);
   font-weight: 600;
@@ -1309,7 +1309,7 @@ img {
 
 .admin-presets__button {
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--ocv-radius-pill);
   border: 1px solid var(--border);
   background: var(--card-bg);
   font-weight: 600;
@@ -2565,7 +2565,6 @@ img {
   justify-content: flex-end;
 }
 
-.resume-template--signal-grid .hero__export-button,
 .resume-template--signal-grid .hero__export-menu,
 .resume-template--signal-grid .hero__export-menu-item,
 .resume-template--signal-grid .resume-language-switcher,
@@ -2771,7 +2770,6 @@ img {
 .resume-template--terminal-stack .hero__export-button {
   min-height: 30px;
   padding: 7px 10px;
-  border-radius: 2px;
   background: transparent;
   font-size: 10px;
   letter-spacing: 0.04em;

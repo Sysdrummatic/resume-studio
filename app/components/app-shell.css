@@ -438,7 +438,7 @@
   justify-items: start;
   padding: 14px 16px;
   border: 1px solid var(--ocv-danger);
-  border-radius: 14px;
+  border-radius: var(--ocv-radius-tile);
 }
 
 .account-profile__danger h3 {
