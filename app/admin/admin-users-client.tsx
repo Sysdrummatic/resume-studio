@@ -6,6 +6,7 @@ import { APP_ROLES, type AppRole } from "../lib/auth-types";
 import { hasCapability, isNonStaffRole, isStaffRole } from "../lib/rbac";
 import { useAppI18n } from "../components/app-i18n-provider";
 import { formatAppMessage } from "../i18n/locale";
+import { Button, Modal, Panel, StatePill } from "../components/design-system/primitives";
 
 type UserOverview = {
   id: string;
@@ -62,6 +63,7 @@ export default function AdminUsersClient({ actorRole, initialUsers, initialStats
   });
   const { toast, showToast, closeToast } = useStatusToast();
   const [busyUserId, setBusyUserId] = useState("");
+  const [deleteTargetId, setDeleteTargetId] = useState("");
 
   // Initial SSR props don't include storage_bytes (that's computed by the
   // get_staff_user_overview RPC, not the service-role profile fetch on the
@@ -155,11 +157,7 @@ export default function AdminUsersClient({ actorRole, initialUsers, initialStats
   }
 
   async function handleDeleteUser(userId: string) {
-    const confirmed = window.confirm(text["Delete this user account? This operation removes auth access."]);
-    if (!confirmed) {
-      return;
-    }
-
+    setDeleteTargetId("");
     setBusyUserId(userId);
     const response = await fetch(`/api/admin/users/${encodeURIComponent(userId)}`, {
       method: "DELETE",
@@ -175,38 +173,41 @@ export default function AdminUsersClient({ actorRole, initialUsers, initialStats
     setBusyUserId("");
   }
 
+  const deleteTarget = state.users.find((user) => user.id === deleteTargetId);
+
   return (
-    <section className="stack">
+    <>
       <StatusToast toast={toast} onClose={closeToast} />
 
       {state.stats && (
-        <div className="meta-grid">
-          <p>
-            <span className="meta-label">{text.Users}</span>
-            <span className="meta-value">
+        <dl className="admin-stats">
+          <div>
+            <dt>{text.Users}</dt>
+            <dd className="admin-stats__value">{state.stats.totalUsers}</dd>
+            <dd className="admin-stats__note">
               {formatAppMessage(text["{total} total ({active} active)"], { total: state.stats.totalUsers, active: state.stats.activeUsers })}
               {state.stats.excludedTestUsers + state.stats.excludedStaffUsers > 0
                 ? ` · ${formatAppMessage(text["excluded: {test} test, {staff} staff"], { test: state.stats.excludedTestUsers, staff: state.stats.excludedStaffUsers })}`
                 : ""}
-            </span>
-          </p>
-          <p>
-            <span className="meta-label">{text.Resumes}</span>
-            <span className="meta-value">{state.stats.totalResumes}</span>
-          </p>
-          <p>
-            <span className="meta-label">{text["Public Links"]}</span>
-            <span className="meta-value">{state.stats.totalPublicLinks}</span>
-          </p>
-          <p>
-            <span className="meta-label">{text["Public Views"]}</span>
-            <span className="meta-value">{state.stats.totalPublicViews}</span>
-          </p>
-        </div>
+            </dd>
+          </div>
+          <div>
+            <dt>{text.Resumes}</dt>
+            <dd className="admin-stats__value">{state.stats.totalResumes}</dd>
+          </div>
+          <div>
+            <dt>{text["Public Links"]}</dt>
+            <dd className="admin-stats__value">{state.stats.totalPublicLinks}</dd>
+          </div>
+          <div>
+            <dt>{text["Public Views"]}</dt>
+            <dd className="admin-stats__value">{state.stats.totalPublicViews}</dd>
+          </div>
+        </dl>
       )}
 
-      <div className="table-wrap">
-        <table className="users-table">
+      <Panel className="admin-table-wrap">
+        <table className="admin-table">
           <thead>
             <tr>
               <th>{text.Email}</th>
@@ -236,6 +237,8 @@ export default function AdminUsersClient({ actorRole, initialUsers, initialStats
                   <td>{user.displayName || "-"}</td>
                   <td>
                     <select
+                      className="ocv-input"
+                      aria-label={text.Role}
                       value={user.role}
                       disabled={disableRoleInput}
                       onChange={(event) => handleRoleChange(user.id, event.target.value as AppRole)}
@@ -248,14 +251,17 @@ export default function AdminUsersClient({ actorRole, initialUsers, initialStats
                     </select>
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className="button button--ghost button--small"
-                      disabled={busyUserId === user.id}
-                      onClick={() => handleActiveToggle(user.id, !user.isActive)}
-                    >
-                      {user.isActive ? text.Deactivate : text.Activate}
-                    </button>
+                    <span className="admin-status">
+                      <StatePill state={user.isActive ? "ok" : "changes"}>{user.isActive ? text.Active : text.Inactive}</StatePill>
+                      <Button
+                        size="small"
+                        variant="quiet"
+                        disabled={busyUserId === user.id}
+                        onClick={() => handleActiveToggle(user.id, !user.isActive)}
+                      >
+                        {user.isActive ? text.Deactivate : text.Activate}
+                      </Button>
+                    </span>
                   </td>
                   <td>
                     <input
@@ -275,24 +281,37 @@ export default function AdminUsersClient({ actorRole, initialUsers, initialStats
                       onChange={(event) => handleFlagToggle(user.id, "isOcvStaff", event.target.checked)}
                     />
                   </td>
-                  <td>{formatStorageBytes(user.storageBytes)}</td>
+                  <td className="admin-table__num">{formatStorageBytes(user.storageBytes)}</td>
                   <td>{user.createdAt ? new Date(user.createdAt).toLocaleDateString(locale) : "-"}</td>
                   <td>
-                    <button
-                      type="button"
-                      className="button button--danger button--small"
-                      disabled={disableDelete}
-                      onClick={() => handleDeleteUser(user.id)}
-                    >
+                    <Button size="small" variant="danger" disabled={disableDelete} onClick={() => setDeleteTargetId(user.id)}>
                       {text.Delete}
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-      </div>
-    </section>
+      </Panel>
+
+      <Modal
+        open={Boolean(deleteTarget)}
+        size="small"
+        title={text.Delete}
+        closeLabel={text.Close}
+        onClose={() => setDeleteTargetId("")}
+        footer={
+          <>
+            <Button onClick={() => setDeleteTargetId("")}>{text.Cancel}</Button>
+            <Button variant="danger" onClick={() => deleteTarget && void handleDeleteUser(deleteTarget.id)}>
+              {text.Delete}
+            </Button>
+          </>
+        }
+      >
+        <p>{text["Delete this user account? This operation removes auth access."]}</p>
+      </Modal>
+    </>
   );
 }

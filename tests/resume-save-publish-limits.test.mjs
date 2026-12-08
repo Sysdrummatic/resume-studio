@@ -220,7 +220,8 @@ test("dashboard save/publish and editor save surface the server docsUrl as a toa
 
   assert.match(dashboard, /result\.docsUrl \? \{ href: result\.docsUrl, label: "Learn more" \} : undefined/g);
   assert.equal((dashboard.match(/result\.docsUrl \? \{ href: result\.docsUrl, label: "Learn more" \} : undefined/g) || []).length, 2);
-  assert.match(editor, /const link = docsUrl \? \{ href: docsUrl, label: "Learn more" \} : undefined;/);
+  // The editor translates the label (design review 2026-12-03); the contract is the docsUrl link.
+  assert.match(editor, /const link = docsUrl \? \{ href: docsUrl, label: editorText\("Learn more"\) \} : undefined;/);
   // The hook must carry docsUrl from a per-locale save failure through to
   // the aggregated result, not just the message — otherwise the editor's
   // `result.failed.find((entry) => entry.docsUrl)` always finds nothing.
