@@ -34,3 +34,17 @@ test("print templates keep their screen colours on paper", () => {
 test("the dashboard falls back to the manifest name when a template has no label key", () => {
   assert.ok(read("app/dashboard/dashboard-client.tsx").includes("option.labelKey ? labels[option.labelKey] : option.name"));
 });
+
+test("the printed layout is the desktop one on A4, whatever screen it was opened on", () => {
+  const css = read("app/resume/resume.css");
+  const queries = [...css.matchAll(/@media ([^{]+)\{/g)].map((match) => match[1].trim());
+  for (const query of queries) {
+    // Paper is narrower than a desktop window: narrow-screen rules must stay on screens,
+    // and desktop rules must reach print.
+    if (query.includes("max-width")) assert.ok(query.startsWith("screen and "), query);
+    else if (query.includes("min-width")) assert.ok(query.endsWith(", print"), query);
+  }
+  const print = css.slice(css.indexOf("@media print {"));
+  assert.match(print, /@page\s*\{[^}]*size: A4/);
+  assert.match(print, /\.resume-print-faithful \.resume\s*\{[^}]*zoom: 0\.625/);
+});

@@ -103,7 +103,7 @@
   margin-block-start: 0;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 480px), print {
   .resume-view-page.resume-renderer--embedded .hero {
     inline-size: calc(100% + 2 * var(--space-md));
     margin-inline: calc(-1 * var(--space-md));
@@ -111,7 +111,7 @@
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px), print {
   .resume-view-page.resume-renderer--embedded .hero {
     inline-size: calc(100% + 2 * var(--space-lg));
     margin-inline: calc(-1 * var(--space-lg));
@@ -123,7 +123,7 @@
   padding-top: 0;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 480px), print {
   .resume-view-page {
     --font-size-xl: 36px;
     --logo-size: 80px;
@@ -136,7 +136,7 @@
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px), print {
   .resume-view-page {
     --font-size-xl: 40px;
     --logo-size: 92px;
@@ -149,7 +149,7 @@
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px), print {
   .resume-view-page {
     --font-size-xl: 44px;
     --logo-size: 96px;
@@ -202,13 +202,13 @@ img {
   position: relative;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 480px), print {
   .resume {
     padding: 0 var(--space-md) var(--space-lg);
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px), print {
   .resume {
     padding: 0 var(--space-lg) var(--space-xl);
   }
@@ -233,7 +233,7 @@ img {
   transition: box-shadow 0.15s ease-out;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 480px), print {
   .hero {
     inline-size: calc(100% + (2 * var(--space-md)));
     margin-inline: calc(-1 * var(--space-md));
@@ -241,7 +241,7 @@ img {
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px), print {
   .hero {
     inline-size: calc(100% + (2 * var(--space-lg)));
     margin-inline: calc(-1 * var(--space-lg));
@@ -249,7 +249,7 @@ img {
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px), print {
   .hero {
     margin-bottom: var(--space-xl);
   }
@@ -567,7 +567,7 @@ img {
   color: var(--text);
 }
 
-@media (max-width: 639px) {
+@media screen and (max-width: 639px) {
   .summary-text {
     text-align: start;
   }
@@ -607,7 +607,7 @@ img {
 /* Sidebar headings shrink only where the column is narrow. Below 1024px the
    layout is a single full-width column and every heading gets --font-size-lg,
    so the two layouts never show two different heading scales at once. */
-@media (min-width: 1024px) {
+@media (min-width: 1024px), print {
 
   .sidebar .section-title h2,
   .sidebar .section-title h3 {
@@ -632,7 +632,7 @@ img {
   min-width: 0;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px), print {
   .layout {
     /* minmax(0, 1fr), not minmax(260px, 1fr): at the derived shell width the
        sidebar resolves to 240.5px, so a 260px floor would win and silently bend
@@ -683,7 +683,7 @@ img {
   min-width: 0;
 }
 
-@media (max-width: 1023px) {
+@media screen and (max-width: 1023px) {
   .main-column,
   .sidebar {
     display: contents;
@@ -731,7 +731,7 @@ img {
 }
 
 /* Timeline: smaller on mobile, bigger on tablet+ */
-@media (min-width: 768px) {
+@media (min-width: 768px), print {
 
   .section,
   .card {
@@ -879,7 +879,7 @@ img {
   line-height: var(--line-height-tight);
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px), print {
   .contact-list {
     flex-direction: column;
     flex-wrap: nowrap;
@@ -927,7 +927,7 @@ img {
   }
 }
 
-@media (max-width: 479px) {
+@media screen and (max-width: 479px) {
   .contact-list {
     flex-direction: column;
     flex-wrap: nowrap;
@@ -1339,7 +1339,7 @@ img {
 }
 
 
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
   /* `.layout { grid-template-columns: 1fr }` used to sit here. The two-column
      rule only starts at 1024px, so below it the base 1fr already applies. */
   .hero {
@@ -1359,13 +1359,13 @@ img {
   }
 }
 
-@media (min-width: 480px) and (max-width: 767px) {
+@media screen and (min-width: 480px) and (max-width: 767px) {
   .hero {
     margin-inline: calc(-1 * var(--space-md));
   }
 }
 
-@media (max-width: 520px) {
+@media screen and (max-width: 520px) {
   .resume {
     /* padding-top stays 0. The shorthand used to set it to 20px, which offset
        the sticky hero by 20px on exactly the screens where sticky matters most
@@ -1497,7 +1497,7 @@ img {
   box-shadow: none;
 }
 
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
   .resume-editor-basic .hero__actions {
     margin-left: 0;
   }
@@ -2451,7 +2451,7 @@ img {
   text-align: left;
 }
 
-@media (max-width: 1023px) {
+@media screen and (max-width: 1023px) {
   .resume-template--signal-grid .layout,
   .resume-template--atelier-noir .layout,
   .resume-template--terminal-stack .layout {
@@ -2480,7 +2480,7 @@ img {
   }
 }
 
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
   .resume-template--signal-grid .resume,
   .resume-template--atelier-noir .resume,
   .resume-template--terminal-stack .resume {
@@ -2842,7 +2842,7 @@ img {
   color: #10252d;
 }
 
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
   .resume-template--signal-grid .hero__actions,
   .resume-template--atelier-noir .hero__actions,
   .resume-template--terminal-stack .hero__actions {
@@ -2872,7 +2872,7 @@ img {
 @media print {
   @page {
     margin: 1cm;
-    size: auto;
+    size: A4;
   }
 
   :root {
@@ -3089,6 +3089,25 @@ img {
 
   .resume-print-faithful .hero {
     position: static;
+  }
+
+  /* Paper is white below the end of the CV. A dark template can override this. */
+  body:has(.resume-print-faithful) {
+    background: #ffffff !important;
+  }
+
+  /* The other templates print as one column: no sidebar rule beside it. */
+  .sidebar:where(:not(.resume-print-faithful *)) {
+    padding-left: 0 !important;
+    border-left: 0 !important;
+  }
+
+  /* The desktop layout scaled to A4, by the same factor as PX_TO_PT in the
+     generated PDF: 1cm margins leave about 1150px of layout width. */
+  .resume-print-faithful .resume {
+    zoom: 0.625;
+    width: 100%;
+    margin: 0;
   }
 }
 
