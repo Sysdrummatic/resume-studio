@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getRequestAppI18n } from "./i18n/server";
+import { buttonClassName } from "./components/design-system/primitives";
+import "./components/page-chrome.css";
 
 export const metadata: Metadata = {
   title: "404",
@@ -12,18 +14,20 @@ export default async function NotFound() {
   const { errors } = dictionary;
 
   return (
-    <section className="card stack" aria-labelledby="not-found-title">
-      <p className="product-surface__eyebrow">{errors.not_found.eyebrow}</p>
-      <h1 id="not-found-title">{errors.not_found.title}</h1>
-      <p>{errors.not_found.description}</p>
-      <p>
-        <Link href="/" className="button button--primary">
+    <section className="ocv-page ocv-page--narrow ocv-lost" aria-labelledby="not-found-title">
+      <p className="ocv-lost__code">{errors.not_found.eyebrow}</p>
+      <h1 id="not-found-title" className="ocv-title">
+        {errors.not_found.title}
+      </h1>
+      <p className="ocv-lead">{errors.not_found.description}</p>
+      <div className="ocv-lost__actions">
+        <Link href="/" className={buttonClassName("primary")}>
           {errors.home}
-        </Link>{" "}
-        <Link href="/docs" className="button button--ghost">
+        </Link>
+        <Link href="/docs" className={buttonClassName("secondary")}>
           {errors.docs}
         </Link>
-      </p>
+      </div>
     </section>
   );
 }

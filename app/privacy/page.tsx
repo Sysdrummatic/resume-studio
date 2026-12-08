@@ -18,8 +18,6 @@ export default async function PrivacyPolicyPage() {
   const { dictionary } = await getRequestAppI18n();
 
   return (
-    <main className="container py-8">
-      <LegalDocumentView document={dictionary.legal.privacy} />
-    </main>
+    <LegalDocumentView document={dictionary.legal.privacy} />
   );
 }

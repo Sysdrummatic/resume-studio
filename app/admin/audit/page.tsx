@@ -4,6 +4,8 @@ import { hasCapability } from "../../lib/rbac";
 import { queryTable } from "../../lib/supabase-http";
 import AuditLogsClient from "./audit-logs-client";
 import { getRequestAppI18n } from "../../i18n/server";
+import { Panel } from "../../components/design-system/primitives";
+import "../admin.css";
 
 export const dynamic = "force-dynamic";
 
@@ -58,29 +60,29 @@ export default async function AuditLogsPage() {
   const contentSafetyFlags = contentSafetyFlagsResult.data || [];
 
   return (
-    <section className="stack">
-      <header className="card-header">
-        <div>
-          <h1>{text["Audit Log Explorer"]}</h1>
-          <p className="card-lead">{text["Monitor administrative actions with metadata-only filters and inspection tools."]}</p>
+    <div className="ocv-page ocv-page--wide">
+      <header className="admin-head">
+        <div className="ocv-page-head">
+          <h1 className="ocv-title">{text["Audit Log Explorer"]}</h1>
+          <p className="ocv-lead">{text["Monitor administrative actions with metadata-only filters and inspection tools."]}</p>
         </div>
       </header>
 
       <AuditLogsClient initialLogs={logsResult.data || []} />
 
-      <section className="stack">
-        <header className="card-header">
-          <div>
-            <h2 style={{ margin: 0, fontSize: "1.1rem" }}>{text["Content Safety Flags"]}</h2>
-            <p className="card-lead">{text["Content safety explanation"]}</p>
-          </div>
-        </header>
+      <Panel as="section" className="admin-section" aria-labelledby="content-safety-flags">
+        <div className="ocv-page-head">
+          <h2 id="content-safety-flags" className="ocv-heading">
+            {text["Content Safety Flags"]}
+          </h2>
+          <p className="ocv-meta">{text["Content safety explanation"]}</p>
+        </div>
 
-        <div className="table-wrap">
-          <table className="users-table">
+        <div className="admin-table-wrap">
+          <table className="admin-table">
             <thead>
               <tr>
-                <th style={{ width: "180px" }}>{text.Timestamp}</th>
+                <th>{text.Timestamp}</th>
                 <th>{text.User}</th>
                 <th>{text.Locale}</th>
                 <th>{text.Rule}</th>
@@ -90,33 +92,25 @@ export default async function AuditLogsPage() {
             <tbody>
               {contentSafetyFlags.length === 0 ? (
                 <tr>
-                  <td colSpan={5} style={{ textAlign: "center", padding: "2rem", color: "var(--muted)" }}>
+                  <td colSpan={5} className="admin-table__empty">
                     {text["No content safety flags recorded."]}
                   </td>
                 </tr>
               ) : (
                 contentSafetyFlags.map((flag) => (
                   <tr key={flag.id}>
-                    <td style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-                      {new Date(flag.created_at).toLocaleString(locale)}
-                    </td>
-                    <td style={{ fontSize: "0.85rem" }}>{flag.user_id.slice(0, 8)}...</td>
-                    <td style={{ fontSize: "0.85rem" }}>{flag.locale || "-"}</td>
-                    <td>
-                      <span className="resume-badge" style={{ fontWeight: 600 }}>
-                        {flag.rule}
-                      </span>
-                    </td>
-                    <td style={{ fontSize: "0.8rem", fontFamily: "monospace", wordBreak: "break-all" }}>
-                      {flag.match_hash}
-                    </td>
+                    <td className="admin-table__num">{new Date(flag.created_at).toLocaleString(locale)}</td>
+                    <td className="admin-table__num">{flag.user_id.slice(0, 8)}…</td>
+                    <td>{flag.locale || "-"}</td>
+                    <td className="admin-table__num">{flag.rule}</td>
+                    <td className="admin-table__hash">{flag.match_hash}</td>
                   </tr>
                 ))
               )}
             </tbody>
           </table>
         </div>
-      </section>
-    </section>
+      </Panel>
+    </div>
   );
 }

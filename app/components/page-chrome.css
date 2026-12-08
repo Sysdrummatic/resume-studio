@@ -1,0 +1,70 @@
+/* Chrome around pages that are not an app screen: policy prose, 404 and the public LiveCV.
+   The CV itself is not styled here (resume.css, #277 / #279-#285). */
+
+.ocv-prose {
+  display: grid;
+  gap: 16px;
+  max-width: 72ch;
+}
+
+.ocv-prose h2 {
+  margin-top: 16px;
+  scroll-margin-top: calc(var(--nav-h, 64px) + 20px);
+}
+
+.ocv-prose p,
+.ocv-prose li {
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.ocv-prose ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 22px;
+  list-style: disc;
+}
+
+.ocv-prose__meta {
+  font-size: 0.8125rem;
+  color: var(--ocv-ink-3);
+}
+
+.ocv-lost {
+  justify-items: start;
+  min-height: 60vh;
+  align-content: center;
+}
+
+.ocv-lost__code {
+  margin: 0;
+  font: 500 0.9375rem / 1 var(--ocv-font-mono);
+  color: var(--ocv-teal-ink);
+}
+
+.ocv-lost__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.public-resume-route__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 16px 0;
+}
+
+.public-resume-route__url {
+  font-family: var(--ocv-font-mono);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@media print {
+  .public-resume-route__bar {
+    display: none;
+  }
+}

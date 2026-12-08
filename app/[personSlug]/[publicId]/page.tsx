@@ -10,6 +10,8 @@ import { safeJsonLdScript } from "../../lib/jsonld";
 import { buildPublicPersonJsonLd } from "../../lib/jsonld-schemas";
 import { resumeFullName } from "../../lib/resume-schema";
 import { buildPublicCvDescription, buildPublicCvTitle } from "../../lib/seo-metadata";
+import { StatePill, buttonClassName } from "../../components/design-system/primitives";
+import "../../components/page-chrome.css";
 import { absoluteOgImageUrl, cvOgImagePath, OG_IMAGE_ALT, OG_IMAGE_SIZE } from "../../lib/og-image";
 
 type PublicResumeByPublicIdPageProps = {
@@ -130,6 +132,11 @@ export default async function PublicResumeByPublicIdPage({ params, searchParams 
         />
       ) : null}
       <PrintTrigger />
+      <p className="public-resume-route__bar">
+        <StatePill state="public">
+          <span className="public-resume-route__url">{`${new URL(canonicalUrl).host}${canonicalPath}`}</span>
+        </StatePill>
+      </p>
       <BasicResumeDocument
         locale={published.document.locale}
         resume={published.resume}
@@ -142,7 +149,9 @@ export default async function PublicResumeByPublicIdPage({ params, searchParams 
         cvStyle={published.cvStyle}
       />
       <p className="public-resume-route__cta">
-        <Link href="/">{dictionary.landing.cta.primary_action}</Link>
+        <Link href="/" className={buttonClassName("primary")}>
+          {dictionary.landing.cta.primary_action}
+        </Link>
       </p>
     </main>
   );
