@@ -48,21 +48,25 @@ export type ResumeExperienceFit = "beginner" | "mid" | "senior";
 /** Which PDF page structure renders the template (app/lib/pdf/templates). */
 export type ResumePdfLayout = "two-column" | "two-column-left" | "single-column";
 
+export type ResumePdfMode = "generated" | "print";
+
 type ResumeTemplateDefinition = {
   id: string;
   /** Product name; the editor passes it through its text catalogue. */
   name: string;
-  /** Key under `dashboard.labels` in app/i18n/locales. */
-  labelKey: string;
+  /** Key under `dashboard.labels`; without it both selectors show `name`. */
+  labelKey?: string;
   family: ResumeTemplateFamily;
   experienceFit: readonly ResumeExperienceFit[];
   bestFor: string;
   pdfLayout: ResumePdfLayout;
+  /** "generated": react-pdf file. "print": browser print, so the PDF matches the page CSS. */
+  pdfMode: ResumePdfMode;
   palette: ResumeTemplatePalette;
 };
 
 /**
- * The only list of CV templates. The id type, the palettes and both selectors
+ * The only list of CV templates (how to add one: docs/guides/features/cv-templates.md). The id type, the palettes and both selectors
  * (editor, dashboard) derive from it.
  *
  * Saved CV versions store the id as JSON and `normalizeResumeStyle` falls back
@@ -78,6 +82,7 @@ export const RESUME_TEMPLATES = [
     experienceFit: ["beginner", "mid", "senior"],
     bestFor: "Any role and seniority",
     pdfLayout: "two-column",
+    pdfMode: "generated",
     palette: { accent: "#009c8a", accentDark: "#007d6c", accentLight: "#e6f4f2" },
   },
   {
@@ -88,6 +93,7 @@ export const RESUME_TEMPLATES = [
     experienceFit: ["mid", "senior"],
     bestFor: "Product, data, research, engineering",
     pdfLayout: "two-column",
+    pdfMode: "generated",
     palette: { accent: "#2448e8", accentDark: "#17349f", accentLight: "#e9edff" },
   },
   {
@@ -98,6 +104,7 @@ export const RESUME_TEMPLATES = [
     experienceFit: ["senior"],
     bestFor: "Leadership, strategy, creative technology",
     pdfLayout: "two-column",
+    pdfMode: "generated",
     palette: { accent: "#d7a24a", accentDark: "#93651f", accentLight: "#f8ebd2" },
   },
   {
@@ -108,6 +115,7 @@ export const RESUME_TEMPLATES = [
     experienceFit: ["beginner", "mid", "senior"],
     bestFor: "Software engineering, platform, data",
     pdfLayout: "two-column",
+    pdfMode: "generated",
     palette: { accent: "#00a3a3", accentDark: "#006b70", accentLight: "#dcf2f0" },
   },
 ] as const satisfies readonly ResumeTemplateDefinition[];
@@ -120,6 +128,10 @@ export const RESUME_TEMPLATE_PALETTES = Object.fromEntries(
 
 export function getResumeTemplate(id: ResumeVisualTemplate) {
   return RESUME_TEMPLATES.find((template) => template.id === id) ?? RESUME_TEMPLATES[0];
+}
+
+export function usesBrowserPrint(id: ResumeVisualTemplate): boolean {
+  return (getResumeTemplate(id).pdfMode as ResumePdfMode) === "print";
 }
 
 export type ResumeStyleSettings = {

@@ -2890,7 +2890,7 @@ img {
     --accent-dark: #124842;
   }
 
-  body {
+  body:where(:not(:has(.resume-print-faithful))) {
     background: #ffffff !important;
     color: #000000 !important;
     font-size: 10.5pt;
@@ -2943,14 +2943,14 @@ img {
     height: auto;
   }
 
-  .resume-view-page {
+  .resume-view-page:where(:not(.resume-print-faithful)) {
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
   }
 
-  .resume {
+  .resume:where(:not(.resume-print-faithful *)) {
     width: 100% !important;
     max-width: none;
     margin: 0 !important;
@@ -2959,7 +2959,7 @@ img {
     box-shadow: none !important;
   }
 
-  .hero {
+  .hero:where(:not(.resume-print-faithful *)) {
     position: static !important;
     margin-inline: 0 !important;
     padding: 0 0 14px;
@@ -2974,21 +2974,21 @@ img {
     display: none;
   }
 
-  .layout {
+  .layout:where(:not(.resume-print-faithful *)) {
     display: block;
   }
 
-  .sidebar {
+  .sidebar:where(:not(.resume-print-faithful *)) {
     position: static;
     margin-top: 24px;
   }
 
-  .main-column {
+  .main-column:where(:not(.resume-print-faithful *)) {
     gap: 22px;
   }
 
-  .section,
-  .card {
+  .section:where(:not(.resume-print-faithful *)),
+  .card:where(:not(.resume-print-faithful *)) {
     background: transparent;
     padding: 0;
     border: 1px solid #eeeeee !important;
@@ -3019,16 +3019,16 @@ img {
     break-inside: avoid;
   }
 
-  .summary-text {
+  .summary-text:where(:not(.resume-print-faithful *)) {
     text-align: left !important;
   }
 
-  .timeline {
+  .timeline:where(:not(.resume-print-faithful *)) {
     padding-left: 0;
     margin-left: 0;
   }
 
-  .timeline::before {
+  :where(:not(.resume-print-faithful *)).timeline::before {
     display: none;
   }
 
@@ -3042,11 +3042,11 @@ img {
     page-break-inside: avoid;
   }
 
-  .timeline-item__period {
+  .timeline-item__period:where(:not(.resume-print-faithful *)) {
     padding-left: 0;
   }
 
-  .timeline-item__period::before {
+  .timeline-item__period:where(:not(.resume-print-faithful *))::before {
     content: none;
   }
 
@@ -3078,6 +3078,17 @@ img {
   .item-list li {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  /* Templates with pdfMode "print" keep their screen look on paper. */
+  .resume-print-faithful,
+  .resume-print-faithful * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .resume-print-faithful .hero {
+    position: static;
   }
 }
 

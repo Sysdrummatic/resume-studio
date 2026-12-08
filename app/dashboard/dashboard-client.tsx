@@ -96,8 +96,9 @@ const PRESET_OPTION_KEYS: PresetOptionKey[] = [
   "tech_stack",
 ];
 
-const PRESET_TEMPLATE_OPTIONS: Array<{ value: ResumeVisualTemplate; labelKey: string }> = RESUME_TEMPLATES.map((template) => ({
+const PRESET_TEMPLATE_OPTIONS: Array<{ value: ResumeVisualTemplate; name: string; labelKey?: string }> = RESUME_TEMPLATES.map((template) => ({
   value: template.id,
+  name: template.name,
   labelKey: template.labelKey,
 }));
 
@@ -419,7 +420,7 @@ function PresetModal({
               }}
             >
               {PRESET_TEMPLATE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>{labels[option.labelKey]}</option>
+                <option key={option.value} value={option.value}>{option.labelKey ? labels[option.labelKey] : option.name}</option>
               ))}
             </Select>
             <Field label={labels.primary_color}>

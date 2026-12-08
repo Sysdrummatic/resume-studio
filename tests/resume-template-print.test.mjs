@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+import { RESUME_TEMPLATES, usesBrowserPrint } from "../app/lib/resume-style.ts";
+
+const read = (file) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
+const BUILT_IN_PDF = ["sample-two-column", "signal-grid", "atelier-noir", "terminal-stack"];
+
+test("the four original templates keep the generated PDF", () => {
+  for (const id of BUILT_IN_PDF) assert.equal(usesBrowserPrint(id), false, id);
+});
+
+test("every print template has its own scoped stylesheet, imported once", () => {
+  const index = read("app/resume/templates/index.css");
+  for (const template of RESUME_TEMPLATES.filter((entry) => entry.pdfMode === "print")) {
+    assert.ok(index.includes(`@import "./${template.id}.css";`), `${template.id} not imported`);
+    assert.ok(read(`app/resume/templates/${template.id}.css`).includes(`.resume-template--${template.id}`));
+  }
+  assert.ok(read("app/components/resume-renderer/ResumeRenderer.tsx").includes('"../../resume/templates/index.css"'));
+  assert.ok(read("app/resume/templates/_starter.css").includes(".resume-template--my-template"));
+});
+
+test("print templates keep their screen colours on paper", () => {
+  const css = read("app/resume/resume.css");
+  const print = css.slice(css.indexOf("@media print"));
+  // The white/black print reset must skip them; :where() keeps specificity unchanged.
+  assert.ok(print.includes("body:where(:not(:has(.resume-print-faithful)))"));
+  assert.match(print, /\.resume-print-faithful \*\s*\{[^}]*print-color-adjust: exact/);
+  assert.ok(read("app/components/resume-renderer/ResumeRenderer.tsx").includes("resume-print-faithful"));
+});
+
+test("the dashboard falls back to the manifest name when a template has no label key", () => {
+  assert.ok(read("app/dashboard/dashboard-client.tsx").includes("option.labelKey ? labels[option.labelKey] : option.name"));
+});
