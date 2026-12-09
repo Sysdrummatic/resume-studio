@@ -6,7 +6,8 @@ import ResumeRenderer from "./ResumeRenderer";
 import { buildPublishedResumeExportUrls } from "../../lib/resume-export";
 import type { ResumeRenderAction, ResumeRendererLabels } from "./build-resume-render-model";
 import type { ResumeVisualTemplate } from "./ResumeRenderer";
-import { normalizeResumeStyle, type ResumeStyleSettings } from "../../lib/resume-style";
+import { buildPdfFilename } from "../../lib/pdf/filename";
+import { normalizeResumeStyle, usesBrowserPrint, type ResumeStyleSettings } from "../../lib/resume-style";
 
 type BasicResumeDocumentProps = {
   locale: ResumeLocale;
@@ -34,6 +35,14 @@ const LANGUAGE_LABELS: Record<string, string> = {
   en: "English",
   pl: "Polski",
 };
+
+// The browser names a printed PDF after the document title.
+function printAsPdf(resume: ResumeDocument, publicId: string) {
+  const title = document.title;
+  window.addEventListener("afterprint", () => { document.title = title; }, { once: true });
+  document.title = buildPdfFilename(resume, publicId).replace(/\.pdf$/, "");
+  window.print();
+}
 
 async function exportPreviewPdf(resume: ResumeDocument, locale: ResumeLocale, cvStyle?: ResumeStyleSettings) {
   const res = await fetch("/api/resume/export/pdf/preview", {
@@ -84,9 +93,15 @@ export function BasicResumeDocument({
       : null;
 
   let pdfAction: ResumeRenderAction | undefined;
-  if (exportUrls?.pdfUrl) {
+  const printsPdf = usesBrowserPrint(template || normalizedCvStyle.template);
+  if (printsPdf && exportUrls && publicId) {
+    // Outside the public page, window.print() would print the surrounding app.
+    pdfAction = mode === "public" && !embedded && !scrollContainerRef
+      ? { label: "PDF", onClick: () => printAsPdf(resume, publicId) }
+      : { label: "PDF", href: `${exportUrls.publicUrl}?lang=${encodeURIComponent(locale)}&print=true` };
+  } else if (exportUrls?.pdfUrl) {
     pdfAction = { label: "PDF", href: exportUrls.pdfUrl };
-  } else if (draftPdfEnabled) {
+  } else if (draftPdfEnabled && !printsPdf) {
     pdfAction = { label: "PDF", onClick: () => { void exportPreviewPdf(resume, locale, normalizedCvStyle); } };
   } else {
     pdfAction = { label: "PDF", disabled: true, disabledReason: "Available after publish" };

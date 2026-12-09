@@ -1,0 +1,280 @@
+.resume-template--atelier-noir {
+  --accent: #d7a24a;
+  --accent-dark: #93651f;
+  --accent-light: #f8ebd2;
+  --text: #25222a;
+  --muted: #726e76;
+  --card-bg: #ffffff;
+  --border: #ddd7cd;
+  --bg: #f3f0ea;
+  --shadow-soft: none;
+  --radius-lg: 0;
+  --font-size-xl: 50px;
+  --heading-letter-spacing: -0.025em;
+  font-family: var(--font-geist-sans), "Segoe UI", sans-serif;
+  background: #e8e3dc;
+}
+
+.resume-template--atelier-noir .resume {
+  max-width: none;
+  background: #fbf9f5;
+  padding: 0 46px 46px;
+}
+
+.resume-template--atelier-noir .hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 0.6fr);
+  align-items: end;
+  gap: 28px;
+  inline-size: calc(100% + 92px);
+  margin: 0 -46px 46px;
+  padding: 50px 46px 34px;
+  border-bottom: 3px solid var(--accent);
+  background: #25232b;
+  color: #fbf9f5;
+}
+
+.resume-template--atelier-noir .hero__title {
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.resume-template--atelier-noir .logo-circle {
+  width: 78px;
+  height: 78px;
+  border: 1px solid rgba(215, 162, 74, 0.78);
+  border-radius: 50%;
+  background: #2c2933;
+  color: var(--accent);
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-size: 25px;
+  box-shadow: inset 0 0 0 5px #2c2933, inset 0 0 0 6px rgba(215, 162, 74, 0.28);
+}
+
+.resume-template--atelier-noir .hero__identity {
+  gap: 4px;
+}
+
+.resume-template--atelier-noir .hero__title :is(h1, h2) {
+  color: #ffffff;
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-size: var(--font-size-xl);
+  font-weight: 500;
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+}
+
+.resume-template--atelier-noir .hero__title p {
+  color: #d9d3c8;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.035em;
+}
+
+.resume-template--atelier-noir .layout {
+  grid-template-columns: minmax(0, 1.62fr) minmax(205px, 0.72fr);
+  gap: 46px;
+}
+
+.resume-template--atelier-noir .main-column,
+.resume-template--atelier-noir .sidebar {
+  gap: 34px;
+}
+
+.resume-template--atelier-noir .section,
+.resume-template--atelier-noir .card {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.resume-template--atelier-noir .sidebar {
+  align-self: stretch;
+  padding: 0 0 0 28px;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+.resume-template--atelier-noir .sidebar .section-title h2,
+.resume-template--atelier-noir .sidebar .section-title h3,
+.resume-template--atelier-noir .sidebar .meter-item--plain .meter-item__label > span:first-child,
+.resume-template--atelier-noir .sidebar .contact-list dd,
+.resume-template--atelier-noir .sidebar .contact-list a,
+.resume-template--atelier-noir .sidebar .pill-list li {
+  color: var(--text);
+}
+
+.resume-template--atelier-noir .sidebar .section-title {
+  border-color: var(--border);
+}
+
+.resume-template--atelier-noir .section-title {
+  gap: 10px;
+  margin: 0 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.resume-template--atelier-noir .section-title h2 {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.resume-template--atelier-noir .section-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 0;
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+
+.resume-template--atelier-noir .sidebar .section-title h2,
+.resume-template--atelier-noir .sidebar .section-title h3 {
+  font-size: 18px;
+}
+
+.resume-template--atelier-noir .summary-text {
+  max-width: 64ch;
+  text-align: left;
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-size: 18px;
+  line-height: 1.58;
+}
+
+.resume-template--atelier-noir .timeline {
+  padding-left: 0;
+  gap: 24px;
+}
+
+.resume-template--atelier-noir .timeline::before {
+  display: none;
+}
+
+.resume-template--atelier-noir .timeline-item {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 20px;
+}
+
+.resume-template--atelier-noir .timeline-item__period {
+  align-items: flex-start;
+  padding-top: 3px;
+  color: var(--accent-dark);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.resume-template--atelier-noir .timeline-item__period::before {
+  display: none;
+}
+
+.resume-template--atelier-noir .timeline:not(.timeline--courses) .timeline-item__content,
+.resume-template--atelier-noir .timeline--courses .timeline-item__content {
+  padding: 0 0 22px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.resume-template--atelier-noir .timeline-item:last-child .timeline-item__content {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.resume-template--atelier-noir .timeline-item__content h3 {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.resume-template--atelier-noir .timeline-item__subheading {
+  margin: 3px 0 12px;
+  color: var(--accent-dark);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.resume-template--atelier-noir .contact-list {
+  gap: 14px;
+  margin-bottom: 0;
+}
+
+.resume-template--atelier-noir .contact-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.resume-template--atelier-noir .contact-list dt {
+  color: var(--muted);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.resume-template--atelier-noir .contact-list dd,
+.resume-template--atelier-noir .contact-list a {
+  font-size: 14px;
+}
+
+.resume-template--atelier-noir .meter-list {
+  display: grid;
+  gap: 14px;
+}
+
+.resume-template--atelier-noir .meter-item--plain {
+  display: grid;
+  gap: 7px;
+}
+
+.resume-template--atelier-noir .meter-item__label {
+  font-size: 14px;
+}
+
+.resume-template--atelier-noir .meter__dot {
+  width: 13px;
+  height: 3px;
+  border-radius: 0;
+  background: #c8c2ba;
+}
+
+.resume-template--atelier-noir .meter__dot--active {
+  background: var(--accent);
+}
+
+.resume-template--atelier-noir .pill-list {
+  gap: 7px;
+}
+
+.resume-template--atelier-noir .pill-list li {
+  padding: 2px 0 4px;
+  border: 0;
+  border-bottom: 1px solid #cfb98e;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+}
+
+.resume-template--atelier-noir .qr-card {
+  border-color: var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.resume-template--atelier-noir .qr-card figcaption {
+  color: var(--muted);
+}
+
+.resume-template--atelier-noir .gdpr-clause {
+  text-align: left;
+}

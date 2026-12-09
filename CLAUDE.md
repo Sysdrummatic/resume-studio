@@ -438,6 +438,8 @@ Durable "how things work" reference material for specific features, independent 
 - `CvPdfDocument.tsx` — entry point; `app/lib/CvPdfTemplate.tsx` is a backward-compat re-export only.
 - `filename.ts` — `buildPdfFilename()` → `{name-slug}-{YYYY-MM-DD}-opencivera-{publicId}.pdf`. The published ATS/CVasCode exports use the same `buildExportFilename()`: `….txt`, `…-ats.yaml` and `…-cvascode.yaml` (the suffix keeps the two YAML downloads from colliding). Contract: `tests/export-filenames.test.mjs`.
 - Draft PDF export is controlled by `platform_feature_flags.pdf_draft_enabled` (Supabase), read via `app/lib/pdf-feature-flags.ts` (`isPdfDraftEnabled()`, fail-open) and threaded as `draftPdfEnabled` prop into `BasicResumeDocument`.
+Exception: templates with `pdfMode: "print"` use browser print, not react-pdf, so their
+PDF follows the template CSS ([how to add one](docs/guides/features/cv-templates.md)).
 See [ADR 0014](docs/adr/0014-pdf-rendering-architecture.md).
 
 **ATS Export Refactor:** Export rules/constants and Phase K scoring types are isolated in `app/lib/ats-export-rules.ts`; `convertResumeToPlainText`/`convertResumeToAtsYaml`/`getRawYamlSource` consume them. ATS Ready dropdown (CVasCode / .txt / .yaml) downloads the currently selected language version. Foundation for Phase K — see [Phase K ATS Intelligence](docs/phases/phase-k-ats-intelligence-plan.md).
