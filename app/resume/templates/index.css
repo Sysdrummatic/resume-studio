@@ -1,2 +1,7 @@
-/* One @import per template added after the original four.
-   See docs/guides/features/cv-templates.md. */
+/* One @import per template, in this order. The first three are the original
+   templates; _shared-controls.css must stay right after them (cascade order).
+   New template: add <id>.css here. See docs/guides/features/cv-templates.md. */
+@import "./signal-grid.css";
+@import "./atelier-noir.css";
+@import "./terminal-stack.css";
+@import "./_shared-controls.css";

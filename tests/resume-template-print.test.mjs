@@ -22,6 +22,15 @@ test("every print template has its own scoped stylesheet, imported once", () => 
   assert.ok(read("app/resume/templates/_starter.css").includes(".resume-template--my-template"));
 });
 
+test("every template except the default base has its own file, imported once", () => {
+  const index = read("app/resume/templates/index.css");
+  for (const template of RESUME_TEMPLATES.filter((entry) => entry.id !== "sample-two-column")) {
+    assert.equal(index.split(`@import "./${template.id}.css";`).length - 1, 1, template.id);
+    assert.ok(read(`app/resume/templates/${template.id}.css`).includes(`.resume-template--${template.id}`));
+    assert.ok(!read("app/resume/resume.css").includes(`.resume-template--${template.id}`), `${template.id} left in resume.css`);
+  }
+});
+
 test("print templates keep their screen colours on paper", () => {
   const css = read("app/resume/resume.css");
   const print = css.slice(css.indexOf("@media print"));

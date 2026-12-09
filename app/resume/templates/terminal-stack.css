@@ -1,0 +1,276 @@
+.resume-template--terminal-stack {
+  --accent: #00a3a3;
+  --accent-dark: #006b70;
+  --accent-light: #dcf2f0;
+  --text: #13262e;
+  --muted: #5c727b;
+  --card-bg: #ffffff;
+  --border: #cad7da;
+  --bg: #f1f5f6;
+  --shadow-soft: none;
+  --radius-lg: 0;
+  --font-size-xl: 46px;
+  --heading-letter-spacing: -0.03em;
+  font-family: var(--font-geist-mono), "SFMono-Regular", Consolas, monospace;
+  background: #e2e9eb;
+}
+
+.resume-template--terminal-stack .resume {
+  max-width: none;
+  background: #fbfcfd;
+  padding: 0 44px 44px;
+}
+
+.resume-template--terminal-stack .hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 28px;
+  inline-size: calc(100% + 88px);
+  margin: 0 -44px 44px;
+  padding: 46px 44px 30px;
+  border-bottom: 3px solid var(--accent);
+  background-color: #10252d;
+  background-image:
+    linear-gradient(rgba(118, 224, 212, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(118, 224, 212, 0.055) 1px, transparent 1px);
+  background-position: -1px -1px;
+  background-size: 24px 24px;
+  color: #ecf7f8;
+}
+
+.resume-template--terminal-stack .hero__title {
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.resume-template--terminal-stack .logo-circle {
+  width: 72px;
+  height: 72px;
+  border: 1px solid #48bbb8;
+  border-radius: 0;
+  background: rgba(22, 58, 68, 0.88);
+  color: #82e4da;
+  font-size: 22px;
+  box-shadow: inset 0 0 0 5px #10252d, inset 0 0 0 6px rgba(72, 187, 184, 0.22);
+}
+
+.resume-template--terminal-stack .hero__identity {
+  gap: 4px;
+}
+
+.resume-template--terminal-stack .hero__title :is(h1, h2) {
+  color: #ffffff;
+  font-family: var(--font-geist-sans), "Segoe UI", sans-serif;
+  font-size: var(--font-size-xl);
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+}
+
+.resume-template--terminal-stack .hero__title p {
+  color: #82e4da;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+
+.resume-template--terminal-stack .layout {
+  grid-template-columns: minmax(0, 1.7fr) minmax(205px, 0.7fr);
+  gap: 44px;
+}
+
+.resume-template--terminal-stack .main-column,
+.resume-template--terminal-stack .sidebar {
+  gap: 34px;
+}
+
+.resume-template--terminal-stack .section,
+.resume-template--terminal-stack .card {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.resume-template--terminal-stack .sidebar {
+  align-self: stretch;
+  padding: 0 0 0 28px;
+  border-left: 1px solid var(--border);
+  background: transparent;
+}
+
+.resume-template--terminal-stack .section-title {
+  gap: 10px;
+  margin: 0 0 18px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--border);
+}
+
+.resume-template--terminal-stack .section-title h2 {
+  color: #18343d;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: none;
+}
+
+.resume-template--terminal-stack .sidebar .section-title h2,
+.resume-template--terminal-stack .sidebar .section-title h3 {
+  font-size: 12px;
+}
+
+.resume-template--terminal-stack .section-dot {
+  width: 14px;
+  height: 3px;
+  border-radius: 0;
+  background: var(--accent);
+}
+
+.resume-template--terminal-stack .summary-text {
+  max-width: 64ch;
+  text-align: left;
+  font-family: var(--font-geist-sans), "Segoe UI", sans-serif;
+  font-size: 17px;
+  line-height: 1.58;
+}
+
+.resume-template--terminal-stack .timeline {
+  padding-left: 0;
+  gap: 24px;
+}
+
+.resume-template--terminal-stack .timeline::before {
+  display: none;
+}
+
+.resume-template--terminal-stack .timeline-item {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 20px;
+}
+
+.resume-template--terminal-stack .timeline-item__period {
+  align-items: flex-start;
+  padding-top: 4px;
+  color: var(--accent-dark);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.resume-template--terminal-stack .timeline-item__period::before {
+  display: none;
+}
+
+.resume-template--terminal-stack .timeline:not(.timeline--courses) .timeline-item__content,
+.resume-template--terminal-stack .timeline--courses .timeline-item__content {
+  padding: 0 0 22px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.resume-template--terminal-stack .timeline-item:last-child .timeline-item__content {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.resume-template--terminal-stack .timeline-item__content h3 {
+  font-family: var(--font-geist-sans), "Segoe UI", sans-serif;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+
+.resume-template--terminal-stack .timeline-item__subheading {
+  margin: 3px 0 12px;
+  color: var(--accent-dark);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.resume-template--terminal-stack .item-list {
+  font-family: var(--font-geist-sans), "Segoe UI", sans-serif;
+}
+
+.resume-template--terminal-stack .item-list li::marker {
+  color: var(--accent);
+}
+
+.resume-template--terminal-stack .contact-list {
+  gap: 14px;
+  margin-bottom: 0;
+}
+
+.resume-template--terminal-stack .contact-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.resume-template--terminal-stack .contact-list dt {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.resume-template--terminal-stack .contact-list dd,
+.resume-template--terminal-stack .contact-list a {
+  color: var(--text);
+  font-size: 12px;
+}
+
+.resume-template--terminal-stack .meter-list {
+  display: grid;
+  gap: 13px;
+}
+
+.resume-template--terminal-stack .meter-item--plain {
+  display: grid;
+  gap: 7px;
+}
+
+.resume-template--terminal-stack .meter-item__label {
+  font-size: 12px;
+}
+
+.resume-template--terminal-stack .meter {
+  gap: 4px;
+}
+
+.resume-template--terminal-stack .meter__dot {
+  width: 12px;
+  height: 3px;
+  border-radius: 0;
+  background: #c8d4d8;
+}
+
+.resume-template--terminal-stack .meter__dot--active {
+  background: var(--accent);
+}
+
+.resume-template--terminal-stack .pill-list {
+  gap: 6px;
+}
+
+.resume-template--terminal-stack .pill-list li {
+  padding: 5px 8px;
+  border: 1px solid #b8cdd1;
+  border-radius: 0;
+  background: transparent;
+  color: var(--accent-dark);
+  font-size: 11px;
+}
+
+.resume-template--terminal-stack .qr-card {
+  border-color: var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.resume-template--terminal-stack .gdpr-clause {
+  text-align: left;
+}

@@ -4,6 +4,15 @@ A template is one CSS file plus one manifest entry. No migration, no dependency.
 It can be done on github.com: add the files on a branch and open a PR into the
 templates integration branch.
 
+## Where the files are
+
+`app/resume/templates/` holds one CSS file per template, named after its manifest id:
+`signal-grid.css`, `atelier-noir.css`, `terminal-stack.css`, and yours. The default
+template `sample-two-column` is the base design in `app/resume/resume.css` and has no
+file. `_shared-controls.css` carries the responsive and hero-control rules the three
+original templates share; leave it alone. `index.css` lists the imports, and its order
+is the cascade order.
+
 1. Copy `app/resume/templates/_starter.css` to `app/resume/templates/<id>.css`
    and rename `my-template` to your id. Keep every selector under
    `.resume-template--<id>`.
