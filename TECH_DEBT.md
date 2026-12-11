@@ -362,3 +362,20 @@ nie dało się zrobić bez decyzji albo co wykracza poza zakres.
   blokuje publikację (ADR 0024). Nie zmienione — to decyzja produktowa.
 - **Ikony i kolory w CV:** biały tekst na domyślnym turkusie (3,4:1) — patrz sekcja „Design review
   całego portalu” wyżej.
+
+## PDF szablonów Signal Grid, Atelier Noir, Terminal Stack nie jest identyczny z ekranem
+
+**Status (2026-12-11):** otwarte, #312. Struktura (sekcje bez kart, okres nad wpisem, kreskowe
+miary, chipsy, nagłówek) jest zgodna; pozostałe różnice:
+
+- **Kroje pisma.** Atelier Noir używa na ekranie serifu (nagłówki, imię, streszczenie), Terminal
+  Stack monospace w treści. PDF ma wszędzie Space Grotesk. Potrzebny osadzony statyczny TTF z
+  Latin Extended (wbudowane Times/Courier nie mają polskich znaków) i decyzja o licencji.
+- **Okres w osobnej kolumnie.** Na ekranie okres stoi po lewej od wpisu (88–118 px), w PDF nad
+  wpisem (`timeline: "stacked"`).
+- **Nagłówek.** Brak siatki w tle (Terminal Stack) i paska akcentu pod nagłówkiem (Signal Grid);
+  react-pdf nie ma gradientów powtarzalnych.
+- **Pionowa linia** przed boczną kolumną i przezroczyste tło kodów QR (w PDF białe).
+- **Ikona z inicjałami** w Atelier Noir to zaokrąglony kwadrat, nie koło (promień niezgodny z `logoSize`).
+- Szablony wychodzą poza „reference box” 861,74 px (ADR 0027, pkt 7), więc
+  `tests/pdf-web-style-parity.test.mjs` ich nie obejmuje.

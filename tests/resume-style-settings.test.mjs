@@ -241,3 +241,91 @@ test("text on an accent stays readable whatever colour the user picks", async ()
   assert.equal(readableTextOn("#ffffff"), "#000000");
   assert.equal(readableTextOn("#000000"), "#ffffff");
 });
+
+test("Signal Grid's PDF follows its web design: flat ruled sections, stacked periods, bar meters", () => {
+  const theme = applyResumeStyleToTheme(cvBasicDotTheme, { template: "signal-grid" });
+  // Web: two columns, no card surface, hairline under each section title, period above the
+  // entry, 12x3 square meter dashes, 12x4 square section marker (signal-grid.css).
+  assert.deepEqual(theme.variant, { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" });
+  assert.equal(theme.layout.cardPadding, 0, "a flat section has no card padding");
+  assert.equal(theme.components.timelineRailWidth, 0, "a stacked timeline has no rail");
+  assert.equal(theme.components.timelineContentPaddingX, 0);
+  assert.equal(theme.components.timelineContentPaddingY, 0);
+  assert.ok(theme.components.sectionRuleWidth > 0 && theme.components.sectionRuleGap > 0, "ruled section needs its hairline");
+  assert.ok(theme.components.meterDotHeight < theme.components.meterDotSize, "bar, not dot");
+  assert.equal(theme.components.meterDotRadius, 0);
+  assert.ok(theme.components.sectionDotHeight < theme.components.sectionDotSize, "rectangular section marker");
+  assert.equal(theme.components.sectionDotRadius, 0);
+  // .pill-list li: 1px border, square corners, body-coloured text. Without a border token the tech-stack chips lose their outline.
+  assert.equal(theme.components.pillRadius, 0);
+  assert.ok(theme.components.pillBorderColor, "chips keep their border");
+});
+
+test("a template's PDF variant layout always matches the manifest's pdfLayout", () => {
+  for (const template of RESUME_TEMPLATES) {
+    const variant = applyResumeStyleToTheme(cvBasicDotTheme, { template: template.id }).variant;
+    if (variant?.layout) assert.equal(variant.layout, template.pdfLayout, `${template.id} variant layout drifted from the manifest`);
+  }
+});
+
+test("the other templates' PDF themes carry no variant yet (Basic output unchanged)", () => {
+  for (const id of ["sample-two-column"]) {
+    assert.equal(applyResumeStyleToTheme(cvBasicDotTheme, { template: id }).variant, undefined);
+  }
+});
+
+test("Atelier Noir's PDF follows its web design: ruled sections, diamond marker, stacked periods, bar meters, underlined chips", () => {
+  const theme = applyResumeStyleToTheme(cvBasicDotTheme, { template: "atelier-noir" });
+  // atelier-noir.css: two columns, no card surface, hairline under titles, 7x7 accent diamond,
+  // period above the entry, 13x3 meter dashes, chips that are only an underline.
+  assert.deepEqual(theme.variant, { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" });
+  assert.equal(theme.layout.cardPadding, 0);
+  assert.equal(theme.components.timelineRailWidth, 0);
+  assert.equal(theme.components.timelineContentPaddingX, 0);
+  assert.equal(theme.components.timelineContentPaddingY, 0);
+  assert.equal(theme.colors.rule, "#ddd7cd");
+  assert.ok(theme.components.sectionRuleWidth > 0 && theme.components.sectionRuleGap > 0);
+  assert.equal(theme.components.sectionDotSize, theme.components.sectionDotHeight, "the marker is a square, rotated into a diamond");
+  assert.equal(theme.components.sectionDotRadius, 0);
+  assert.equal(theme.components.sectionDotRotation, 45);
+  assert.ok(theme.components.meterDotHeight < theme.components.meterDotSize);
+  assert.equal(theme.components.meterDotRadius, 0);
+  assert.equal(theme.components.pillUnderline, true);
+  assert.equal(theme.components.pillPaddingX, 0);
+  assert.ok(theme.header.bleed && theme.header.backgroundColor, "the dark header band is kept");
+});
+
+test("the PDF renderer reads the diamond and underline tokens", () => {
+  const primitives = read("app/lib/pdf/primitives.tsx");
+  assert.match(primitives, /sectionDotRotation/);
+  assert.match(primitives, /pillUnderline/);
+});
+
+test("Terminal Stack's PDF follows its web design: ruled sections, dash marker, stacked periods, bar meters, boxed square chips", () => {
+  const theme = applyResumeStyleToTheme(cvBasicDotTheme, { template: "terminal-stack" });
+  // terminal-stack.css: two columns, no card surface, hairline under titles, 14x3 accent dash,
+  // period above the entry, 12x3 meter dashes, square 1px-bordered chips.
+  assert.deepEqual(theme.variant, { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" });
+  assert.equal(theme.layout.cardPadding, 0);
+  assert.equal(theme.components.timelineRailWidth, 0);
+  assert.equal(theme.components.timelineContentPaddingX, 0);
+  assert.equal(theme.components.timelineContentPaddingY, 0);
+  assert.equal(theme.colors.rule, "#cad7da");
+  assert.ok(theme.components.sectionRuleWidth > 0 && theme.components.sectionRuleGap > 0);
+  assert.ok(theme.components.sectionDotHeight < theme.components.sectionDotSize, "dash, not a dot");
+  assert.equal(theme.components.sectionDotRadius, 0);
+  assert.ok(theme.components.meterDotHeight < theme.components.meterDotSize);
+  assert.equal(theme.components.meterDotRadius, 0);
+  assert.equal(theme.components.pillRadius, 0);
+  assert.equal(theme.components.pillBorderColor, "#b8cdd1");
+  assert.notEqual(theme.components.pillUnderline, true, "boxed, not underlined");
+  assert.ok(theme.header.bleed && theme.header.backgroundColor, "the dark header band is kept");
+});
+
+test("every template's PDF theme now carries a variant except Basic", () => {
+  for (const template of RESUME_TEMPLATES) {
+    const variant = applyResumeStyleToTheme(cvBasicDotTheme, { template: template.id }).variant;
+    if (template.id === DEFAULT_RESUME_STYLE.template) assert.equal(variant, undefined);
+    else assert.ok(variant, `${template.id} has no PDF variant`);
+  }
+});

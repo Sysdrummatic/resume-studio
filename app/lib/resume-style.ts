@@ -5,6 +5,14 @@ type PdfThemeShape = {
   typography: { sizes: Record<string, number> };
   spacing: Record<string, number>;
   layout: { columnGap: number; cardPadding: number; sectionGap: number };
+  components: Record<string, number | string | boolean | undefined>;
+  variant?: {
+    layout?: ResumePdfLayout;
+    section?: "card" | "rule";
+    timeline?: "rail" | "stacked";
+    meter?: "dots" | "bars" | "none";
+    headerAlign?: "left" | "center";
+  };
   header?: {
     backgroundColor?: string;
     textColor?: string;
@@ -311,25 +319,60 @@ export function resumeStyleDataAttributes(style: ResumeStyleSettings): Record<st
 function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template: ResumeVisualTemplate): T {
   if (template === DEFAULT_RESUME_STYLE.template) return theme;
 
-  const themes: Record<Exclude<ResumeVisualTemplate, "sample-two-column">, Pick<PdfThemeShape, "id" | "colors"> & { header: NonNullable<PdfThemeShape["header"]> }> = {
+  type TemplateTheme = Pick<PdfThemeShape, "id" | "colors"> & {
+    header: NonNullable<PdfThemeShape["header"]>;
+    variant?: PdfThemeShape["variant"];
+    /** Overrides on top of the base tokens; geometry lives here, never in `variant` (ADR 0027). */
+    components?: PdfThemeShape["components"];
+    cardPadding?: number;
+  };
+  const themes: Record<Exclude<ResumeVisualTemplate, "sample-two-column">, TemplateTheme> = {
     "signal-grid": {
       id: "cv-signal-grid",
       colors: {
         accent: "#2448e8", accentDark: "#17349f", accentLight: "#e9edff", text: "#15201c", muted: "#63706b",
         cardBg: "#ffffff", border: "#ccd6d1", pageBg: "#ffffff", pillBg: "#fbfcfb", meterDotInactive: "#dfe4e1", qrCardBg: "#ffffff",
+        rule: "#95a29d",
       },
-      header: { logoBackgroundColor: "#d7ef66", logoTextColor: "#15201c", logoBorderColor: "#15201c", logoBorderWidth: 0.625, logoBorderRadius: 0 },
+      header: {
+        logoBackgroundColor: "#d7ef66", logoTextColor: "#15201c", logoBorderColor: "#15201c", logoBorderWidth: 0.625, logoBorderRadius: 0,
+        paddingBottom: 18.75, borderBottomColor: "#15201c", borderBottomWidth: 0.625,
+      },
+      // signal-grid.css: two columns, no card surface, hairline under section titles, period above
+      // the entry, square 12x4 section marker and 12x3 meter dashes. Every value is the web pixel
+      // value times PX_TO_PT (0.625).
+      variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" },
+      cardPadding: 0,
+      components: {
+        sectionDotSize: 7.5, sectionDotHeight: 2.5, sectionDotRadius: 0,
+        sectionRuleWidth: 0.625, sectionRuleGap: 6.875,
+        timelineRailWidth: 0, timelineContentPaddingX: 0, timelineContentPaddingY: 0,
+        meterDotSize: 7.5, meterDotHeight: 1.875, meterDotRadius: 0, meterDotGap: 2.5,
+        pillRadius: 0, pillBorderColor: "#ccd6d1", pillTextColor: "#15201c",
+      },
     },
     "atelier-noir": {
       id: "cv-atelier-noir",
       colors: {
         accent: "#d7a24a", accentDark: "#93651f", accentLight: "#f8ebd2", text: "#25222a", muted: "#726e76",
         cardBg: "#fbf9f5", border: "#ddd7cd", pageBg: "#fbf9f5", pillBg: "#fbf9f5", meterDotInactive: "#c8c2ba", qrCardBg: "#fbf9f5",
+        rule: "#ddd7cd",
       },
       header: {
         backgroundColor: "#25232b", textColor: "#ffffff", roleColor: "#d9d3c8", logoBackgroundColor: "#2c2933", logoTextColor: "#d7a24a",
         logoBorderColor: "#d7a24a", logoBorderWidth: 0.625, logoBorderRadius: 24.375, bleed: true, paddingTop: 31.25, paddingBottom: 21.25,
         borderBottomColor: "#d7a24a", borderBottomWidth: 1.875,
+      },
+      // atelier-noir.css (values are web px x 0.625). The serif face is not part of this: it needs an
+      // embedded TTF with Latin Extended coverage, see #312.
+      variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" },
+      cardPadding: 0,
+      components: {
+        sectionDotSize: 4.375, sectionDotHeight: 4.375, sectionDotRadius: 0, sectionDotRotation: 45,
+        sectionRuleWidth: 0.625, sectionRuleGap: 7.5,
+        timelineRailWidth: 0, timelineContentPaddingX: 0, timelineContentPaddingY: 0,
+        meterDotSize: 8.125, meterDotHeight: 1.875, meterDotRadius: 0,
+        pillRadius: 0, pillUnderline: true, pillBorderColor: "#cfb98e", pillTextColor: "#25222a", pillPaddingX: 0, pillPaddingY: 2.5,
       },
     },
     "terminal-stack": {
@@ -337,18 +380,38 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
       colors: {
         accent: "#00a3a3", accentDark: "#006b70", accentLight: "#dcf2f0", text: "#13262e", muted: "#5c727b",
         cardBg: "#fbfcfd", border: "#cad7da", pageBg: "#fbfcfd", pillBg: "#fbfcfd", meterDotInactive: "#c8d4d8", qrCardBg: "#fbfcfd",
+  rule: "#cad7da",
       },
       header: {
         backgroundColor: "#10252d", textColor: "#ffffff", roleColor: "#82e4da", logoBackgroundColor: "#163a44", logoTextColor: "#82e4da",
         logoBorderColor: "#48bbb8", logoBorderWidth: 0.625, logoBorderRadius: 0, bleed: true, paddingTop: 28.75, paddingBottom: 18.75,
         borderBottomColor: "#00a3a3", borderBottomWidth: 1.875,
       },
+      // terminal-stack.css (values are web px x 0.625). Its monospace body type and the grid pattern
+      // in the header are not part of this: they need an embedded TTF and a flat colour, see #312.
+      variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" },
+      cardPadding: 0,
+      components: {
+        sectionDotSize: 8.75, sectionDotHeight: 1.875, sectionDotRadius: 0,
+        sectionRuleWidth: 0.625, sectionRuleGap: 6.875,
+        timelineRailWidth: 0, timelineContentPaddingX: 0, timelineContentPaddingY: 0,
+        meterDotSize: 7.5, meterDotHeight: 1.875, meterDotRadius: 0, meterDotGap: 2.5,
+        pillRadius: 0, pillBorderColor: "#b8cdd1", pillTextColor: "#006b70", pillPaddingX: 5, pillPaddingY: 3.125,
+      },
     },
   };
 
   const selected = themes[template as Exclude<ResumeVisualTemplate, "sample-two-column">];
   if (!selected) return theme;
-  return { ...theme, id: selected.id, colors: { ...theme.colors, ...selected.colors }, header: selected.header };
+  return {
+    ...theme,
+    id: selected.id,
+    colors: { ...theme.colors, ...selected.colors },
+    header: selected.header,
+    ...(selected.variant ? { variant: selected.variant } : null),
+    ...(selected.components ? { components: { ...theme.components, ...selected.components } } : null),
+    ...(selected.cardPadding !== undefined ? { layout: { ...theme.layout, cardPadding: selected.cardPadding } } : null),
+  };
 }
 
 /**
