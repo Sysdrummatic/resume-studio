@@ -4,7 +4,7 @@
   "private": true,
   "author": "Łukasz Michta <lukaszmichta@opencivera.com>",
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/dev/next-dev.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint app next.config.ts eslint.config.mjs --max-warnings=0",
