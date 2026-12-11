@@ -5,6 +5,14 @@ type PdfThemeShape = {
   typography: { sizes: Record<string, number> };
   spacing: Record<string, number>;
   layout: { columnGap: number; cardPadding: number; sectionGap: number };
+  components: Record<string, number | string | undefined>;
+  variant?: {
+    layout?: ResumePdfLayout;
+    section?: "card" | "rule";
+    timeline?: "rail" | "stacked";
+    meter?: "dots" | "bars" | "none";
+    headerAlign?: "left" | "center";
+  };
   header?: {
     backgroundColor?: string;
     textColor?: string;
@@ -311,14 +319,37 @@ export function resumeStyleDataAttributes(style: ResumeStyleSettings): Record<st
 function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template: ResumeVisualTemplate): T {
   if (template === DEFAULT_RESUME_STYLE.template) return theme;
 
-  const themes: Record<Exclude<ResumeVisualTemplate, "sample-two-column">, Pick<PdfThemeShape, "id" | "colors"> & { header: NonNullable<PdfThemeShape["header"]> }> = {
+  type TemplateTheme = Pick<PdfThemeShape, "id" | "colors"> & {
+    header: NonNullable<PdfThemeShape["header"]>;
+    variant?: PdfThemeShape["variant"];
+    /** Overrides on top of the base tokens; geometry lives here, never in `variant` (ADR 0027). */
+    components?: PdfThemeShape["components"];
+    cardPadding?: number;
+  };
+  const themes: Record<Exclude<ResumeVisualTemplate, "sample-two-column">, TemplateTheme> = {
     "signal-grid": {
       id: "cv-signal-grid",
       colors: {
         accent: "#2448e8", accentDark: "#17349f", accentLight: "#e9edff", text: "#15201c", muted: "#63706b",
         cardBg: "#ffffff", border: "#ccd6d1", pageBg: "#ffffff", pillBg: "#fbfcfb", meterDotInactive: "#dfe4e1", qrCardBg: "#ffffff",
+        rule: "#95a29d",
       },
-      header: { logoBackgroundColor: "#d7ef66", logoTextColor: "#15201c", logoBorderColor: "#15201c", logoBorderWidth: 0.625, logoBorderRadius: 0 },
+      header: {
+        logoBackgroundColor: "#d7ef66", logoTextColor: "#15201c", logoBorderColor: "#15201c", logoBorderWidth: 0.625, logoBorderRadius: 0,
+        paddingBottom: 18.75, borderBottomColor: "#15201c", borderBottomWidth: 0.625,
+      },
+      // signal-grid.css: two columns, no card surface, hairline under section titles, period above
+      // the entry, square 12x4 section marker and 12x3 meter dashes. Every value is the web pixel
+      // value times PX_TO_PT (0.625).
+      variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" },
+      cardPadding: 0,
+      components: {
+        sectionDotSize: 7.5, sectionDotHeight: 2.5, sectionDotRadius: 0,
+        sectionRuleWidth: 0.625, sectionRuleGap: 6.875,
+        timelineRailWidth: 0, timelineContentPaddingX: 0, timelineContentPaddingY: 0,
+        meterDotSize: 7.5, meterDotHeight: 1.875, meterDotRadius: 0, meterDotGap: 2.5,
+        pillRadius: 0, pillBorderColor: "#ccd6d1", pillTextColor: "#15201c",
+      },
     },
     "atelier-noir": {
       id: "cv-atelier-noir",
@@ -348,7 +379,15 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
 
   const selected = themes[template as Exclude<ResumeVisualTemplate, "sample-two-column">];
   if (!selected) return theme;
-  return { ...theme, id: selected.id, colors: { ...theme.colors, ...selected.colors }, header: selected.header };
+  return {
+    ...theme,
+    id: selected.id,
+    colors: { ...theme.colors, ...selected.colors },
+    header: selected.header,
+    ...(selected.variant ? { variant: selected.variant } : null),
+    ...(selected.components ? { components: { ...theme.components, ...selected.components } } : null),
+    ...(selected.cardPadding !== undefined ? { layout: { ...theme.layout, cardPadding: selected.cardPadding } } : null),
+  };
 }
 
 /**
