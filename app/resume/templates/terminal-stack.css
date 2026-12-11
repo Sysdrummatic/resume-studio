@@ -11,6 +11,7 @@
   --radius-lg: 0;
   --font-size-xl: 46px;
   --heading-letter-spacing: -0.03em;
+  --hero-bleed-x: 44px;
   font-family: var(--font-geist-mono), "SFMono-Regular", Consolas, monospace;
   background: #e2e9eb;
 }
@@ -18,7 +19,7 @@
 .resume-template--terminal-stack .resume {
   max-width: none;
   background: #fbfcfd;
-  padding: 0 44px 44px;
+  padding: 0 var(--hero-bleed-x) 44px;
 }
 
 .resume-template--terminal-stack .hero {
@@ -27,9 +28,9 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 28px;
-  inline-size: calc(100% + 88px);
-  margin: 0 -44px 44px;
-  padding: 46px 44px 30px;
+  inline-size: calc(100% + 2 * var(--hero-bleed-x));
+  margin: 0 calc(-1 * var(--hero-bleed-x)) 44px;
+  padding: 46px var(--hero-bleed-x) 30px;
   border-bottom: 3px solid var(--accent);
   background-color: #10252d;
   background-image:

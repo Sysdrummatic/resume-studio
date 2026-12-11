@@ -31,9 +31,12 @@
 }
 
 @media screen and (max-width: 640px) {
-  .resume-template--signal-grid .resume,
-  .resume-template--atelier-noir .resume,
-  .resume-template--terminal-stack .resume {
+  .resume-template--atelier-noir,
+  .resume-template--terminal-stack {
+    --hero-bleed-x: 22px;
+  }
+
+  .resume-template--signal-grid .resume {
     padding-inline: 22px;
   }
 
@@ -46,18 +49,6 @@
 
   .resume-template--signal-grid .hero {
     padding-inline: 0;
-  }
-
-  .resume-template--atelier-noir .hero {
-    inline-size: calc(100% + 44px);
-    margin-inline: -22px;
-    padding-inline: 22px;
-  }
-
-  .resume-template--terminal-stack .hero {
-    inline-size: calc(100% + 44px);
-    margin-inline: -22px;
-    padding-inline: 22px;
   }
 
   .resume-template--signal-grid .hero__title :is(h1, h2),
@@ -411,4 +402,16 @@
   .resume-template--terminal-stack .resume-language-switcher {
     align-self: flex-start;
   }
+}
+
+/* Embedded renderer (dashboard thumbnail, editor preview).
+   resume.css bleeds the hero by --space-lg there, with a selector that outranks a template's own.
+   A template's page padding is wider, so the hero stopped short of the page on both sides. These
+   rules put the template's own bleed back; keep them last. */
+.resume-view-page.resume-renderer--embedded.resume-template--signal-grid .hero,
+.resume-view-page.resume-renderer--embedded.resume-template--atelier-noir .hero,
+.resume-view-page.resume-renderer--embedded.resume-template--terminal-stack .hero {
+  inline-size: calc(100% + 2 * var(--hero-bleed-x));
+  margin-inline: calc(-1 * var(--hero-bleed-x));
+  padding-inline: var(--hero-bleed-x);
 }

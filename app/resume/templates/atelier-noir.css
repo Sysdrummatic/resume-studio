@@ -11,6 +11,7 @@
   --radius-lg: 0;
   --font-size-xl: 50px;
   --heading-letter-spacing: -0.025em;
+  --hero-bleed-x: 46px;
   font-family: var(--font-geist-sans), "Segoe UI", sans-serif;
   background: #e8e3dc;
 }
@@ -18,7 +19,7 @@
 .resume-template--atelier-noir .resume {
   max-width: none;
   background: #fbf9f5;
-  padding: 0 46px 46px;
+  padding: 0 var(--hero-bleed-x) 46px;
 }
 
 .resume-template--atelier-noir .hero {
@@ -27,9 +28,9 @@
   grid-template-columns: minmax(0, 1fr) minmax(190px, 0.6fr);
   align-items: end;
   gap: 28px;
-  inline-size: calc(100% + 92px);
-  margin: 0 -46px 46px;
-  padding: 50px 46px 34px;
+  inline-size: calc(100% + 2 * var(--hero-bleed-x));
+  margin: 0 calc(-1 * var(--hero-bleed-x)) 46px;
+  padding: 50px var(--hero-bleed-x) 34px;
   border-bottom: 3px solid var(--accent);
   background: #25232b;
   color: #fbf9f5;
