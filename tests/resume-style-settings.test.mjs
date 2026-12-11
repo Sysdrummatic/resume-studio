@@ -273,3 +273,30 @@ test("the other templates' PDF themes carry no variant yet (Basic output unchang
     assert.equal(applyResumeStyleToTheme(cvBasicDotTheme, { template: id }).variant, undefined);
   }
 });
+
+test("Atelier Noir's PDF follows its web design: ruled sections, diamond marker, stacked periods, bar meters, underlined chips", () => {
+  const theme = applyResumeStyleToTheme(cvBasicDotTheme, { template: "atelier-noir" });
+  // atelier-noir.css: two columns, no card surface, hairline under titles, 7x7 accent diamond,
+  // period above the entry, 13x3 meter dashes, chips that are only an underline.
+  assert.deepEqual(theme.variant, { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" });
+  assert.equal(theme.layout.cardPadding, 0);
+  assert.equal(theme.components.timelineRailWidth, 0);
+  assert.equal(theme.components.timelineContentPaddingX, 0);
+  assert.equal(theme.components.timelineContentPaddingY, 0);
+  assert.equal(theme.colors.rule, "#ddd7cd");
+  assert.ok(theme.components.sectionRuleWidth > 0 && theme.components.sectionRuleGap > 0);
+  assert.equal(theme.components.sectionDotSize, theme.components.sectionDotHeight, "the marker is a square, rotated into a diamond");
+  assert.equal(theme.components.sectionDotRadius, 0);
+  assert.equal(theme.components.sectionDotRotation, 45);
+  assert.ok(theme.components.meterDotHeight < theme.components.meterDotSize);
+  assert.equal(theme.components.meterDotRadius, 0);
+  assert.equal(theme.components.pillUnderline, true);
+  assert.equal(theme.components.pillPaddingX, 0);
+  assert.ok(theme.header.bleed && theme.header.backgroundColor, "the dark header band is kept");
+});
+
+test("the PDF renderer reads the diamond and underline tokens", () => {
+  const primitives = read("app/lib/pdf/primitives.tsx");
+  assert.match(primitives, /sectionDotRotation/);
+  assert.match(primitives, /pillUnderline/);
+});

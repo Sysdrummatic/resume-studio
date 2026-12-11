@@ -116,11 +116,15 @@ export interface PdfTheme {
     /** Height when the marker is not a circle; `sectionDotSize` stays its width. */
     sectionDotHeight?: number;
     sectionDotRadius?: number;
+    /** Degrees; 45 turns a square marker into a diamond. */
+    sectionDotRotation?: number;
     sectionRuleWidth?: number;
     sectionRuleGap?: number;
     meterDotHeight?: number;
     meterDotRadius?: number;
     pillRadius?: number;
+    /** Chip drawn as a bottom border only (`pillBorderColor`), not a box. */
+    pillUnderline?: boolean;
     pillBorderColor?: string;
     pillTextColor?: string;
   };

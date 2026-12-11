@@ -108,6 +108,7 @@ export function PdfSectionCard({
         style={{
           height: theme.components.sectionDotHeight ?? theme.components.sectionDotSize,
           borderRadius: theme.components.sectionDotRadius ?? theme.radii.full,
+          ...(theme.components.sectionDotRotation ? { transform: `rotate(${theme.components.sectionDotRotation}deg)` } : null),
         }}
       />
       <Text
@@ -372,8 +373,9 @@ export function PdfPillList({ items, theme }: PdfPillListProps) {
             paddingVertical: theme.components.pillPaddingY,
             paddingHorizontal: theme.components.pillPaddingX,
             borderRadius: theme.components.pillRadius ?? theme.radii.full,
-            borderColor: theme.components.pillBorderColor,
-            borderWidth: theme.components.pillBorderColor ? 0.625 : undefined,
+            ...(theme.components.pillUnderline
+              ? { borderBottomColor: theme.components.pillBorderColor, borderBottomWidth: theme.components.pillBorderColor ? 0.625 : undefined }
+              : { borderColor: theme.components.pillBorderColor, borderWidth: theme.components.pillBorderColor ? 0.625 : undefined }),
           }}
         >
           <Text

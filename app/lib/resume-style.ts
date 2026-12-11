@@ -5,7 +5,7 @@ type PdfThemeShape = {
   typography: { sizes: Record<string, number> };
   spacing: Record<string, number>;
   layout: { columnGap: number; cardPadding: number; sectionGap: number };
-  components: Record<string, number | string | undefined>;
+  components: Record<string, number | string | boolean | undefined>;
   variant?: {
     layout?: ResumePdfLayout;
     section?: "card" | "rule";
@@ -356,11 +356,23 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
       colors: {
         accent: "#d7a24a", accentDark: "#93651f", accentLight: "#f8ebd2", text: "#25222a", muted: "#726e76",
         cardBg: "#fbf9f5", border: "#ddd7cd", pageBg: "#fbf9f5", pillBg: "#fbf9f5", meterDotInactive: "#c8c2ba", qrCardBg: "#fbf9f5",
+        rule: "#ddd7cd",
       },
       header: {
         backgroundColor: "#25232b", textColor: "#ffffff", roleColor: "#d9d3c8", logoBackgroundColor: "#2c2933", logoTextColor: "#d7a24a",
         logoBorderColor: "#d7a24a", logoBorderWidth: 0.625, logoBorderRadius: 24.375, bleed: true, paddingTop: 31.25, paddingBottom: 21.25,
         borderBottomColor: "#d7a24a", borderBottomWidth: 1.875,
+      },
+      // atelier-noir.css (values are web px x 0.625). The serif face is not part of this: it needs an
+      // embedded TTF with Latin Extended coverage, see #312.
+      variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" },
+      cardPadding: 0,
+      components: {
+        sectionDotSize: 4.375, sectionDotHeight: 4.375, sectionDotRadius: 0, sectionDotRotation: 45,
+        sectionRuleWidth: 0.625, sectionRuleGap: 7.5,
+        timelineRailWidth: 0, timelineContentPaddingX: 0, timelineContentPaddingY: 0,
+        meterDotSize: 8.125, meterDotHeight: 1.875, meterDotRadius: 0,
+        pillRadius: 0, pillUnderline: true, pillBorderColor: "#cfb98e", pillTextColor: "#25222a", pillPaddingX: 0, pillPaddingY: 2.5,
       },
     },
     "terminal-stack": {
