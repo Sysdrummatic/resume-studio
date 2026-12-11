@@ -28,9 +28,7 @@ is the cascade order.
 - `pdfMode: "generated"`: the react-pdf file (ADR 0014). It does not read CSS.
   It follows the template's structure through `PdfTheme.variant` plus numeric
   tokens set per template in `applyResumeTemplateToTheme` (`app/lib/resume-style.ts`,
-  ADR 0027). Every value is the CSS pixel value times 0.625. Done: Signal Grid, Atelier Noir (structure; its serif type is not in the PDF yet).
-  Terminal Stack still uses the default structure recoloured
-  (#312).
+  ADR 0027). Every value is the CSS pixel value times 0.625. Done for Signal Grid, Atelier Noir and Terminal Stack (structure only; serif and monospace type are not in the PDF yet, see TECH_DEBT.md) (#312).
 
 The PDF is always A4 and does not depend on the reader's screen: print takes the
 desktop layout and scales it to the page (`zoom: 0.625`, the factor the generated

@@ -300,3 +300,32 @@ test("the PDF renderer reads the diamond and underline tokens", () => {
   assert.match(primitives, /sectionDotRotation/);
   assert.match(primitives, /pillUnderline/);
 });
+
+test("Terminal Stack's PDF follows its web design: ruled sections, dash marker, stacked periods, bar meters, boxed square chips", () => {
+  const theme = applyResumeStyleToTheme(cvBasicDotTheme, { template: "terminal-stack" });
+  // terminal-stack.css: two columns, no card surface, hairline under titles, 14x3 accent dash,
+  // period above the entry, 12x3 meter dashes, square 1px-bordered chips.
+  assert.deepEqual(theme.variant, { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" });
+  assert.equal(theme.layout.cardPadding, 0);
+  assert.equal(theme.components.timelineRailWidth, 0);
+  assert.equal(theme.components.timelineContentPaddingX, 0);
+  assert.equal(theme.components.timelineContentPaddingY, 0);
+  assert.equal(theme.colors.rule, "#cad7da");
+  assert.ok(theme.components.sectionRuleWidth > 0 && theme.components.sectionRuleGap > 0);
+  assert.ok(theme.components.sectionDotHeight < theme.components.sectionDotSize, "dash, not a dot");
+  assert.equal(theme.components.sectionDotRadius, 0);
+  assert.ok(theme.components.meterDotHeight < theme.components.meterDotSize);
+  assert.equal(theme.components.meterDotRadius, 0);
+  assert.equal(theme.components.pillRadius, 0);
+  assert.equal(theme.components.pillBorderColor, "#b8cdd1");
+  assert.notEqual(theme.components.pillUnderline, true, "boxed, not underlined");
+  assert.ok(theme.header.bleed && theme.header.backgroundColor, "the dark header band is kept");
+});
+
+test("every template's PDF theme now carries a variant except Basic", () => {
+  for (const template of RESUME_TEMPLATES) {
+    const variant = applyResumeStyleToTheme(cvBasicDotTheme, { template: template.id }).variant;
+    if (template.id === DEFAULT_RESUME_STYLE.template) assert.equal(variant, undefined);
+    else assert.ok(variant, `${template.id} has no PDF variant`);
+  }
+});

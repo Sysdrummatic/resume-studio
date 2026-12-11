@@ -380,11 +380,23 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
       colors: {
         accent: "#00a3a3", accentDark: "#006b70", accentLight: "#dcf2f0", text: "#13262e", muted: "#5c727b",
         cardBg: "#fbfcfd", border: "#cad7da", pageBg: "#fbfcfd", pillBg: "#fbfcfd", meterDotInactive: "#c8d4d8", qrCardBg: "#fbfcfd",
+  rule: "#cad7da",
       },
       header: {
         backgroundColor: "#10252d", textColor: "#ffffff", roleColor: "#82e4da", logoBackgroundColor: "#163a44", logoTextColor: "#82e4da",
         logoBorderColor: "#48bbb8", logoBorderWidth: 0.625, logoBorderRadius: 0, bleed: true, paddingTop: 28.75, paddingBottom: 18.75,
         borderBottomColor: "#00a3a3", borderBottomWidth: 1.875,
+      },
+      // terminal-stack.css (values are web px x 0.625). Its monospace body type and the grid pattern
+      // in the header are not part of this: they need an embedded TTF and a flat colour, see #312.
+      variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" },
+      cardPadding: 0,
+      components: {
+        sectionDotSize: 8.75, sectionDotHeight: 1.875, sectionDotRadius: 0,
+        sectionRuleWidth: 0.625, sectionRuleGap: 6.875,
+        timelineRailWidth: 0, timelineContentPaddingX: 0, timelineContentPaddingY: 0,
+        meterDotSize: 7.5, meterDotHeight: 1.875, meterDotRadius: 0, meterDotGap: 2.5,
+        pillRadius: 0, pillBorderColor: "#b8cdd1", pillTextColor: "#006b70", pillPaddingX: 5, pillPaddingY: 3.125,
       },
     },
   };
