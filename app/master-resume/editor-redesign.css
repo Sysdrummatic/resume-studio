@@ -244,6 +244,8 @@ section.resume-editor-shell .resume-editor-nav__status[data-status="ok"] {
   .resume-editor-meter {
     min-width: 0;
     flex: 1 1 100%;
+    /* its own row under Preview and Form/YAML */
+    order: 1;
   }
 }
 
@@ -280,4 +282,239 @@ section.resume-editor-shell .button--primary {
 section.resume-editor-shell .button--primary:hover:not(:disabled) {
   border-color: var(--ocv-teal-ink);
   background: var(--ocv-teal-ink);
+}
+
+/* Language tabs: amber dot for unsaved changes (PRODUCT.md colour meanings), a ring in the tab's own
+   text colour marks the default version (visible on the active indigo tab too), and the manage trigger reads as a control, not a hint. */
+section.resume-editor-shell .locale-tab-strip__dot {
+  position: relative;
+  background: var(--ocv-amber);
+}
+
+section.resume-editor-shell .locale-tab-strip__dot--error {
+  background: var(--ocv-danger);
+}
+
+section.resume-editor-shell .locale-tab-strip__default {
+  position: relative;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 0.4rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+section.resume-editor-shell .locale-tab-strip__manage {
+  color: var(--ocv-ink-2);
+  font: 500 var(--ocv-text-meta) / 1 var(--ocv-font-ui);
+}
+
+/* One completeness reading: the sidebar has it from 768px, so the toolbar meter is the phone fallback. */
+@media (min-width: 768px) {
+  section.resume-editor-shell .resume-editor-meter {
+    display: none;
+  }
+}
+
+/* Template and colour live in the Style tab; the Preview tab only says what the preview is. */
+.resume-editor-preview-caption {
+  margin: 0;
+  color: var(--ocv-ink-2);
+  font-size: var(--ocv-text-meta);
+}
+
+.resume-editor-import-banner--compact {
+  justify-content: flex-end;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* Status badges carry sentences ("Language versions match"), so no uppercase. */
+section.resume-editor-shell .resume-editor-linkage-status__badge {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* ---------- Same visual language as /dashboard ---------- */
+
+body:has(section.resume-editor-shell.wide-shell-page) {
+  background: var(--ocv-bg);
+}
+
+section.resume-editor-shell .workspace-breadcrumbs {
+  min-height: 0;
+  margin-top: var(--editor-page-top);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ocv-ink-3);
+  font: 400 var(--ocv-text-meta) / 1.5 var(--ocv-font-ui);
+}
+
+section.resume-editor-shell .resume-human-editor__card,
+section.resume-editor-shell .resume-human-editor__row {
+  border-radius: var(--ocv-radius-tile);
+}
+
+/* Segments: the selected option is filled with ink, as in .ocv-seg. */
+section.resume-editor-shell .resume-editor-tabs__indicator {
+  background: var(--ocv-ink);
+}
+
+section.resume-editor-shell .resume-editor-tabs__tab.is-active,
+section.resume-editor-shell .resume-editor-segmented button[aria-pressed="true"] {
+  background-color: transparent;
+  color: var(--ocv-on-ink);
+}
+
+section.resume-editor-shell .resume-editor-segmented button[aria-pressed="true"] {
+  background-color: var(--ocv-ink);
+}
+
+/* The toolbar switch has no sliding indicator, so the tab paints itself. */
+section.resume-editor-shell .resume-editor-tabs:not(:has(.resume-editor-tabs__indicator)) .is-active {
+  background-color: var(--ocv-ink);
+}
+
+/* The legacy primary glow has no counterpart on the dashboard. */
+section.resume-editor-shell .ocv-btn.button--primary {
+  box-shadow: none;
+}
+
+/* Languages: separate chips, as on the dashboard. */
+section.resume-editor-shell .locale-tab-strip {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+}
+
+section.resume-editor-shell .locale-tab-strip__tab,
+section.resume-editor-shell .locale-tab-strip__manage {
+  min-height: var(--ocv-hit-small);
+  padding: 0 14px;
+  border: 1px solid var(--ocv-control);
+  background: transparent;
+}
+
+section.resume-editor-shell .locale-tab-strip__tab:hover:not(:disabled),
+section.resume-editor-shell .locale-tab-strip__manage:hover:not(:disabled) {
+  border-color: var(--ocv-ink);
+}
+
+section.resume-editor-shell .locale-tab-strip__tab.is-active {
+  border-color: var(--ocv-ink);
+  background: var(--ocv-ink);
+  color: var(--ocv-on-ink);
+}
+
+/* Fields look like .ocv-input. */
+section.resume-editor-shell .resume-editor-workspace :is(input:not([type="checkbox"]), textarea, select) {
+  min-height: var(--ocv-hit);
+  padding: 10px 14px;
+  border-color: var(--ocv-control);
+  background: var(--ocv-raise);
+  font: 400 1rem / 1.4 var(--ocv-font-ui);
+}
+
+section.resume-editor-shell .resume-editor-workspace textarea {
+  line-height: 1.6;
+}
+
+section.resume-editor-shell .resume-editor-workspace label:not(.checkbox-row) {
+  min-width: 0;
+  font-size: var(--ocv-text-meta);
+}
+
+/* A labelled row: Remove lines up with the controls, not with the labels. */
+section.resume-editor-shell .resume-human-editor__row {
+  align-items: end;
+}
+
+section.resume-editor-shell .resume-human-editor__row > .ocv-btn {
+  min-height: var(--ocv-hit);
+}
+
+.ocv-btn.ocv-btn--outline-danger {
+  border-color: var(--ocv-danger);
+  color: var(--ocv-danger);
+}
+
+section.resume-editor-shell .resume-human-editor__add {
+  min-height: var(--ocv-hit);
+  border-color: var(--ocv-control);
+  color: var(--ocv-ink);
+  font: 500 0.90625rem / 1 var(--ocv-font-ui);
+}
+
+section.resume-editor-shell .resume-editor-restore-banner {
+  border: 1px solid var(--ocv-amber);
+  border-radius: var(--ocv-radius-tile);
+  background: var(--ocv-amber-wash);
+  color: var(--ocv-ink);
+  font-size: var(--ocv-text-meta);
+}
+
+/* .ocv-btn sets its own display; these two exist only while the panel is a slide-over. */
+@media (min-width: 1280px) {
+  section.resume-editor-shell :is(.resume-editor-toolbar__panel-trigger, .resume-editor-side-panel__close) {
+    display: none;
+  }
+}
+
+/* Page head as on /dashboard, over the same dotted floor (app-shell.css turns it off for
+   full-height workspaces). */
+.app-main:has(section.resume-editor-shell)::before {
+  content: "";
+}
+
+/* Same vertical rhythm as .ocv-page + .dashboard-page: page top, 20px, head, 28px. */
+section.resume-editor-shell {
+  --editor-page-top: clamp(28px, 5vh, 56px);
+}
+
+section.resume-editor-shell .resume-editor-page-head {
+  margin-block: 20px 28px;
+}
+
+section.resume-editor-shell .resume-editor-sidebar {
+  padding-top: 16px;
+}
+
+/* The three columns still end at the bottom of the screen; short windows scroll the page. */
+@media (min-width: 768px) {
+  section.resume-editor-shell:has(> .resume-editor-page-head) .resume-editor-layout {
+    /* 159px = breadcrumbs 20 + 20 + head 91 + 28 */
+    height: max(520px, calc(100dvh - var(--app-header-height) - var(--editor-page-top) - 159px));
+    min-height: 0;
+  }
+}
+
+/* The preview has no page chrome above the CV, so the hero needs its own breathing room. It lives
+   inside the sticky hero: only the content below scrolls. */
+section.resume-editor-shell .resume-editor-preview-frame .hero {
+  top: 0;
+  padding-block: 32px 16px;
+}
+
+/* Phone save bar: below 768px the page scrolls as one column and the toolbar scrolls away, so the
+   primary action stays within thumb reach at the bottom of the screen. */
+@media (max-width: 767px) {
+  section.resume-editor-shell .resume-editor-toolbar .button--primary {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    left: 16px;
+    z-index: 20;
+    min-height: var(--ocv-hit);
+    box-shadow: var(--ocv-shadow-float);
+  }
+
+  section.resume-editor-shell .resume-editor-workspace,
+  body:has(section.resume-editor-shell) .ocv-footer {
+    padding-bottom: calc(var(--ocv-hit) + 40px + env(safe-area-inset-bottom, 0px));
+  }
 }

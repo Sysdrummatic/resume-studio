@@ -86,7 +86,7 @@
   overflow: visible;
   padding: clamp(18px, 2.2vw, 28px);
   border: 1px solid var(--ocv-line-strong);
-  border-radius: 20px;
+  border-radius: var(--ocv-radius-panel);
   background: var(--ocv-raise);
   box-shadow: none;
   color: var(--ocv-ink);
@@ -152,7 +152,7 @@
 .entry :global(.auth-card__note) {
   padding: 12px 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--ocv-radius-tile);
   background: var(--ocv-teal-wash);
   color: var(--ocv-teal-ink);
   font-size: 0.90625rem;

@@ -131,7 +131,7 @@ export default function LanguageVersionModal({
           <h2>{editingLanguageCode ? t("Edit language version") : t("Add language version")}</h2>
           <button
             type="button"
-            className="button button--ghost button--small"
+            className="ocv-btn ocv-btn--small"
             onClick={() => {
               resetForm();
               onClose();
@@ -183,7 +183,7 @@ export default function LanguageVersionModal({
                   <div className="actions-row">
                     <button
                       type="button"
-                      className="button button--ghost button--small"
+                      className="ocv-btn ocv-btn--small"
                       onClick={() => void handleSetDefault(language.code)}
                       disabled={language.code === defaultLocale}
                     >
@@ -191,7 +191,7 @@ export default function LanguageVersionModal({
                     </button>
                     <button
                       type="button"
-                      className="button button--ghost button--small"
+                      className="ocv-btn ocv-btn--small"
                       onClick={() => {
                         setEditingLanguageCode(language.code);
                         setNewLanguageCode(language.code);
@@ -205,7 +205,7 @@ export default function LanguageVersionModal({
                   <div className="dashboard-resume-list__delete-separator">
                     <button
                       type="button"
-                      className="button button--ghost button--small button--icon button--danger"
+                      className="ocv-btn ocv-btn--small ocv-btn--outline-danger"
                       aria-label={formatAppMessage(t("Delete language version {language}"), { language: language.label })}
                       title={t("Delete language version")}
                       onClick={() => void handleDelete(language.code)}
@@ -219,11 +219,11 @@ export default function LanguageVersionModal({
           </ul>
         </section>
         <div className="actions-row">
-          <button type="button" className="button button--primary" onClick={() => void handleSave()} disabled={isSaving}>
+          <button type="button" className="ocv-btn ocv-btn--primary ocv-btn--small button--primary" onClick={() => void handleSave()} disabled={isSaving}>
             {isSaving ? t("Saving…") : editingLanguageCode ? t("Save changes") : t("Create version")}
           </button>
           {editingLanguageCode ? (
-            <button type="button" className="button button--ghost" onClick={resetForm}>
+            <button type="button" className="ocv-btn ocv-btn--small" onClick={resetForm}>
               {t("Cancel edit")}
             </button>
           ) : null}

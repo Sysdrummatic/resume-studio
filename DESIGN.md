@@ -177,7 +177,8 @@ Info: the accent indigo. Light theme defines parallel values at matched roles.
 State colors are reserved for state: toasts, badges, status text, live dots. Never decoration.
 No hardcoded semantic hex in components or page CSS; consume the tokens.
 **Page canvas** (since #289): a flat `--ocv-bg` with the dotted floor (`--ocv-grid`)
-behind the top of every page (`.app-main::before`, `app/components/app-shell.css`). The
+behind the top of every page (`.app-main::before`, `app/components/app-shell.css`), the
+Experience Base editor included, which opens with the same page head as `/dashboard`. The
 former ambient light (`--portal-body-ambient`) and 64px grid overlay painted on
 `body::before/::after`, with its 10s float loop, are gone; the tokens stay until
 `--portal-*` is removed in #296.
@@ -281,7 +282,9 @@ lines (`grid-column: 1 / 8`) on wide product surfaces.
 stage under the shared header, full bleed. Captions sit bottom left (32px gutter from
 768px, 16px below) behind a left veil; the scene shows toward the right; the stage
 rail sits on the right (a single row at the top on phones). The landing's own footer
-is frosted glass sliding over the end of the pinned story. See Motion → Landing story.
+comes after the pinned story: it shows only when the visitor scrolls on from the last stage
+("Get started"), never during the transition into it (was frosted glass over the end of the
+story until 2026-12-04). See Motion → Landing story.
 
 **App shell (#289, revised from "navigation sits to the left after the brand"):**
 the brand sits alone on the left; everything else is right-aligned in the mockup's
@@ -378,11 +381,23 @@ outlive the code it excuses. Migrate opportunistically when you touch the file.
 
 ```
 --radius-sm:      8px    (tags, chips, small controls)
---radius-button:  12px   (all button variants)
+--radius-button:  pill   (all buttons, see the rule below)
 --radius-bento:   16px   (bento grid cells)
 --radius-card:    20px   (cards, panels)
 --radius-full:    9999px (avatars, pills, toggles)
 ```
+
+LiveCV tokens (`app/components/design-system/tokens.css`) override this for containers:
+`--ocv-radius-tile: 8px` (tiles, list rows, menus; menu items 4px) and
+`--ocv-radius-panel: 10px` (panels, modals). Controls keep `--ocv-radius-control` (12px)
+and `--ocv-radius-pill`.
+
+**Rule: every button is a pill** - its short sides are full semicircles at any height,
+like "Create LiveCV" on `/dashboard`. Use `var(--ocv-radius-pill)` (icon-only buttons may
+use `50%`), never a corner radius in px, including editor, docs and CV-template overrides.
+Segmented button groups are a pill frame around pill options. Clickable surfaces are not
+buttons in shape: list rows, cards, the CV thumbnail overlay and menu items keep the
+container scale. Enforced by `tests/ocv-button-pill-rule.test.mjs`.
 
 ---
 
@@ -512,8 +527,11 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   browser window's outline is traced like `.ocv-traced`, labels are projected to the
   screen and kept inside it on phones, the feature card grows out of its tile. Scrolling
   is stage by stage with native snapping: `scroll-snap-type: y mandatory` and slots exactly
-  as tall as the stage with `scroll-snap-stop: always`, so one wheel step, swipe or key moves
-  one stage and the page rests on it (no wheel handler). The timeline follows the scroll
+  as tall as the stage with `scroll-snap-stop: normal` (was `always` until the 2026-12-03 design
+  review), so one wheel step, swipe or key moves one stage and the page rests on it, while a hard
+  fling may pass several stages on its way to the FAQ (no wheel handler). The last stage is the
+  exception: `scroll-snap-stop: always` (2026-12-04), so a fling always comes to rest on "Get started"
+  and the footer shows only with a further scroll. The timeline follows the scroll
   position as in the mockup (`follow`: `FOLLOW = 0.068` of the remaining way per 60Hz frame,
   frame rate corrected; the mockup's 0.1 slowed so a transition lasts 50% longer; `SLOW_SEGMENTS`
   play LiveCV? to base, pick to ready and the feature tiles coming and going at 0.55 of that pace;
@@ -551,7 +569,7 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   one loop resumes.
 - **Login card (#290)**: the auth card is the mockup's panel, styled in `app/login/login.module.css`
   on LiveCV tokens (no portal palette) while AccountAccessClient keeps its markup and logic: raised
-  panel with a 20px radius traced once in teal, mono eyebrow, display title, plain 13px labels, 12px
+  panel with the panel radius (10px) traced once in teal, mono eyebrow, display title, plain 13px labels, 12px
   rounded fields on the page background, full-width ink pill button (teal on hover), underlined indigo
   links, "forgot password" under the button.
 - **Login sheets (#290)**: the mockup's ten loose sheets (every fourth a real CV) circle

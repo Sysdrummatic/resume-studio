@@ -613,6 +613,23 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
     };
   }, [featureCount, labels, superset]);
 
+  /* Back lifts above the footer only while the footer is on screen (landing.module.css → .nextBack). */
+  useEffect(() => {
+    const stageEl = rootRef.current?.querySelector<HTMLElement>("[data-stage-root]");
+    const footer = rootRef.current?.parentElement?.querySelector("footer");
+    if (!stageEl || !footer) return;
+    /* at rest on the last stage the footer touches the viewport edge, which already counts as
+       intersecting; a few visible pixels mean the visitor is really scrolling it in */
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        stageEl.dataset.footer = entry.intersectionRatio >= 0.05 ? "in" : "out";
+      },
+      { threshold: [0, 0.05] },
+    );
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     if (openFeature !== null) return;
     const opener = openerRef.current;
@@ -743,7 +760,7 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
                           }}
                         >
                           <b>{item.title}</b>
-                          <span>{item.chip}</span>
+                          <span>{item.tag}</span>
                         </button>
                       </li>
                     ))}
@@ -778,7 +795,6 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
                 </svg>
               </button>
               <p className={styles.tag}>{feature.tag}</p>
-              <p className={styles.chip}>{feature.chip}</p>
               <h3>{feature.title}</h3>
               <p>{feature.description}</p>
             </>

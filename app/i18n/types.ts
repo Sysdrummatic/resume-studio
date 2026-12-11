@@ -108,7 +108,7 @@ export type AppDictionary = {
       list_label: string;
       close: string;
       description: string;
-      items: Array<{ tag: string; chip: string; title: string; description: string }>;
+      items: Array<{ tag: string; title: string; description: string }>;
     };
     faq: {
       title: string;

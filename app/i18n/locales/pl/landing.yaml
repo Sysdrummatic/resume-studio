@@ -2,15 +2,15 @@ landing:
   hero:
     # each item is one line of the headline; the rotating word and title_suffix take the last two
     title:
-      - Stwórz swoje
-      - idealne LiveCV,
-    title_prefix: które
-    title_suffix: razem z Tobą.
+      - Jedna Baza doświadczeń,
+      - osobne LiveCV
+    title_prefix: na każdą
+    title_suffix: w Twojej karierze.
     rotating_words:
-      - rośnie
-      - ewoluuje
-      - adaptuje się
-      - rozwija się
+      - rolę
+      - ofertę
+      - rekrutację
+      - posadę
     description:
       - Klasyczne CV jest nieaktualne zaraz po jego publikacji. Każda najmniejsza zmiana powoduje, że musisz wygenerować kolejny plik. A co jeśli twoje doświadczenie zawodowe umożliwia Ci aplikowanie na trzy odrębne ścieżki kariery? Kończysz z trzema osobnymi edytowalnymi wersjami i dokumentami dopasowanymi pod konkretne oferty. 
       - OpenCiVera pozwala Ci stworzyć jedno uporządkowane źródło danych, z którego wybierasz treści do osobnych LiveCV. Każde z nich publikujesz pod własnym linkiem, a gdy dodasz nowe doświadczenia, publikujesz je ponownie. Jeżeli będziesz potrzebować wersji w PDF, możesz ją pobrać w dowolnym momencie.
@@ -59,7 +59,7 @@ landing:
       - id: feats
         label: Funkcje
         title: Funkcje OpenCiVera
-        body: Żadnych paywalli, otwarty import i eksport danych w różnych formatach, zgodność z RODO i pełna kontrola nad tym, co udostępniasz.
+        body: Żadnych paywalli, otwarty import i eksport danych w różnych formatach, dane przechowywane w Unii Europejskiej i pełna kontrola nad tym, co udostępniasz.
       - id: go
         label: Do dzieła!
         title: Twoje LiveCV jako publiczna wizytówka.
@@ -84,52 +84,26 @@ landing:
   features:
     list_label: Funkcje OpenCiVera
     close: Zamknij opis funkcji
-    description: Funkcje w OpenCiVera pozwalają Ci stworzyć jedno uporządkowane źródło danych, z którego wybierasz treści do osobnych LiveCV. Takiego zestawu funkcji nie znajdziesz w żadnym innym kreatorze CV. Żadnych paywalli, otwarty import i eksport danych w różnych formatach, zgodność z RODO i pełna kontrola nad tym co udostępniasz.  
+    description: Funkcje w OpenCiVera pozwalają Ci stworzyć jedno uporządkowane źródło danych, z którego wybierasz treści do osobnych LiveCV. Żadnych paywalli, otwarty import i eksport danych w różnych formatach, dane przechowywane w Unii Europejskiej i pełna kontrola nad tym, co udostępniasz.  
     items:
       - tag: Baza doświadczeń
-        chip: Jedno źródło wiedzy
-        title: Twoja kariera w jednym miejscu
-        description: Zbierz i aktualizuj swoje doświadczenia zawodowe, umiejętności i osiągnięcia w jednym miejscu. Baza doświadczeń pozostaje prywatna, a Ty decydujesz, które informacje udostępnić w LiveCV.
+        title: Cała kariera w jednym prywatnym miejscu
+        description: Zbierz i aktualizuj swoje doświadczenia zawodowe, umiejętności i osiągnięcia w jednym miejscu. Baza doświadczeń pozostaje prywatna; LiveCV pokazuje tylko to, co wybierzesz, a publiczny link możesz w każdej chwili wyłączyć.
       - tag: Import
-        chip: PDF / DOCX / YAML / TXT
-        title: Zacznij od obecnego CV
+        title: Zacznij od swojego obecnego CV
         description: Szybki start z importem danych z pliku PDF, DOCX, YAML lub TXT. Sprawdź odczytane informacje i uzupełnij brakujące dane w formularzu.
-      - tag: LiveCV
-        chip: Publiczny link
-        title: Udostępnij LiveCV
-        description: Opublikuj wybrane treści pod linkiem dla rekrutera lub pobierz gotowy plik.
-      - tag: Eksport
-        chip: PDF / YAML / TXT
-        title: Pobierz swoje CV w różnych formatach
-        description: W każdej chwili możesz pobrać swoje LiveCV w formacie PDF, YAML lub TXT. Możesz też eksportować uporządkowane dane z Bazy doświadczeń i wykorzystać je ponownie.
-      - tag: Dopasowane wersje
-        chip: Wiele LiveCV
-        title: Wybierz to, co pasuje do roli
-        description: Każde LiveCV może mieć własne podsumowanie, wybór doświadczeń, umiejętności i wygląd. Pełna historia zawodowa pozostaje w bazie.
+      - tag: Dopasowane LiveCV
+        title: LiveCV na każdą rolę
+        description: Każde LiveCV może mieć własne podsumowanie, wybór doświadczeń, umiejętności i wygląd oraz własny link do udostępnienia. Pełna historia zawodowa pozostaje w bazie.
       - tag: Języki
-        chip: EN / PL
-        title: Twoje doświadczenie w kilku językach
-        description: Prowadź osobne wersje językowe i wybierz, które opublikować. Dzięki temu jedno LiveCV może być dostępne w językach które znasz. Z opublikowanego LiveCV możesz też pobrać plik PDF w wybranym języku.
-      - tag: Prywatność
-        chip: Twoja decyzja
-        title: Pełna historia pozostaje prywatna
-        description: Zawartość Bazy doświadczeń pozostaje prywatna. Udostępniasz tylko to, co chcesz pokazać w LiveCV. W każdej chwili możesz wyłączyć publiczny link.
-      - tag: Aktualizacje
-        chip: Kontrola publikacji
-        title: Odśwież wybraną wersję
-        description: Dodawaj nowe osiągnięcia bez zmieniania wcześniej opublikowanych LiveCV. Gdy wybrana wersja będzie gotowa do udostępnienia, opublikuj ją ponownie.
-      - tag: CV-as-Code
-        chip: Twoje CV to kod
-        title: Ustrukturyzowana treść w formacie YAML
-        description: Twoje LiveCV i Baza doświadczeń są zapisane w formacie YAML. Dzięki temu w łatwy sposób możesz pobrać swoje dane i wykorzystać je w innych narzędziach.
-      - tag: CLM
-        chip: CV Lifecycle Management
-        title: Zarządzanie historią wersji CV
-        description: OpenCiVera pozwala Ci na zarządzanie historią wersji LiveCV. Każda publikacja jest zapisywana, a Ty możesz w każdej chwili przywrócić poprzednią wersję.
-      - tag: RODO
-        chip: Twoje dane są bezpieczne
-        title: Zgodność z RODO
-        description: Twoje dane pozostają prywatne. OpenCiVera nie udostępnia ich osobom trzecim. W każdej chwili możesz pobrać swoje dane i usunąć konto.
+        title: Twoje doświadczenie w wielu językach
+        description: Prowadź osobne wersje językowe i wybierz, które opublikować. Jedno LiveCV może być dostępne w językach, które znasz, a opublikowane LiveCV możesz pobrać jako PDF w wybranym języku.
+      - tag: Kontrola publikacji
+        title: To Ty decydujesz, kiedy LiveCV się zmienia
+        description: Dodawaj nowe osiągnięcia bez zmieniania wcześniej opublikowanych LiveCV. Każda publikacja jest zapisywana, więc możesz wrócić do wcześniejszej, a wersja zmienia się dopiero po ponownej publikacji.
+      - tag: Twoje dane
+        title: Eksportuj wszystko, zachowaj kontrolę
+        description: Pobierz LiveCV jako plik PDF, YAML lub TXT i wyeksportuj Bazę doświadczeń w YAML, aby użyć jej w innych narzędziach. Dane są przechowywane w Unii Europejskiej (Frankfurt), nie są wykorzystywane do reklam ani sprzedawane, a konto możesz w każdej chwili usunąć.
   faq:
     title: Odpowiedzi na najczęściej zadawane pytania.
     close: Zamknij pytania i odpowiedzi
@@ -150,12 +124,10 @@ landing:
         answer: Baza doświadczeń jest prywatna. Odbiorca publicznego linku widzi tylko informacje wybrane do konkretnego, opublikowanego LiveCV.
       - question: Jak działa publikacja?
         answer: Baza doświadczeń pozostaje prywatna. Wybierasz treści do LiveCV, a następnie świadomie je publikujesz. Edycja bazy nie zmienia już opublikowanego LiveCV. Gdy chcesz udostępnić nowe informacje, aktualizujesz wybraną wersję.
-      - question: Czy zmiana danych aktualizuje opublikowane LiveCV?
-        answer: Nie. Edycja Bazy doświadczeń nie zmienia automatycznie publikacji. Aby udostępnić nowe informacje, aktualizujesz wybraną wersję LiveCV.
       - question: Czy mogę utworzyć kilka wersji LiveCV?
         answer: Tak. Możesz przygotować osobne wersje dla różnych stanowisk, ofert i języków, korzystając z tej samej Bazy doświadczeń.
-      - question: Czy OpenCiVera jest zgodna z RODO?
-        answer: Tak. Twoje dane pozostają prywatne. OpenCiVera nie udostępnia ich osobom trzecim. W każdej chwili możesz pobrać swoje dane i usunąć konto.
+      - question: Co OpenCiVera robi z moimi danymi?
+        answer: Twoje dane są przechowywane w Unii Europejskiej (Frankfurt). Nie wykorzystujemy ich do reklam i nie sprzedajemy ich. W każdej chwili możesz pobrać swoje dane i usunąć konto. Polityka prywatności opisuje, którzy dostawcy je przetwarzają.
 
   cta:
     primary_action: Utwórz LiveCV

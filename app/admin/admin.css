@@ -14,7 +14,7 @@
   gap: 1px;
   margin: 0;
   border: 1px solid var(--ocv-line);
-  border-radius: 14px;
+  border-radius: var(--ocv-radius-tile);
   background: var(--ocv-line);
   overflow: hidden;
 }
@@ -183,7 +183,7 @@
   margin: 0;
   padding: 16px;
   border: 1px solid var(--ocv-line-strong);
-  border-radius: 14px;
+  border-radius: var(--ocv-radius-tile);
   background: var(--ocv-bg);
   color: var(--ocv-ink);
   font: 400 0.8125rem / 1.6 var(--ocv-font-mono);

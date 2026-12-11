@@ -115,10 +115,11 @@ for (const locale of ["pl", "en"]) {
     assert.equal((rail[2].match(/<button/g) || []).length, 9, "one rail button per stage");
     assert.ok(html.includes(story.next));
 
-    assert.equal(features.items.length, 11);
+    // Grouped from eleven to six in the 2026-12-03 design review.
+    assert.equal(features.items.length, 6);
     for (const item of features.items) assert.ok(html.includes(item.title), item.title);
     const buttons = html.match(/<button[^>]*data-feature="\d+"[^>]*>/g) || [];
-    assert.equal(buttons.length, 11, "every feature has a real button");
+    assert.equal(buttons.length, features.items.length, "every feature has a real button");
     for (const button of buttons) assert.match(button, /aria-expanded="false"/);
 
     const dialog = html.match(/<dialog[^>]*id="faq"[^>]*>([\s\S]*?)<\/dialog>/);
@@ -197,7 +198,8 @@ test("landing motion animates transform and opacity only, besides the traced-out
   }
   /* one gesture moves exactly one stage and the page rests on it (CSS scroll snap, no wheel hijacking) */
   assert.match(css, /scroll-snap-type:\s*y mandatory/);
-  assert.match(css, /\.slot \{[^}]*scroll-snap-align: start;[^}]*scroll-snap-stop: always;/);
+  // scroll-snap-stop moved from always to normal in the 2026-12-03 design review (ADR 0026 amendment).
+  assert.match(css, /\.slot \{[^}]*scroll-snap-align: start;[^}]*scroll-snap-stop: normal;/);
   assert.match(css, /\.footer \{[^}]*scroll-snap-align: end;/, "the footer stays reachable");
   assert.doesNotMatch(readFileSync("app/components/landing/landing-story.tsx", "utf8"), /addEventListener\("wheel"/, "no wheel hijacking");
   assert.match(css, /animation-play-state:\s*paused/, "CSS loops idle with the scene");
@@ -282,7 +284,8 @@ test("landing polish (#290 review): copy, hero lines, browser window, chips, lin
   assert.equal(pl.story.short_screen.text, "Treść strony jest zaprojektowana dla okien o wysokości większej niż 560 px. Powiększ okno, aby otworzyć pełnowartościową animację.");
   /* 3. the hero in four lines: two from the title list, the rotating word's line, the suffix */
   for (const locale of ["pl", "en"]) assert.equal(readAppDictionary(locale).landing.hero.title.length, 2, locale + ": two title lines");
-  assert.deepEqual(pl.hero.title, ["Stwórz swoje", "idealne LiveCV,"]);
+  // Headline rewritten in the 2026-12-03 design review: it states the model instead of a LiveCV that "grows".
+  assert.deepEqual(pl.hero.title, ["Jedna Baza doświadczeń,", "osobne LiveCV"]);
   assert.match(story, /hero\.title\.map\(/);
   assert.match(story, /<span>\{hero\.title_suffix\}<\/span>/);
   assert.match(css, /:global\(\.lp-rot__word\) \{[^}]*position: absolute;/);

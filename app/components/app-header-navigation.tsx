@@ -244,8 +244,8 @@ export default function AppHeaderNavigation({ account, items, language = null, t
       {language}
       {theme}
       {forceInlineItems ? inlineNavigation : null}
-      {account}
       {navigationMenu}
+      {account}
     </div>
   );
 }

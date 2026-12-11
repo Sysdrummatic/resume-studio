@@ -85,22 +85,26 @@
   /* exactly the height the stage shows: a taller slot would let mandatory snapping rest anywhere in the extra */
   height: var(--lp-stage-h);
   scroll-snap-align: start;
-  scroll-snap-stop: always;
+  /* normal, not always (2026-12-03): a hard fling may pass several stages on its way to the FAQ or footer */
+  scroll-snap-stop: normal;
   pointer-events: none;
 }
 
 .slot:last-child {
   height: var(--lp-stage-h);
+  /* the last stage always stops a fling, so the footer comes only with a scroll of its own (2026-12-04) */
+  scroll-snap-stop: always;
 }
 
-/* Text stays readable on the left; the scene shows toward the right (as in the mockup). */
+/* Text stays readable on the left; the scene shows toward the right (as in the mockup). The solid part
+   covers the caption column (2026-12-03): at 4% a drifting sheet ran under the end of the lead text. */
 .stage::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: linear-gradient(70deg, var(--ocv-bg) 4%, transparent 52%);
+  background: linear-gradient(70deg, var(--ocv-bg) 32%, transparent 60%);
 }
 
 /* ---------- Scene ---------- */
@@ -655,19 +659,6 @@
   text-overflow: ellipsis;
 }
 
-.tileChip {
-  justify-self: start;
-  max-width: 100%;
-  padding: 1.6cqw 2.7cqw;
-  border-radius: 1.6cqw;
-  background: var(--ocv-bg);
-  color: var(--ocv-indigo-ink);
-  font: 500 3.7cqw / 1 var(--ocv-font-mono);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .tileTitle {
   display: -webkit-box;
   margin-top: 1.4cqw;
@@ -1024,14 +1015,6 @@ h1.title > span {
   text-transform: uppercase;
 }
 
-.featureCard .chip {
-  padding: 6px 9px;
-  border-radius: 6px;
-  background: var(--ocv-indigo-wash);
-  color: var(--ocv-indigo-ink);
-  font: 500 0.71875rem / 1 var(--ocv-font-mono);
-}
-
 .iconButton {
   display: inline-flex;
   align-items: center;
@@ -1089,13 +1072,30 @@ h1.title > span {
   border: 0;
   background: color-mix(in srgb, var(--ocv-bg) 80%, transparent);
   color: var(--ocv-ink-3);
-  font: 400 0.6875rem / 1 var(--ocv-font-mono);
+  font: 500 0.75rem / 1 var(--ocv-font-ui);
   cursor: pointer;
 }
 
 .rail button:hover,
 .railOn button {
   color: var(--ocv-ink);
+}
+
+/* Rail on wide screens (2026-12-03): no boxes behind the labels, and only the current stage is named
+   until the pointer or focus reaches the rail, so the labels stop sitting on top of the sheets.
+   Phones already show the rail as dashes. */
+@media (min-width: 768px) {
+  .rail button {
+    background: none;
+  }
+
+  .rail:not(:hover, :focus-within) li:not(.railOn) button {
+    color: transparent;
+  }
+
+  .rail:not(:hover, :focus-within) li:not(.railOn) button::after {
+    background: var(--ocv-ink-3);
+  }
 }
 
 .rail button::after {
@@ -1117,7 +1117,7 @@ h1.title > span {
   position: absolute;
   z-index: 4;
   left: 50%;
-  /* in the strip the footer slides into, as in the mockup; "Back" rises above the footer */
+  /* in the bottom strip under the caption, as in the mockup; "Back" rises above the footer */
   bottom: calc((var(--lp-foot-h) - 34px) / 2);
   display: inline-flex;
   align-items: center;
@@ -1128,10 +1128,12 @@ h1.title > span {
   border-radius: var(--ocv-radius-pill);
   background: color-mix(in srgb, var(--ocv-bg) 70%, transparent);
   color: var(--ocv-ink-2);
-  font: 400 0.6875rem / 1 var(--ocv-font-mono);
+  font: 500 0.75rem / 1 var(--ocv-font-ui);
   transform: translateX(-50%);
   opacity: 0;
   cursor: pointer;
+  /* on the last stage the ring glides up into its place above the footer, the label switches to Back */
+  transition: transform 400ms var(--ease-out);
 }
 
 .next:hover {
@@ -1182,7 +1184,13 @@ h1.title > span {
 }
 
 .nextBack {
-  bottom: calc(var(--lp-foot-h) + (var(--lp-rest) - 34px) / 2);
+  --lp-back-lift: calc((var(--lp-foot-h) + var(--lp-rest)) / 2);
+}
+
+/* the stage stays pinned while the footer scrolls in over its bottom strip (2026-12-04): Back lifts
+   from the Scroll strip to the middle of the strip above the footer as the footer comes in, not before */
+.stage[data-footer="in"] .nextBack {
+  transform: translate(-50%, calc(-1 * var(--lp-back-lift)));
 }
 
 .nextBack .nextIcon {
@@ -1209,16 +1217,14 @@ h1.title > span {
   border-color: var(--ocv-ink);
 }
 
-/* ---------- Footer: frosted glass over the end of the pinned story ---------- */
+/* ---------- Footer: after the story, shown only by scrolling on from the last stage (2026-12-04) ---------- */
 
 .footer {
   position: relative;
   z-index: 5;
-  margin-top: calc(-1 * var(--lp-foot-h));
   scroll-snap-align: end;
   border-top: 1px solid var(--ocv-line);
-  background: color-mix(in srgb, var(--ocv-bg) 84%, transparent);
-  backdrop-filter: blur(14px);
+  background: var(--ocv-bg);
   color: var(--ocv-ink-3);
   font-size: 0.84375rem;
 }
@@ -1394,12 +1400,14 @@ h1.title > span {
   }
 
   .nextBack {
-    bottom: calc(var(--lp-foot-h) + (var(--lp-rest) - 34px) / 2);
+    --lp-back-lift: var(--lp-foot-h);
   }
 
-  /* The rail row needs the full width; the footer link keeps FAQ reachable. */
+  /* Phones: FAQ sits at the bottom right, level with the Scroll button, because the rail row needs
+     the full top width (it was hidden until 2026-12-03, leaving FAQ behind nine stages). */
   .faqButton {
-    display: none;
+    top: auto;
+    bottom: calc((var(--lp-rest) - 34px) / 2);
   }
 }
 
@@ -1568,6 +1576,10 @@ h1.title > span {
 /* ---------- Reduced motion: a static frame per stage and a crossfade ---------- */
 
 @media (prefers-reduced-motion: reduce) {
+  .next {
+    transition: none;
+  }
+
   .dust,
   .nextRing rect,
   .box[data-trace] .trace {
@@ -1637,10 +1649,6 @@ h1.title > span {
     position: static;
     width: min(100%, 640px);
     opacity: 1;
-  }
-
-  .footer {
-    margin-top: 0;
   }
 }
 
