@@ -118,6 +118,15 @@ page-break control, and hardcoded styles disconnected from the design token syst
   reproduces them as white cards on the tinted page rather than substituting a border, which
   reads far harder than the shadow it would replace.
 
+## Browser-print templates (2026-12-08)
+
+Templates with `pdfMode: "print"` in `RESUME_TEMPLATES` do not use react-pdf. Their PDF
+button opens the browser print dialog, so arbitrary template CSS reaches the PDF. The
+engine and the parity contract below apply to `pdfMode: "generated"` templates only. This
+adds no server-side Chromium, so [ADR 0015](0015-vercel-puppeteer-pdf-migration.md) stands.
+`/api/resume/export/pdf` still returns the generated layout when called directly.
+See [Adding a CV template](../guides/features/cv-templates.md).
+
 ## Web/PDF parity contract
 
 `factor = usable A4 width / web layout width` admits **one** declared value, so only one of

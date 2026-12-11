@@ -35,7 +35,7 @@ import {
   StatePill,
   TextInput,
 } from "../components/design-system/primitives";
-import { normalizeResumeStyle, presetStyleSource, RESUME_TEMPLATE_PALETTES, type ResumeStyleSettings, type ResumeVisualTemplate } from "../lib/resume-style";
+import { normalizeResumeStyle, presetStyleSource, RESUME_TEMPLATES, RESUME_TEMPLATE_PALETTES, type ResumeStyleSettings, type ResumeVisualTemplate } from "../lib/resume-style";
 import { useAppI18n } from "../components/app-i18n-provider";
 import { formatAppMessage } from "../i18n/locale";
 import type { AppDictionary } from "../i18n/types";
@@ -96,12 +96,11 @@ const PRESET_OPTION_KEYS: PresetOptionKey[] = [
   "tech_stack",
 ];
 
-const PRESET_TEMPLATE_OPTIONS: Array<{ value: ResumeVisualTemplate; labelKey: string }> = [
-  { value: "sample-two-column", labelKey: "template_sample_two_column" },
-  { value: "signal-grid", labelKey: "template_signal_grid" },
-  { value: "atelier-noir", labelKey: "template_atelier_noir" },
-  { value: "terminal-stack", labelKey: "template_terminal_stack" },
-];
+const PRESET_TEMPLATE_OPTIONS: Array<{ value: ResumeVisualTemplate; name: string; labelKey?: string }> = RESUME_TEMPLATES.map((template) => ({
+  value: template.id,
+  name: template.name,
+  labelKey: template.labelKey,
+}));
 
 type DashboardLabels = AppDictionary["dashboard"];
 
@@ -421,7 +420,7 @@ function PresetModal({
               }}
             >
               {PRESET_TEMPLATE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>{labels[option.labelKey]}</option>
+                <option key={option.value} value={option.value}>{option.labelKey ? labels[option.labelKey] : option.name}</option>
               ))}
             </Select>
             <Field label={labels.primary_color}>

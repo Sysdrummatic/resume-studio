@@ -16,8 +16,7 @@ import {
   resumeStyleCssVariables,
   resumeStyleDataAttributes,
   type ResumeStyleSettings,
-  type ResumeVisualTemplate,
-} from "../../lib/resume-style";
+  type ResumeVisualTemplate, usesBrowserPrint } from "../../lib/resume-style";
 import {
   buildResumeRenderConfig,
   buildResumeRendererLabels,
@@ -28,6 +27,7 @@ import {
   type ResumeRendererLabels,
 } from "./build-resume-render-model";
 import "../../resume/resume.css";
+import "../../resume/templates/index.css";
 
 type Props = {
   locale: ResumeLocale;
@@ -255,6 +255,7 @@ export default function ResumeRenderer({
     "resume-renderer",
     templateClassName,
     "resume-theme--cv-basic-dot",
+    usesBrowserPrint(selectedTemplate) ? "resume-print-faithful" : "",
     `resume-render-mode--${config.mode}`,
     config.mode === "editor" || config.mode === "preview" ? "resume-editor-basic" : "",
     !config.chrome.visible ? "resume-editor-basic--plain resume-renderer--plain" : "",

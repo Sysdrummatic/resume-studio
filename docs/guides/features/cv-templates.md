@@ -1,0 +1,43 @@
+# Adding a CV template
+
+A template is one CSS file plus one manifest entry. No migration, no dependency.
+It can be done on github.com: add the files on a branch and open a PR into the
+templates integration branch.
+
+## Where the files are
+
+`app/resume/templates/` holds one CSS file per template, named after its manifest id:
+`signal-grid.css`, `atelier-noir.css`, `terminal-stack.css`, and yours. The default
+template `sample-two-column` is the base design in `app/resume/resume.css` and has no
+file. `_shared-controls.css` carries the responsive and hero-control rules the three
+original templates share; leave it alone. `index.css` lists the imports, and its order
+is the cascade order.
+
+1. Copy `app/resume/templates/_starter.css` to `app/resume/templates/<id>.css`
+   and rename `my-template` to your id. Keep every selector under
+   `.resume-template--<id>`.
+2. Add `@import "./<id>.css";` to `app/resume/templates/index.css`.
+3. Add an entry to `RESUME_TEMPLATES` in `app/lib/resume-style.ts` with
+   `pdfMode: "print"`. `labelKey` can be left out; the selectors show `name`.
+
+## PDF
+
+- `pdfMode: "print"`: the PDF button opens the browser print dialog, so the PDF
+  follows the page CSS. Language switcher, badges and the PDF/ATS buttons are
+  hidden. The reader chooses "Save as PDF". Available for published CVs only.
+- `pdfMode: "generated"`: the react-pdf file (ADR 0014). It does not read CSS.
+
+The PDF is always A4 and does not depend on the reader's screen: print takes the
+desktop layout and scales it to the page (`zoom: 0.625`, the factor the generated
+PDF uses). "Like the page" means the desktop design, not the phone one.
+
+In template CSS write narrow-screen rules as `@media screen and (max-width: …)` and
+desktop rules as `@media (min-width: …), print`, or they will leak into, or miss,
+the PDF. Check the print preview before merging.
+
+## Rules
+
+- Never rename or remove an id: saved CVs store it.
+- Editing a template's CSS also changes already published CVs that use it. For a
+  larger redesign add a new id (`<id>-v2`).
+- No remote `url()` or `@import`; the CSP blocks them.

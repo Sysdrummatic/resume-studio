@@ -194,7 +194,7 @@ test("sidebar sections ask for the sidebar heading size", () => {
   // wrap, so --font-size-lg overflowed the card. The rule is scoped to the
   // two-column breakpoint: a single-column layout keeps one heading scale.
   const scoped = PUBLIC_VIEW_CSS.match(
-    /@media \(min-width: 1024px\) \{\s*\n\s*\.sidebar \.section-title h2,[\s\S]*?\}\s*\n\}/,
+    /@media \(min-width: 1024px\), print \{\s*\n\s*\.sidebar \.section-title h2,[\s\S]*?\}\s*\n\}/,
   );
   assert.notEqual(scoped, null, "resume.css must scope the sidebar heading size to >=1024px");
   assert.match(scoped[0], /font-size: var\(--font-size-lg-sidebar\)/);
