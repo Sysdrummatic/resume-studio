@@ -303,6 +303,8 @@ Recruit 5 beta testers from the tech-writer community via LinkedIn and existing 
 
 Stand up the feedback infrastructure: Typeform, GitHub Project board, and a private Discord/Slack channel.
 
+Use the [feedback operations kit](../guides/beta-testing/FEEDBACK_OPERATIONS.md) to set up intake, validate permissions, and triage responses.
+
 - Typeform: structured feedback form (scenario completion, 1–5 sentiment, open feedback)
 - GitHub Project board: Feedback → Triaged → In Review → Backlog
 - Private Discord/Slack channel for beta testers (async updates, quick questions).
