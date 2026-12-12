@@ -91,18 +91,18 @@ test("only one entry card is open at a time", () => {
   assert.match(editor, /setOpenEntryKey\(\(current\) =>/);
 });
 
-test("preview zoom cannot feed back into its own measurement", () => {
+test("CV previews render on a fixed A4 sheet, not at the window width", () => {
+  const sheet = read("app/components/resume-renderer/A4Sheet.tsx");
   const preview = read("app/master-resume/resume-live-preview.tsx");
-  const styles = read("app/globals.css");
 
-  // The zoom is derived from the frame's clientWidth, which excludes the
-  // scrollbar. Both guards below must stay: a reserved scrollbar gutter so the
-  // width never flips, and a no-op guard so any residual delta cannot turn into
-  // a render loop that visibly shakes the preview.
-  assert.match(preview, /setScale\(\(current\) =>[\s\S]*?Math\.abs\(current - next\) < 0\.001/);
+  // The sheet is an iframe with its own desktop-width viewport, so the stylesheet's
+  // viewport breakpoints never see the browser window; the scale only follows the host width.
+  assert.match(sheet, /SHEET_VIEWPORT_PX = 1024/);
+  assert.match(sheet, /Math\.abs\(current - next\) < 0\.001/);
+  assert.match(sheet, /<iframe/);
 
-  const frameRule = styles.slice(styles.indexOf(".resume-editor-preview-frame {"));
-  assert.match(frameRule.slice(0, frameRule.indexOf("}")), /scrollbar-gutter:\s*stable/);
+  assert.equal(preview.includes("<A4Sheet"), true);
+  assert.equal(preview.includes("zoom:"), false);
 });
 
 test("add actions sit at the end of each list", () => {

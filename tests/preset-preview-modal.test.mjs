@@ -76,6 +76,7 @@ const dependencies = {
   },
   "../components/PublishSavedVersionModal": () => null,
   "../components/PublicationLanguageFields": { default: () => null, validatePublicationLanguages: () => null },
+  "../components/resume-renderer/A4Sheet": { A4Sheet: ({ children }) => createElement("div", { "data-testid": "a4-sheet" }, children) },
   "../components/resume-renderer/BasicResumeDocument": {
     BasicResumeDocument: ({ resume }) => createElement("div", { "data-testid": "basic-resume-document" }, resume.summary[0]?.description || ""),
   },

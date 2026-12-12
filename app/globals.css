@@ -3572,6 +3572,7 @@ a {
 }
 
 .resume-preview-frame__scroller {
+  height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
 }

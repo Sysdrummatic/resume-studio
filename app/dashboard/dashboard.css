@@ -421,7 +421,7 @@
   text-align: center;
 }
 
-/* The sheet: the real renderer at its natural width, zoomed to 280 px (793 x 0.353), cropped to A4. */
+/* The sheet: the real renderer on an A4 sheet (A4Sheet), scaled to the thumbnail width. */
 .dashboard-thumb {
   position: relative;
   /* The CV inside carries its own z-indexes; keep them from painting over the actions menu. */
@@ -437,8 +437,6 @@
 }
 
 .dashboard-thumb__page {
-  width: 793px;
-  zoom: 0.353;
   pointer-events: none;
   --app-header-height: 0px;
 }
@@ -657,23 +655,15 @@ html[data-dashboard-vt="filter"] .dashboard-library__detail {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* the narrower preview column: 240 px = 793 x 0.3027 */
+  /* the narrower preview column */
   .dashboard-thumb {
     width: 240px;
-  }
-
-  .dashboard-thumb__page {
-    zoom: 0.3027;
   }
 }
 
 @media (max-width: 767px) {
   .dashboard-thumb {
     width: 280px;
-  }
-
-  .dashboard-thumb__page {
-    zoom: 0.353;
   }
 }
 
