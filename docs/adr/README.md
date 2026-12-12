@@ -29,3 +29,4 @@ This directory stores architectural decisions that define product and technical 
 - [ADR 0024: Language Versions as Parallel Lists](0024-language-versions-as-parallel-lists.md)
 - [ADR 0025: Public Basic Documentation](0025-public-basic-documentation.md)
 - [ADR 0030: Distributed API Rate Limiting](0030-distributed-rate-limiting.md) (supersedes ADR 0010 §3)
+- [ADR 0031: Publication Analytics And Audit Retention Implementation Status](0031-publication-analytics-retention-verification.md) (extends ADR 0007)
