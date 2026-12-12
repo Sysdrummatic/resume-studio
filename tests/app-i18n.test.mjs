@@ -46,6 +46,7 @@ test("application locale config enables Polish first with English fallback", () 
     "auth.yaml",
     "dashboard.yaml",
     "editor.yaml",
+    "walkthroughs.yaml",
     "admin.yaml",
     "user.yaml",
     "onboarding.yaml",

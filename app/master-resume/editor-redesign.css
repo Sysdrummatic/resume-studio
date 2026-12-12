@@ -518,3 +518,22 @@ section.resume-editor-shell .resume-editor-preview-frame .hero {
     padding-bottom: calc(var(--ocv-hit) + 40px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+.resume-editor-guide-button {
+  margin-top: 8px;
+  min-height: var(--ocv-hit);
+}
+
+
+@media (min-width: 768px) {
+  .resume-editor-page-head:has(.resume-editor-guide-button) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 16px;
+  }
+
+  .resume-editor-page-head .resume-editor-guide-button {
+    grid-area: 1 / 2 / span 2;
+  }
+}

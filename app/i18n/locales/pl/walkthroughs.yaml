@@ -1,0 +1,57 @@
+walkthroughs:
+  title: Interaktywne przewodniki
+  description: Wybierz przewodnik. Możesz do niego wrócić w każdej chwili.
+  controls:
+    back: Wstecz
+    next: Dalej
+    last: Gotowe
+    skip: Zakończ przewodnik
+    progress: "Krok {current} z {total}"
+  experience:
+    launch: Jak zaktualizować Bazę doświadczeń
+    language:
+      title: Wybierz język treści
+      text: Wybierz wersję językową Bazy doświadczeń, którą chcesz zmienić. Język treści jest niezależny od języka aplikacji.
+    section:
+      title: Otwórz sekcję
+      text: Wybierz sekcję, na przykład Doświadczenie lub Umiejętności. Na telefonie użyj listy wyboru sekcji.
+    edit:
+      title: Zmień potrzebne dane
+      text: Użyj formularza lub trybu YAML, aby dodać wpis albo zmienić istniejący. Sprawdź podgląd i upewnij się, że edytujesz właściwy język.
+    save:
+      title: Zapisz w Bazie doświadczeń
+      text: Po zakończeniu przewodnika wybierz Zapisz Bazę doświadczeń i potwierdź w oknie historii. Baza pozostanie prywatna, a opublikowane LiveCV nie zmienią się automatycznie.
+  publish:
+    launch: Jak opublikować LiveCV
+    select:
+      title: Zacznij od prywatnej wersji
+      text: W sekcji Twoje LiveCV wybierz prywatną wersję i uruchom przewodnik ponownie. Jeśli masz tylko opublikowane wersje, utwórz nową prywatną lub wybierz Edytuj i Zaktualizuj LiveCV, by zmienić treść pod istniejącym linkiem.
+    empty:
+      title: Najpierw utwórz prywatne LiveCV
+      text: Zapisz Bazę doświadczeń, a następnie użyj Utwórz LiveCV i wybierz treści. Wróć do przewodnika po zapisaniu i wybraniu prywatnej wersji.
+    languages:
+      title: Wybierz publiczne języki
+      text: Zaznacz języki, które chcesz udostępnić, i wybierz język domyślny. Odbiorcy zobaczą tylko udostępnione wersje.
+    visibility:
+      title: Sprawdź, kto może otworzyć link
+      text: Każdy, kto ma publiczny link, może zobaczyć opublikowaną treść. Brak indeksowania w wyszukiwarkach nie oznacza, że link jest prywatny.
+    finish:
+      title: Opublikuj, gdy wszystko jest gotowe
+      text: Zakończ przewodnik, sprawdź wybrane języki i samodzielnie wybierz Opublikuj. Po powrocie do panelu użyj Kopiuj link do LiveCV. Sama edycja Bazy nie aktualizuje publicznej strony.
+  appearance:
+    launch: Jak zmienić wygląd LiveCV
+    select:
+      title: Najpierw wybierz LiveCV
+      text: Wybierz LiveCV, którego wygląd chcesz zmienić, i uruchom przewodnik ponownie. Jeśli nie masz wersji, zapisz Bazę doświadczeń i wybierz Utwórz LiveCV.
+    template:
+      title: Wybierz szablon
+      text: Szablon zmienia układ tego LiveCV, a nie treść w Bazie doświadczeń. Wybierz go przed ustawieniem własnego koloru.
+    color:
+      title: Dobierz kolor akcentu
+      text: Użyj pola Kolor główny, by zmienić akcent tej wersji. Zmiana szablonu przywraca domyślny kolor nowego szablonu.
+    save_private:
+      title: Zapisz i sprawdź efekt
+      text: Zakończ przewodnik, wprowadź zmiany i wybierz Zapisz LiveCV. Użyj Otwórz LiveCV, by sprawdzić efekt. Wersja pozostanie prywatna do momentu publikacji.
+    save_public:
+      title: Sprawdź zmiany przed aktualizacją linku
+      text: Zaktualizuj LiveCV podmienia treść pod istniejącym publicznym linkiem. Zakończ przewodnik i potwierdź dopiero wtedy, gdy chcesz udostępnić zmiany odbiorcom.

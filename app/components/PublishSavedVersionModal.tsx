@@ -5,6 +5,7 @@ import { Button, Checkbox, Modal } from "./design-system/primitives";
 import type { ResumeLocale } from "../lib/resume-schema";
 import type { ResumePresetRow } from "../lib/resume-server";
 import { useAppI18n } from "./app-i18n-provider";
+import ProductWalkthrough, { walkthroughStep } from "./product-walkthrough";
 import PublicationLanguageFields, { validatePublicationLanguages } from "./PublicationLanguageFields";
 
 type LanguageMetadata = {
@@ -25,6 +26,7 @@ type Props = {
   locales: ResumeLocale[];
   languageOptions: LanguageMetadata[];
   indexingEnabled: boolean;
+  startWalkthrough?: boolean;
   onClose: () => void;
   onPublish: (payload: {
     preset: ResumePresetRow;
@@ -40,11 +42,14 @@ export default function PublishSavedVersionModal({
   locales,
   languageOptions,
   indexingEnabled,
+  startWalkthrough = false,
   onClose,
   onPublish,
 }: Props) {
   const { dictionary } = useAppI18n();
   const labels = dictionary.dashboard.publish_modal;
+  const guide = dictionary.walkthroughs.publish;
+  const [showWalkthrough, setShowWalkthrough] = useState(startWalkthrough);
   const [languages, setLanguages] = useState({ selectedLocales: draft.selectedLocales, defaultLocale: draft.defaultLocale });
   const [allowIndexing, setAllowIndexing] = useState(draft.allowIndexing);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -72,7 +77,7 @@ export default function PublishSavedVersionModal({
       footer={
         <>
           <Button onClick={onClose}>{labels.cancel}</Button>
-          <Button variant="primary" busy={isSubmitting} onClick={() => void submit()}>
+          <Button variant="primary" busy={isSubmitting} disabled={showWalkthrough} data-walkthrough="publish-confirm" onClick={() => void submit()}>
             {isSubmitting ? labels.publishing : labels.publish}
           </Button>
         </>
@@ -93,12 +98,19 @@ export default function PublishSavedVersionModal({
         <p className="ocv-meta">{labels.link_only_note}</p>
       )}
 
-      <div className="publish-link-box">
+      <div className="publish-link-box" data-walkthrough="publish-visibility">
         <p className="ocv-label">{labels.link_state}</p>
         <p className="ocv-meta">{labels.canonical_note}</p>
         <p className="ocv-meta">{draft.preset.canonical_public_path ? labels.active_link : labels.new_link}</p>
       </div>
 
+      {open && showWalkthrough && (
+        <ProductWalkthrough inDialog onEnd={() => setShowWalkthrough(false)} steps={[
+          walkthroughStep("publish-languages", guide.languages),
+          walkthroughStep("publish-visibility", guide.visibility),
+          walkthroughStep("publish-confirm", guide.finish),
+        ]} />
+      )}
       {error ? (
         <p className="dashboard-error" role="alert">
           {error}

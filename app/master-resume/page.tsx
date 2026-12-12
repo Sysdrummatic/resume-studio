@@ -15,13 +15,14 @@ export const metadata: Metadata = {
 
 export default async function MasterResumePage() {
   const actor = await requireAuthenticatedActor();
-  if (shouldStartOnboarding(await fetchOnboarding(actor.accessToken, actor.userId))) redirect("/onboarding");
+  const onboarding = await fetchOnboarding(actor.accessToken, actor.userId);
+  if (shouldStartOnboarding(onboarding)) redirect("/onboarding");
   const draftPdfEnabled = await isPdfDraftEnabled();
 
   return (
     <>
       <Script src="/vendor/js-yaml.min.js" strategy="afterInteractive" />
-      <EditorCanvasClient draftPdfEnabled={draftPdfEnabled} />
+      <EditorCanvasClient draftPdfEnabled={draftPdfEnabled} walkthroughsEnabled={!onboarding || onboarding.status === "completed"} />
     </>
   );
 }

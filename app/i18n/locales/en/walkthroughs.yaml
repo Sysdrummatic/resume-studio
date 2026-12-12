@@ -1,0 +1,57 @@
+walkthroughs:
+  title: Interactive guides
+  description: Choose a guide. You can replay it any time.
+  controls:
+    back: Back
+    next: Next
+    last: Done
+    skip: End guide
+    progress: "Step {current} of {total}"
+  experience:
+    launch: How to update the Experience Base
+    language:
+      title: Choose the content language
+      text: Select the language of the Experience Base you want to update. This is separate from the language of the app.
+    section:
+      title: Open a section
+      text: Pick the section you need, for example Experience or Skills. On a phone, use the section selector.
+    edit:
+      title: Edit what has changed
+      text: Use the form or YAML to add a new entry or update an existing one. Check the preview and make sure you edited the intended language.
+    save:
+      title: Save to your Experience Base
+      text: After ending this guide, choose Save Experience Base and confirm in the history dialog. Your Experience Base stays private, and published LiveCVs do not change automatically.
+  publish:
+    launch: How to publish a LiveCV
+    select:
+      title: Start with a private version
+      text: Select a private version from Your LiveCVs, then open this guide again. If you only have published versions, create a new private version or use Edit and Update LiveCV to update an existing link.
+    empty:
+      title: Create a private LiveCV first
+      text: Save your Experience Base, then use Create LiveCV to choose what to include. Return to this guide once you have saved and selected that private version.
+    languages:
+      title: Choose public languages
+      text: Choose which languages to share and which one opens by default. Only the languages you include are available to visitors.
+    visibility:
+      title: Check who can open the link
+      text: Anyone with the public link can see the published content. Even if search engines are not allowed to index the page, the link is not private.
+    finish:
+      title: Publish when you are ready
+      text: End this guide, review the selected languages, then choose Publish yourself. Back in the Dashboard, use Copy LiveCV link. Changes to the Experience Base alone won't update the public page.
+  appearance:
+    launch: How to change the look of a LiveCV
+    select:
+      title: Select a LiveCV first
+      text: Choose the LiveCV you want to style, then restart this guide. If you don't have a version yet, save your Experience Base and choose Create LiveCV.
+    template:
+      title: Choose a template
+      text: Template changes the layout of this LiveCV, not the content in your Experience Base. Choose it before setting a custom color.
+    color:
+      title: Choose an accent color
+      text: Use Primary color to change the accent for this version. Choosing another template resets the accent to that template's default.
+    save_private:
+      title: Save and review the result
+      text: End the guide, make your changes and choose Save LiveCV. Use Open LiveCV to check the result. The version stays private until you publish it.
+    save_public:
+      title: Review before updating the link
+      text: Update LiveCV replaces the content under the existing public link. End the guide and confirm only when you want visitors to see your changes.
