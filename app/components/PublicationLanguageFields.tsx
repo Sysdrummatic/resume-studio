@@ -53,7 +53,7 @@ export default function PublicationLanguageFields({
 
   return (
     <>
-      <fieldset className="publication-languages">
+      <fieldset className="publication-languages" data-walkthrough="publish-languages">
         <legend className="ocv-label">{labels.languages}</legend>
         {locales.map((locale) => (
           <Checkbox

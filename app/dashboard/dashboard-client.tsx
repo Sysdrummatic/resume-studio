@@ -15,6 +15,8 @@ import type {
 import { buildPublishedResumeExportUrls, parseCanonicalPublicPath } from "../lib/resume-export";
 import { StatusToast, useStatusToast } from "../components/status-toast";
 import PublishSavedVersionModal, { type PublishDraft } from "../components/PublishSavedVersionModal";
+import LocalizedLink from "../components/localized-link";
+import ProductWalkthrough, { walkthroughStep } from "../components/product-walkthrough";
 import PublicationLanguageFields, { validatePublicationLanguages, type PublicationLanguages } from "../components/PublicationLanguageFields";
 import { BasicResumeDocument } from "../components/resume-renderer/BasicResumeDocument";
 import ResumeLanguageSwitcher, { type ResumeLanguageOption } from "../components/resume-language-switcher";
@@ -56,6 +58,7 @@ type Props = {
   draftPdfEnabled?: boolean;
   dataTransferEnabled?: boolean;
   indexingEnabled?: boolean;
+  walkthroughsEnabled?: boolean;
 };
 
 type PresetOptionKey = keyof ResumePresetSelection;
@@ -108,8 +111,9 @@ type DashboardLabels = AppDictionary["dashboard"];
 /**
  * Keeps the last non-null value while a dialog animates out, and counts openings so each one
  * mounts a fresh dialog (its form state starts from the new value, not the previous one).
+ * The namespace keeps keys distinct when closed siblings remain mounted.
  */
-function useDialogValue<T>(value: T | null) {
+function useDialogValue<T>(value: T | null, namespace: string) {
   const isOpen = value !== null;
   const [state, setState] = useState({ value, opening: isOpen ? 1 : 0, wasOpen: isOpen });
   if (isOpen !== state.wasOpen || (isOpen && value !== state.value)) {
@@ -119,7 +123,7 @@ function useDialogValue<T>(value: T | null) {
       wasOpen: isOpen,
     });
   }
-  return { value: isOpen ? value : state.value, open: isOpen, key: state.opening };
+  return { value: isOpen ? value : state.value, open: isOpen, key: `${namespace}-${state.opening}` };
 }
 
 type DocumentWithViewTransition = Document & {
@@ -289,6 +293,7 @@ function PresetModal({
   publishableLocales,
   languageOptions,
   indexingEnabled,
+  startWalkthrough,
   onClose,
   onSave,
 }: {
@@ -299,12 +304,15 @@ function PresetModal({
   publishableLocales: ResumeLocale[];
   languageOptions: ResumeUserLocaleRow[];
   indexingEnabled: boolean;
+  startWalkthrough: boolean;
   onClose: () => void;
   /** A returned message is shown in the editor, which then stays open. */
   onSave: (payload: PresetSavePayload) => Promise<string | void>;
 }) {
   const { dictionary } = useAppI18n();
   const labels = dictionary.dashboard.preset_editor;
+  const appearance = dictionary.walkthroughs.appearance;
+  const [showWalkthrough, setShowWalkthrough] = useState(startWalkthrough);
   const [title, setTitle] = useState(preset?.title || "");
   const [allowIndexing, setAllowIndexing] = useState(preset?.allow_indexing || false);
   const [aiGenerated, setAiGenerated] = useState(preset?.ai_generated || false);
@@ -389,6 +397,8 @@ function PresetModal({
           <Button
             variant="primary"
             busy={isSaving}
+            disabled={showWalkthrough}
+            data-walkthrough="appearance-save"
             onClick={() => void handleSave()}
             title={isPublished ? labels.update_hint : undefined}
           >
@@ -409,6 +419,7 @@ function PresetModal({
           <div className="dashboard-preset-style" role="group" aria-label={labels.style_aria}>
             <Select
               label={labels.template}
+              data-walkthrough="appearance-template"
               value={styleSettings.template}
               onChange={(event) => {
                 const template = event.target.value as ResumeVisualTemplate;
@@ -426,7 +437,7 @@ function PresetModal({
             </Select>
             <Field label={labels.primary_color}>
               {(control) => (
-                <span className="dashboard-preset-style__color">
+                <span className="dashboard-preset-style__color" data-walkthrough="appearance-color">
                   <input
                     {...control}
                     type="color"
@@ -487,6 +498,13 @@ function PresetModal({
         </div>
       </div>
 
+      {open && showWalkthrough && (
+        <ProductWalkthrough inDialog onEnd={() => setShowWalkthrough(false)} steps={[
+          walkthroughStep("appearance-template", appearance.template),
+          walkthroughStep("appearance-color", appearance.color),
+          walkthroughStep("appearance-save", isPublished ? appearance.save_public : appearance.save_private),
+        ]} />
+      )}
       {error ? (
         <p className="dashboard-error" role="alert">
           {error}
@@ -709,9 +727,14 @@ export default function DashboardClient({
   draftPdfEnabled = true,
   dataTransferEnabled = true,
   indexingEnabled = false,
+  walkthroughsEnabled = true,
 }: Props) {
   const { locale, dictionary } = useAppI18n();
   const labels = dictionary.dashboard;
+  const guides = dictionary.walkthroughs;
+  const [dashboardGuide, setDashboardGuide] = useState<"publish" | "appearance" | null>(null);
+  const [guidePreset, setGuidePreset] = useState(false);
+  const [guidePublish, setGuidePublish] = useState(false);
   const [presets, setPresets] = useState(initialPresets);
   const [options, setOptions] = useState<PresetOption[]>([]);
   const [modalDocument, setModalDocument] = useState<ResumeDocumentRow | null>(null);
@@ -773,17 +796,17 @@ export default function DashboardClient({
     () => (isModalOpen && modalDocument ? { document: modalDocument, preset: activePreset } : null),
     [isModalOpen, modalDocument, activePreset],
   );
-  const presetDialog = useDialogValue(editorTarget);
-  const previewDialog = useDialogValue(previewPreset && masterResume ? previewPreset : null);
-  const publishDialog = useDialogValue(publishDraft);
-  const deleteDialog = useDialogValue(confirmDeletePreset);
-  const importDialog = useDialogValue(pendingImport);
+  const presetDialog = useDialogValue(editorTarget, "preset");
+  const previewDialog = useDialogValue(previewPreset && masterResume ? previewPreset : null, "preview");
+  const publishDialog = useDialogValue(publishDraft, "publish");
+  const deleteDialog = useDialogValue(confirmDeletePreset, "delete");
+  const importDialog = useDialogValue(pendingImport, "import");
 
   function openCreatePreset() {
     openPresetEditor(null);
   }
 
-  function openPresetEditor(preset: ResumePresetRow | null) {
+  function openPresetEditor(preset: ResumePresetRow | null, withGuide = false) {
     const source = preset ? documents.find((document) => document.id === preset.document_id) : masterResume;
     if (!source) {
       showToast(labels.messages.source_unavailable, "error");
@@ -799,6 +822,7 @@ export default function DashboardClient({
       showToast("Your Experience Base could not be read. Open the editor to review it.", "error");
       return;
     }
+    setGuidePreset(withGuide);
     setModalDocument(source);
     setActivePreset(preset);
     setIsModalOpen(true);
@@ -998,7 +1022,8 @@ export default function DashboardClient({
     }
   }
 
-  function openPublishSavedVersion(preset: ResumePresetRow) {
+  function openPublishSavedVersion(preset: ResumePresetRow, withGuide = false) {
+    setGuidePublish(withGuide);
     if (preset.onboarding_test_run_id) {
       setPublishDraft({ preset, selectedLocales: [preset.default_locale], defaultLocale: preset.default_locale, allowIndexing: false });
       return;
@@ -1015,6 +1040,21 @@ export default function DashboardClient({
       defaultLocale,
       allowIndexing: preset.allow_indexing,
     });
+  }
+
+  const guideVersion = selectedPreset && !selectedPreset.onboarding_test_run_id ? selectedPreset : null;
+
+  function startPublishGuide() {
+    if (guideVersion && !guideVersion.is_public && publishableLocales.length > 0) {
+      openPublishSavedVersion(guideVersion, true);
+    } else {
+      setDashboardGuide("publish");
+    }
+  }
+
+  function startAppearanceGuide() {
+    if (guideVersion) openPresetEditor(guideVersion, true);
+    else setDashboardGuide("appearance");
   }
 
   return (
@@ -1037,6 +1077,30 @@ export default function DashboardClient({
           </Button>
         ) : null}
       </header>
+
+      {walkthroughsEnabled && (
+        <Panel as="section" className="dashboard-walkthroughs" aria-labelledby="dashboard-walkthroughs-title">
+          <div>
+            <h2 className="ocv-subheading" id="dashboard-walkthroughs-title">{guides.title}</h2>
+            <p className="ocv-meta">{guides.description}</p>
+          </div>
+          <div className="dashboard-walkthroughs__actions">
+            <LocalizedLink href="/master-resume?guide=experience" className={buttonClassName("secondary", "small")}>
+              {guides.experience.launch}
+            </LocalizedLink>
+            <Button size="small" onClick={startPublishGuide}>{guides.publish.launch}</Button>
+            <Button size="small" onClick={startAppearanceGuide} disabled={Boolean(guideVersion) && !yamlReady}>
+              {guides.appearance.launch}
+            </Button>
+          </div>
+        </Panel>
+      )}
+      {dashboardGuide && (
+        <ProductWalkthrough onEnd={() => setDashboardGuide(null)} steps={[
+          walkthroughStep("dashboard-versions", dashboardGuide === "appearance" ? guides.appearance.select :
+            presets.some((preset) => !preset.onboarding_test_run_id) ? guides.publish.select : guides.publish.empty),
+        ]} />
+      )}
 
       <Panel as="section" className="dashboard-master" aria-labelledby="dashboard-master-title">
         <div className="dashboard-master__main">
@@ -1164,7 +1228,7 @@ export default function DashboardClient({
       <section className="dashboard-library-section" aria-labelledby="dashboard-library-title">
         <header className="dashboard-library-heading">
           <div>
-            <h2 id="dashboard-library-title" className="ocv-heading">
+            <h2 id="dashboard-library-title" className="ocv-heading" data-walkthrough="dashboard-versions">
               {labels.library.title}
             </h2>
             <p className="ocv-meta">
@@ -1421,6 +1485,7 @@ export default function DashboardClient({
           publishableLocales={publishableLocales}
           languageOptions={languageVersions}
           indexingEnabled={indexingEnabled}
+          startWalkthrough={guidePreset}
           onClose={() => {
             setIsModalOpen(false);
             setActivePreset(null);
@@ -1456,6 +1521,7 @@ export default function DashboardClient({
           }
           languageOptions={languageVersions}
           indexingEnabled={indexingEnabled}
+          startWalkthrough={guidePublish}
           onClose={() => setPublishDraft(null)}
           onPublish={publishPreset}
         />

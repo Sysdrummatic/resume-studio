@@ -21,6 +21,8 @@ export type LegalDocument = {
 export type PublicMetaPageKey = "resume" | "docs" | "login" | "privacy" | "terms";
 export type PageMeta = { title: string; description: string };
 
+export type WalkthroughStepCopy = { title: string; text: string };
+
 export type AppDictionary = {
   meta: {
     default_title: string;
@@ -158,6 +160,34 @@ export type AppDictionary = {
     import_modal: Record<string, string>;
     language_modal: Record<string, string>;
     publish_modal: Record<string, string>;
+  };
+  walkthroughs: {
+    title: string;
+    description: string;
+    controls: { back: string; next: string; last: string; skip: string; progress: string };
+    experience: {
+      launch: string;
+      language: WalkthroughStepCopy;
+      section: WalkthroughStepCopy;
+      edit: WalkthroughStepCopy;
+      save: WalkthroughStepCopy;
+    };
+    publish: {
+      launch: string;
+      select: WalkthroughStepCopy;
+      empty: WalkthroughStepCopy;
+      languages: WalkthroughStepCopy;
+      visibility: WalkthroughStepCopy;
+      finish: WalkthroughStepCopy;
+    };
+    appearance: {
+      launch: string;
+      select: WalkthroughStepCopy;
+      template: WalkthroughStepCopy;
+      color: WalkthroughStepCopy;
+      save_private: WalkthroughStepCopy;
+      save_public: WalkthroughStepCopy;
+    };
   };
   editor: { text: Record<string, string> };
   admin: { text: Record<string, string> };

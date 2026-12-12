@@ -1,0 +1,36 @@
+.product-walkthrough {
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  color: var(--ocv-ink);
+  background: var(--ocv-raise);
+  border: 1px solid var(--ocv-line-strong);
+  border-radius: var(--ocv-radius-panel);
+  box-shadow: var(--ocv-shadow-float);
+  text-align: start;
+}
+
+.product-walkthrough__progress,
+.product-walkthrough h2 {
+  margin: 0;
+}
+
+.product-walkthrough__body {
+  overflow-wrap: anywhere;
+}
+
+.product-walkthrough__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.product-walkthrough__actions .ocv-btn {
+  min-height: var(--ocv-hit);
+}

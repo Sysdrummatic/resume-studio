@@ -705,3 +705,27 @@ html[data-dashboard-vt="filter"] .dashboard-library__detail {
     width: 100%;
   }
 }
+
+.dashboard-walkthroughs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: clamp(14px, 2vw, 22px);
+}
+
+.dashboard-walkthroughs h2,
+.dashboard-walkthroughs p {
+  margin: 0;
+}
+
+.dashboard-walkthroughs__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dashboard-walkthroughs__actions .ocv-btn {
+  min-height: var(--ocv-hit);
+}
