@@ -12,6 +12,8 @@ export const SHEET_PAGE_HEIGHT_PX = 1122.5;
  * window. The sheet is the left 210mm of it; the rest is cropped.
  */
 const SHEET_VIEWPORT_PX = 1024;
+/** The marker tells our document from the initial about:blank one, which srcDoc replaces. */
+const SHEET_SRC_DOC = "<!doctype html><html><head></head><body data-a4-sheet></body></html>";
 
 type A4SheetProps = {
   children: React.ReactNode;
@@ -51,7 +53,7 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
 
   const attach = useCallback(() => {
     const doc = frameRef.current?.contentDocument;
-    if (!doc?.body) return;
+    if (!doc?.body?.hasAttribute("data-a4-sheet")) return;
     syncHost(doc);
     cloneStyles(doc);
     doc.body.style.margin = "0";
@@ -64,7 +66,7 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
 
   // SSR'd frames can finish loading before hydration attaches onLoad.
   useEffect(() => {
-    if (frameRef.current?.contentDocument?.readyState === "complete") attach();
+    attach();
   }, [attach]);
 
   useEffect(() => {
@@ -85,7 +87,7 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
     const themeObserver = new MutationObserver(() => syncHost(doc));
     themeObserver.observe(document.documentElement, { attributes: true });
     const heightObserver = new ResizeObserver(() => setContentHeight(doc.documentElement.scrollHeight));
-    heightObserver.observe(doc.body);
+    heightObserver.observe(body);
     return () => {
       themeObserver.disconnect();
       heightObserver.disconnect();
@@ -111,7 +113,7 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
       <iframe
         ref={frameRef}
         title={title}
-        srcDoc="<!doctype html><html><head></head><body></body></html>"
+        srcDoc={SHEET_SRC_DOC}
         onLoad={attach}
         tabIndex={-1}
         style={{
@@ -127,7 +129,7 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
           visibility: scale > 0 && body ? "visible" : "hidden",
         }}
       />
-      {body ? createPortal(children, body) : null}
+      {body ? createPortal(<div style={{ width: SHEET_PAGE_WIDTH_PX }}>{children}</div>, body) : null}
     </div>
   );
 }
