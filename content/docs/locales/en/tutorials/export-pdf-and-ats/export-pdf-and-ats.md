@@ -1,7 +1,7 @@
 ---
 title: Export a published LiveCV to PDF or ATS text
 description: Download a recruiter-friendly text file or printable PDF from the published snapshot.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 8
@@ -13,14 +13,12 @@ order: 8
 
 **Before you start:** [publish your current LiveCV version](/docs/tutorials/publish-and-share-cv). Export uses the published snapshot, not the current draft.
 
-The export tools use the same selected snapshot that visitors see. A draft
-The Experience Base and an unpublished LiveCV version are private, so they
-are not available through these actions.
+Export from the Dashboard uses the same published snapshot that visitors see. It does not expose your private Experience Base or an unpublished LiveCV version.
 
 ## Export ATS TXT
 
-1. Open **Dashboard** and find a published LiveCV version.
-2. Open its settings menu.
+1. In **Dashboard**, select a published version from **Your LiveCVs**.
+2. Open the settings menu in the selected version’s details.
 3. Choose **ATS (TXT)**.
 4. Save the text file and check headings, contact details and bullet points in
    a plain-text editor.

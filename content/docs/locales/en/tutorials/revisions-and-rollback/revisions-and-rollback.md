@@ -1,7 +1,7 @@
 ---
 title: Review changes and roll back a revision
 description: Use revision history to inspect saved documents and restore an earlier language version safely.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 9
@@ -16,7 +16,7 @@ is there when you need to check an older state before changing the current one.
 
 1. Open **Experience Base**.
 2. Select the language you want to inspect.
-3. Open the **History** side panel.
+3. In the right panel, select **History**. On a phone, open **Preview** from the toolbar first.
 4. Select a revision and open its preview.
 
 The historical preview is read-only. Opening it does not replace the current
@@ -25,7 +25,7 @@ draft or discard unsaved edits.
 ## Roll back a document
 
 1. Preview the revision and check both the content and language.
-2. Choose **Rollback** for that revision.
+2. Choose **Restore this state** for that revision.
 3. Confirm and wait for the success message.
 4. Review the current preview, then save any follow-up corrections.
 

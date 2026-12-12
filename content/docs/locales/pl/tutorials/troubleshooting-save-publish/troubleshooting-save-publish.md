@@ -1,7 +1,7 @@
 ---
 title: Rozwiąż problemy z zapisem i publikacją
 description: Diagnozuj najczęstsze błędy walidacji, limitów i publikacji bez utraty szkicu.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 10
@@ -16,7 +16,7 @@ statusu i nie klikaj wielokrotnie akcji, która już się nie powiodła.
 
 1. Sprawdź aktywną kartę języka i sekcję wskazaną w błędzie.
 2. Jeśli używasz trybu YAML, popraw nieprawidłowy lub niepełny YAML.
-3. Przełącz się na **Edytor formularzowy**, jeśli potrzebujesz pomocy w
+3. Przełącz się na **Formularz**, jeśli potrzebujesz pomocy w
    znalezieniu brakującej wartości.
 4. Spróbuj ponownie użyć **Zapisz Bazę doświadczeń**.
 

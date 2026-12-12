@@ -1,7 +1,7 @@
 ---
 title: Create a LiveCV version for a specific role
 description: Select the right information from your Experience Base for one application while keeping the rest private.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 4
@@ -19,20 +19,20 @@ the whole document into public view: it stores which entries should be shown.
 
 ## Create the version
 
-1. Open **Dashboard** and select **Create LiveCV**.
-2. Give the version a title that you will recognize later, such as
-   `Frontend Engineer - Acme`.
-3. Select the summary, roles, experience, education, courses, skills, and
-   interests that support this application.
+1. In **Dashboard**, select **Create LiveCV** at the top.
+2. In **LiveCV name**, enter a title you will recognize, such as `Frontend Engineer - Acme`.
+3. Choose exactly one summary, then select the other entries you want to include.
 4. Choose the appearance with **Template** and **Primary color**.
 5. Click **Create LiveCV**.
+
+![Create LiveCV dialog showing the name field, appearance controls and content selection](/docs/tutorials/create-cv-version/resources/redesign-create-livecv-en.webp)
 
 The new entry appears under **Your LiveCVs** as a private draft. You can preview and
 edit it immediately, but there is no public URL until you publish it.
 
 ## Review the selection
 
-Open the preview and switch between the available LiveCV languages. Read it as a
+Select the version under **Your LiveCVs**, then choose **Open LiveCV** to enlarge the preview and switch between available languages. Read it as a
 recruiter would: does the summary fit the role, are the strongest achievements
 near the top, and did you leave out anything that should stay private?
 

@@ -1,7 +1,7 @@
 ---
 title: Dodaj wersję językową do LiveCV
 description: Utrzymuj niezależnie polską i angielską treść LiveCV oraz publikuj wybrane języki.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 6
@@ -17,7 +17,7 @@ treści żadnej wersji LiveCV.
 ## Dodaj język
 
 1. Otwórz **Panel** i wybierz **Edytuj Bazę doświadczeń**.
-2. W pasku narzędzi edytora otwórz **Języki**.
+2. Obok kart językowych w pasku narzędzi wybierz **+ Język**.
 3. Wpisz kod, nazwę wyświetlaną i krótki skrót, a następnie wybierz
    **Utwórz wersję**.
 4. Otwórz nową kartę języka i wpisz przetłumaczoną treść.
@@ -28,11 +28,9 @@ opis roli do osób, które będą czytać daną wersję.
 
 ## Dodaj język do wersji LiveCV
 
-1. Wróć do **Panel** i otwórz menu ustawień wersji LiveCV.
-2. Wybierz **Edytuj**.
-3. Wersję jeszcze nieopublikowaną opublikuj przyciskiem **Opublikuj** i zaznacz języki w oknie publikacji.
-4. W wersji opublikowanej zaznacz języki w edytorze, w sekcji wersji językowych, i wybierz język domyślny.
-5. Kliknij **Zaktualizuj LiveCV**.
+1. Wróć do panelu i wybierz wersję w sekcji **Twoje LiveCV**.
+2. Dla prywatnej wersji kliknij **Opublikuj**. W oknie zaznacz języki, wybierz język domyślny i potwierdź.
+3. Dla opublikowanej wersji otwórz menu ustawień i wybierz **Edytuj**. Zaznacz języki, wybierz domyślny i kliknij **Zaktualizuj LiveCV**.
 
 Publiczny przełącznik pokazuje tylko języki zawarte w ostatniej publikacji. Język
 może istnieć w Bazie doświadczeń, a mimo to pozostać prywatny, jeśli nie zaznaczysz go

@@ -1,7 +1,7 @@
 ---
 title: Import and export your LiveCV data
 description: Create a portable YAML backup and restore it safely in your account.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 7
@@ -24,7 +24,7 @@ backup containing personal and professional information.
 
 ## Import a backup
 
-1. Open **Dashboard** and choose **Import**.
+1. Open **Dashboard** and choose **Import** in the **Experience Base** card.
 2. Select a trusted `.yaml` or `.yml` file.
 3. Read the confirmation dialog and confirm the import.
 4. After the page reloads, inspect the Experience Base, the language versions, and

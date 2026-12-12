@@ -1,7 +1,7 @@
 ---
 title: Understand and edit your Experience Base
 description: Learn what belongs in the private source document and how to update it safely.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 3
@@ -20,13 +20,11 @@ build shorter LiveCV versions from. Saving it does not make every field public.
 
 1. Sign in and open **Dashboard**.
 2. In the **Experience Base** card, choose **Edit Experience Base**.
-3. Use the section navigation to move between personal details, summaries,
-   roles, experience, education, skills, languages, courses, interests and
-   contact details.
+3. Pick a section in the left sidebar, or use the section selector on a phone.
 
-For everyday edits, start with the **Form**. Switch to
-**YAML** when you already work with structured resume data or want to inspect
-the exact document that will be saved.
+![Experience Base editor with sections on the left, the form in the center and the preview on the right](/docs/tutorials/master-resume-basics/resources/redesign-experience-base-en.webp)
+
+Use **Form** for everyday edits or **YAML** to inspect and edit the same document as text. The preview is on the right on desktop; on a phone, choose **Preview** in the toolbar.
 
 ## Understand the editor state
 
@@ -42,8 +40,8 @@ the exact document that will be saved.
 
 1. Edit a field or add/remove an entry.
 2. Check the live preview while the correct language tab is active.
-3. Add a note such as `Updated React experience`.
-4. Click **Save Experience Base** and wait for the success message.
+3. Choose **Save Experience Base**. In the **Save history point** dialog, add a short note such as `Updated React experience`.
+4. Confirm and wait for the save confirmation.
 
 Your Experience Base stays private. When you are ready to share only selected
 information, create a LiveCV version from the Dashboard.

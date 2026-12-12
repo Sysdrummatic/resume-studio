@@ -1,7 +1,7 @@
 ---
 title: Publish and share a LiveCV
 description: Choose the public languages, visibility and link behavior for a saved LiveCV version.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 5
@@ -19,16 +19,16 @@ until you publish the version again.
 
 ## Publish a saved version
 
-1. In **Dashboard**, find the private LiveCV version you want to share.
-2. Open its settings menu and select **Publish**.
+1. In **Dashboard**, select the private version under **Your LiveCVs**.
+2. Choose **Publish** in the selected version’s details.
 3. Check the language versions that should be available publicly.
 4. Choose which of those languages should open by default.
-5. Decide whether to enable **Allow search engines to index the public page**.
+5. If the indexing option appears, decide whether to allow search engines to index the page.
 6. Select **Publish**.
 
-The version now shows its publication state, with **Copy LiveCV link** and **Open LiveCV**
-available. Share the canonical link from the Dashboard, not a draft preview
-URL.
+![Publish LiveCV version dialog with public languages and a default language](/docs/tutorials/publish-and-share-cv/resources/redesign-publish-livecv-en.webp)
+
+Use **Copy LiveCV link** to share the published page. **Open LiveCV** opens the Dashboard preview; it is not the public address.
 
 ## Understand public visibility
 
@@ -60,6 +60,12 @@ copy someone already downloaded or saved.
 :::
 
 For language setup before publishing, see [Add a language version](/docs/tutorials/add-language-version).
+
+## What a public LiveCV looks like
+
+Open the [sample LiveCV](/resume) to see the public page layout and language switcher. It is not a publication from your account. Export is disabled on the sample.
+
+![Ariana Holt’s sample public LiveCV with the language switcher](/docs/tutorials/publish-and-share-cv/resources/redesign-sample-livecv-en.webp)
 
 ## Check the result
 
