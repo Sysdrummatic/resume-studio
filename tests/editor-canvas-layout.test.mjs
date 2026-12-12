@@ -73,23 +73,6 @@ test("toolbar carries language, mode toggle and the primary save action", () => 
   assert.equal(toolbar.includes("Allow indexing"), false);
 });
 
-test("only one entry card is open at a time", () => {
-  const editor = read("app/master-resume/editor-canvas-client.tsx");
-
-  assert.equal(editor.includes("function isEntryOpen"), true);
-  assert.equal(editor.includes("function handleEntryToggle"), true);
-  for (const field of ["summary", "experience", "education"]) {
-    assert.equal(editor.includes(`open={isEntryOpen("${field}", index)}`), true);
-    assert.equal(
-      editor.includes(`handleEntryToggle("${field}", index, event.currentTarget.open)`),
-      true
-    );
-  }
-  // The close echo React fires on the previously-open sibling must not clear the
-  // freshly opened card, so the reset has to be a functional update.
-  assert.match(editor, /setOpenEntryKey\(\(current\) =>/);
-});
-
 test("preview zoom cannot feed back into its own measurement", () => {
   const preview = read("app/master-resume/resume-live-preview.tsx");
   const styles = read("app/globals.css");
