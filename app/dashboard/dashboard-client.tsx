@@ -695,13 +695,13 @@ export default function DashboardClient({
       return;
     }
     if (!window.jsyaml) {
-      showToast("The document reader is still loading. Try again in a moment.", "error");
+      showToast(labels.messages.reader_loading, "error");
       return;
     }
     try {
       setOptions(buildPresetOptionsFromDocument(asObject(window.jsyaml.load(source.yaml_content)), labels.option_labels));
     } catch {
-      showToast("Your Experience Base could not be read. Open the editor to review it.", "error");
+      showToast(labels.messages.master_read_failed, "error");
       return;
     }
     setModalDocument(source);

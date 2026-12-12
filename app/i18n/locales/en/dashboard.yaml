@@ -58,6 +58,7 @@ dashboard:
     delete_aria: "Delete LiveCV version: {title}"
     delete: Delete
   messages:
+    reader_loading: The document reader is still loading. Try again in a moment.
     reader_failed: The document reader could not load. Reload the page to try again.
     source_unavailable: The Experience Base for this LiveCV version is unavailable. Reload the page to try again.
     master_read_failed: Your Experience Base could not be read. Open the editor to review the data.

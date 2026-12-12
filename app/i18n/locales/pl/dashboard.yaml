@@ -58,6 +58,7 @@ dashboard:
     delete_aria: "Usuń wersję LiveCV: {title}"
     delete: Usuń
   messages:
+    reader_loading: Odczyt dokumentu jeszcze się uruchamia. Spróbuj ponownie za chwilę.
     reader_failed: Nie udało się uruchomić odczytu dokumentu. Odśwież stronę i spróbuj ponownie.
     source_unavailable: Baza doświadczeń dla tej wersji LiveCV jest niedostępna. Odśwież stronę i spróbuj ponownie.
     master_read_failed: Nie udało się odczytać Bazy doświadczeń. Otwórz edytor i sprawdź dane.

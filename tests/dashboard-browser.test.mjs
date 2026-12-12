@@ -86,6 +86,13 @@ test(
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       const base = `http://127.0.0.1:${server.address().port}`;
+      await page.goto(`${base}/?pl&invalid-preset-source`);
+      await page.locator(".dashboard-library-item").filter({ hasText: "Private designer" }).click();
+      const invalidSourceMenu = page.locator(".dashboard-preset-menu");
+      await invalidSourceMenu.locator("summary").click();
+      await invalidSourceMenu.getByRole("menuitem", { name: "Edytuj", exact: true }).click();
+      await page.getByText("Nie udało się odczytać Bazy doświadczeń. Otwórz edytor i sprawdź dane.", { exact: true }).waitFor();
+      assert.equal(await page.getByRole("dialog").count(), 0, "editing does not open when the source is invalid");
       await page.goto(base);
       try {
         await page
