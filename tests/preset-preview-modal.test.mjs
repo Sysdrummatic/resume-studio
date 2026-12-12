@@ -12,6 +12,7 @@ register("./helpers/ts-extension-resolve.mjs", import.meta.url);
 globalThis.window = { jsyaml: yaml };
 
 const presetPreview = await import("../app/lib/preset-preview.ts");
+const atsIntelligence = await import("../app/lib/ats-intelligence.ts");
 const resumeSchema = await import("../app/lib/resume-schema.ts");
 const { buildDefaultResumeYaml } = await import("../app/lib/resume-server.ts");
 const { EMPTY_PRESET_SELECTION } = await import("../app/lib/preset-selection.ts");
@@ -32,6 +33,8 @@ const dependencies = {
   "../lib/resume-schema": resumeSchema,
   "../i18n/locale": { formatAppMessage: (template, values = {}) => template.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? `{${key}}`)) },
   "../lib/preset-preview": presetPreview,
+  "../lib/ats-intelligence": atsIntelligence,
+  "../components/ats-intelligence-panel": { ATSIntelligencePanel: () => null },
   // Mirrors ResumeLanguageSwitcher's actual observable contract (null for a
   // single language, one control per language otherwise) without importing
   // the real file, which pulls in next/link outside the Next.js bundler.
@@ -55,6 +58,7 @@ const dependencies = {
       locale: "en",
       dictionary: {
         dashboard: {
+          ats: { badge: "ATS: {score}/100" },
           preview: {
             language_aria: "Switch LiveCV language",
             empty_language: "This LiveCV version has no content in {language} yet. Add it in your Experience Base, or switch to a language you've filled in.",

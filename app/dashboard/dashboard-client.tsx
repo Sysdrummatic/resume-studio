@@ -20,6 +20,8 @@ import ResumeLanguageSwitcher, { type ResumeLanguageOption } from "../components
 import { FileText, LockKeyhole, Plus, Search, ArrowUpRight } from "lucide-react";
 import { normalizeResumeStyle, presetStyleSource, RESUME_TEMPLATE_PALETTES, type ResumeStyleSettings, type ResumeVisualTemplate } from "../lib/resume-style";
 import { useAppI18n } from "../components/app-i18n-provider";
+import { ATSIntelligencePanel } from "../components/ats-intelligence-panel";
+import { analyzeResumeForAts, getATSScoreBand } from "../lib/ats-intelligence";
 import { formatAppMessage } from "../i18n/locale";
 import type { AppDictionary } from "../i18n/types";
 import {
@@ -446,6 +448,7 @@ export function PresetPreviewModal({
     ? preset.default_locale
     : masterResume.locale;
   const [activeLocale, setActiveLocale] = useState<ResumeLocale>(initialLocale);
+  const [jobDescription, setJobDescription] = useState("");
   const previewContainerRef = useRef<HTMLDivElement>(null);
   const activeDocument =
     availableDocuments.find((document) => document.locale === activeLocale) ||
@@ -464,6 +467,10 @@ export function PresetPreviewModal({
     [availableDocuments, languages, locale],
   );
   const cvStyle = normalizeResumeStyle(presetStyleSource(preset.style_settings, activeDocument.style_settings));
+  const atsAnalysis = useMemo(
+    () => previewResult.status === "ok" ? analyzeResumeForAts(previewResult.resume, jobDescription) : null,
+    [previewResult, jobDescription],
+  );
 
   return (
     <div
@@ -495,6 +502,13 @@ export function PresetPreviewModal({
           <p className="dashboard-library-preview__note">
             {labels.note}
           </p>
+        ) : null}
+        {atsAnalysis ? (
+          <details className="dashboard-ats-details">
+            <summary>{formatAppMessage(dictionary.dashboard.ats.badge, { score: atsAnalysis.score })}</summary>
+            <ATSIntelligencePanel mode="saved-version" analysis={atsAnalysis}
+              jobDescription={jobDescription} onJobDescriptionChange={setJobDescription} />
+          </details>
         ) : null}
         {previewResult.status !== "ok" ? (
           <div className="dashboard-library-preview__fallback">
@@ -681,6 +695,18 @@ export default function DashboardClient({
   const privatePresetCount = Math.max(0, presets.length - publishedPresetCount);
   const defaultLanguageVersion = languageVersions.find((language) => language.is_default) || null;
   const localeSummary = formatAppMessage(labels.messages.language_versions, { count: languageVersions.length });
+  const presetAtsScores = useMemo(() => {
+    if (!masterResume || !yamlReady) return new Map<string, number>();
+    return new Map(presets.flatMap((preset) => {
+      if (preset.onboarding_test_run_id) return [];
+      const source = documents.find((document) => document.id === preset.document_id) ?? masterResume;
+      const active = documents.find((document) => document.locale === preset.default_locale) ?? masterResume;
+      const result = buildPresetResumeDocument(active.yaml_content, preset.selection, {
+        translation: active.locale !== source.locale,
+      });
+      return result.status === "ok" ? [[preset.id, analyzeResumeForAts(result.resume).score] as const] : [];
+    }));
+  }, [documents, masterResume, presets, yamlReady]);
   const visiblePresets = filterDashboardPresets(presets, search, filter);
   const selectedPreset = getSelectedDashboardPreset(visiblePresets, selectedPresetId);
 
@@ -1102,7 +1128,9 @@ export default function DashboardClient({
               </div>
               {visiblePresets.length ? (
                 <ul className="dashboard-library-items" aria-label={labels.library.saved_aria}>
-                  {visiblePresets.map((preset) => (
+                  {visiblePresets.map((preset) => {
+                    const atsScore = presetAtsScores.get(preset.id);
+                    return (
                     <li key={preset.id}>
                       <button
                         type="button"
@@ -1121,13 +1149,19 @@ export default function DashboardClient({
                               {preset.is_public ? labels.library.published : labels.library.private_state}
                             </span>
                             <span className="dashboard-state">{preset.default_locale.toUpperCase()}</span>
+                            {atsScore !== undefined ? (
+                              <span className="dashboard-state dashboard-state--ats" data-band={getATSScoreBand(atsScore)}>
+                                {formatAppMessage(dictionary.dashboard.ats.badge, { score: atsScore })}
+                              </span>
+                            ) : null}
                             {preset.onboarding_test_run_id ? <span className="dashboard-state">{labels.library.test}</span> : null}
                           </span>
                           <small>{indexingEnabled && preset.allow_indexing ? labels.library.indexable : labels.library.noindex}</small>
                         </span>
                       </button>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               ) : (
                 <div className="dashboard-library-empty">

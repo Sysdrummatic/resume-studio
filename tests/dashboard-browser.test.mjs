@@ -118,6 +118,21 @@ test(
       await page.evaluate(() => document.fonts.ready);
       const preview = page.locator(".dashboard-library-preview");
       const actionBar = page.locator(".dashboard-library__actions");
+      assert.equal(await page.locator(".dashboard-library-item .dashboard-state--ats").count(), 2);
+      const ats = preview.locator(".dashboard-ats-details");
+      await ats.locator("summary").click();
+      const outboundBefore = [];
+      const recordAtsRequest = (request) => outboundBefore.push(request.url());
+      page.on("request", recordAtsRequest);
+      const description = ats.getByLabel("Target job description");
+      await description.fill("designer selected research private hidden");
+      await ats.getByText("Review:", { exact: true }).waitFor();
+      assert.match(await ats.innerText(), /Matched: designer, research, selected/);
+      assert.match(await ats.innerText(), /Review: hidden, private/);
+      assert.deepEqual(outboundBefore, [], "typing a job description does not make a network request");
+      page.off("request", recordAtsRequest);
+      await ats.locator("summary").click();
+
       const openCvBox = await actionBar.getByRole("button", { name: "Open LiveCV", exact: true }).boundingBox();
       const settingsBox = await page.locator(".dashboard-preset-menu > summary").boundingBox();
       assert.equal(openCvBox.height, settingsBox.height, "Open LiveCV and settings share a consistent action height");
