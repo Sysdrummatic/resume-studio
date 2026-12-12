@@ -14,12 +14,12 @@ content, not to a new application sidebar.
   uses the editor's weighted calculation, not a publication requirement or a CV
   quality rating.
 - The library filters versions by title and public/private status. Selecting a
-  version shows its current selected Master Resume content. Saving, publishing or
-  unpublishing a version selects it and clears filters, so the acted-on version
-  stays visible instead of silently falling back to a different one if the active
-  filter would otherwise hide it. Deleting a selected version falls back to a
-  remaining visible version — the one exception where a fallback is intended,
-  since the selected row no longer exists.
+  version shows its current selected Master Resume content. If a filter or search
+  hides the selected version, its preview and actions are hidden; removing the
+  filter restores the selection unless the user chooses another version. Filters
+  never change stored data. Saving, publishing or unpublishing a version selects
+  it and clears filters so it stays visible. Deleting the selected version selects
+  the first remaining visible version, if any.
 - Both inline and expanded previews use `BasicResumeDocument`, including the
   saved style settings of the selected language. Selection is applied to raw YAML
   before normalization, using the existing per-locale clamping rules. The preview
