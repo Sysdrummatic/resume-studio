@@ -144,7 +144,7 @@ test(
       await expanded.getByRole("button", { name: "Close", exact: true }).click();
       const search = page.getByRole("searchbox", { name: "Search LiveCV versions" });
       await search.fill("no matching title");
-      await page.getByText("No CV selected", { exact: true }).waitFor();
+      await page.getByText("No LiveCV selected", { exact: true }).waitFor();
       await page.getByRole("button", { name: "Clear filters", exact: true }).click();
       await page.locator(".dashboard-library-item").filter({ hasText: "Private designer" }).click();
       assert.equal(await page.getByRole("button", { name: "Copy LiveCV link", exact: true }).count(), 0);
@@ -185,6 +185,22 @@ test(
           saved = { ...saved, title: body.title, selection: body.selection, style_settings: body.styleSettings };
         await route.fulfill({ json: { ok: true, preset: saved } });
       });
+      const visibilityFilters = page.getByRole("group", { name: "Filter LiveCV versions" });
+      await visibilityFilters.getByRole("button", { name: "Public", exact: true }).click();
+      assert.equal(await page.locator(".dashboard-library-item").count(), 1);
+      assert.equal(
+        await actionBar.count(),
+        0,
+        "Filtering out the selected private CV must not silently retarget actions to another CV"
+      );
+      await visibilityFilters.getByRole("button", { name: "All", exact: true }).click();
+      await preview.getByRole("heading", { name: "Private designer" }).waitFor();
+      await search.fill("Published designer");
+      await page.getByText("No LiveCV selected", { exact: true }).waitFor();
+      await search.clear();
+      await preview.getByRole("heading", { name: "Private designer" }).waitFor();
+      assert.deepEqual(requests, [], "Filtering and searching never persist a change");
+
       await editSelectionFromSettings();
       const edit = page.locator('.dashboard-modal[role="dialog"]').filter({ has: page.locator("input:not([type])") }).first();
       await edit.locator("input:not([type])").first().fill("Updated designer");
@@ -217,7 +233,7 @@ test(
       assert.equal(requests.at(-1).body.defaultLocale, "en");
       await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
       await page.getByRole("button", { name: "Copy LiveCV link", exact: true }).click();
-      await page.getByText("Public link copied to the clipboard.", { exact: true }).waitFor();
+      await page.getByText("LiveCV link copied to the clipboard.", { exact: true }).waitFor();
       assert.equal(
         await page.evaluate(() => navigator.clipboard.readText()),
         `${base}/ada-example/private-cv`

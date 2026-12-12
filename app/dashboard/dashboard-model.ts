@@ -34,7 +34,7 @@ export function getSelectedDashboardPreset<T extends { id: string }>(
   presets: T[],
   selectedId: string | null
 ): T | null {
-  return presets.find((preset) => preset.id === selectedId) ?? presets[0] ?? null;
+  return presets.find((preset) => preset.id === selectedId) ?? null;
 }
 
 /** API responses differ in which link-derived fields they carry, so fields they omit are kept. */
