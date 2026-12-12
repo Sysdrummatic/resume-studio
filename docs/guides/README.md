@@ -8,6 +8,7 @@ Guides organized by category. Each section links back to the relevant phase in [
 
 For setting up a local environment or understanding code patterns.
 
+- [Brand Language and Terminology](brand-language-and-terminology.md) — Canonical PL/EN product vocabulary and information-architecture language
 - [Local Development Setup](development/local-development.md) — Prerequisites, database setup, running tests
 - [Environment Matrix](development/environment-matrix.md) — Env vars across preview/production
 - [Responsive UI & Drawer Patterns](development/responsive-ui-and-drawer-patterns.md) — UI component patterns
@@ -40,6 +41,9 @@ Design decisions, contracts, and implementation policies linked to ADRs.
 ## 📚 Features & Roadmap
 
 Future features and detailed implementation plans.
+
+- [Dashboard Workspace](features/dashboard-workspace.md) — Layout, CV previews and regression checks
+- [Documentation Workspace](features/documentation-workspace.md) — Knowledge hub, article layout, access boundaries and regression checks
 
 - [AI Demo Resume Generation Plan](features/ai-demo-resume-generation-plan.md) — Fictional CV generation workstream (Phase J)
 

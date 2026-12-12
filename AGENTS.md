@@ -7,14 +7,16 @@
 - Prefer KISS, DRY and readable TypeScript: reuse existing components and domain functions before adding abstractions or dependencies.
 - Prioritize data integrity and security, then correctness, maintainability, performance and delivery speed.
 - Inspect the working tree before editing. Preserve existing changes and running development servers.
-- Follow the current [Git workflow](docs/guides/development/git-workflow.md); do not duplicate its naming rules here or invent issue/PR numbers.
+- **Surface contradictions before acting.** When a request conflicts with something already decided — a rule in `CLAUDE.md`/`AGENTS.md`, `PRODUCT.md`/`DESIGN.md`, an ADR, a guide, a contract test, or a decision made earlier in this same conversation — say so first: name the file and section (or the earlier turn), quote the rule verbatim, and state which part of the request conflicts with it. Then resolve it in the same change, never silently: either follow the request **and** update the written rule so code and documentation agree, or keep the rule and explain why. The user decides; when they have already said to change the rule, change it. Leaving a rule on disk that the code contradicts is the one outcome that is always wrong. This applies to a request that merely restores something a rule caused to be removed, not only to a head-on "do the opposite".
+- Follow the current [Git workflow](docs/guides/development/git-workflow.md) for branching, commits, and issue/PR metadata (project, assignee, priority, milestone, label); do not duplicate those rules here or invent issue/PR numbers.
 - Report what changed, what was checked, unresolved limitations and whether work is local, pushed or deployed. Code completion does not imply deployment.
 
 ## Start with the relevant context
 
-- Read [README](README.md) for setup and [project brief](.codex/project-brief.md) for the domain.
-- Use the [code map](.codex/site-map-and-dependencies.md) to locate the affected modules.
+- Read [README](README.md) for setup and [project brief](docs/PROJECT-BRIEF.md) for the domain.
+- Use the [code map](docs/CODE-MAP.md) to locate the affected modules.
 - Consult only the relevant [guides](docs/guides/README.md), [ADRs](docs/adr/README.md) and feature documentation.
+- Check [docs/runbooks](docs/runbooks/) for step-by-step operational procedures (shared with Claude Code — not Codex-only despite living alongside `.codex/`).
 - Treat [project status](docs/STATUS.md) as dated planning context, not proof that a change is deployed.
 - Verify architecture claims against current code, tests and migration history. Report and correct stale documentation within the task scope; do not restore retired behavior just because an old document describes it.
 
@@ -56,7 +58,7 @@
 - For documentation-only changes, verify links and commands; run `npm.cmd test` when changing development/testing workflows. State any skipped checks and why.
 - For UI changes, check desktop/mobile, EN/PL where relevant, keyboard focus and dark/light themes. For auth, publication or database changes, exercise the relevant role boundaries and save/publish/retry paths.
 - Identify mocked/isolated validation explicitly; do not report it as a real Supabase staging or production check.
-- Update affected guides, contracts and manual scenarios with behavior changes. See the [validation runbook](.codex/runbooks/testing-and-validation.md) and [task checklists](.codex/task-checklists.md).
+- Update affected guides, contracts and manual scenarios with behavior changes. See the [validation runbook](docs/runbooks/testing-and-validation.md) and [task checklists](docs/CHECKLISTS.md).
 
 ## Instruction maintenance
 

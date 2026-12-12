@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import { requireRequestActor } from "../../../lib/auth-request";
-import { saveResumeDraftDocument, upgradeLegacyResumeYamlContent } from "../../../lib/resume-server";
-import { normalizeLocale } from "../../../lib/resume-schema";
+import {
+  RESUME_DOCUMENT_CONFLICT_MESSAGE,
+  ResumeDocumentConflictError,
+  saveResumeDraftDocument,
+  upgradeLegacyResumeYamlContent,
+} from "../../../lib/resume-server";
+import { normalizeLocale, RESUME_LIMITS_DOC_URL, RESUME_YAML_MAX_BYTES } from "../../../lib/resume-schema";
 import { callRpc } from "../../../lib/supabase-http";
 import { flagSuspiciousResumeContent } from "../../../lib/content-safety-audit";
+import { enforceRateLimit } from "../../../lib/rate-limit";
 
 type DraftBody = {
   locale?: string;
@@ -17,6 +23,14 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: actorResult.message }, { status: actorResult.status });
   }
 
+  const limited = await enforceRateLimit({
+    action: "resume-draft",
+    limits: [{ dim: "user", value: actorResult.actor.userId, interval: 60_000, limit: 30 }],
+    message: "You've exceeded the maximum allowed save limit. Try again in a minute.",
+    extra: { docsUrl: RESUME_LIMITS_DOC_URL },
+  });
+  if (limited) return limited;
+
   let body: DraftBody;
   try {
     body = (await request.json()) as DraftBody;
@@ -28,6 +42,12 @@ export async function POST(request: Request): Promise<Response> {
   const submittedYamlContent = String(body.yamlContent || "").trim();
   if (!submittedYamlContent) {
     return NextResponse.json({ error: "YAML payload is required." }, { status: 400 });
+  }
+  if (new TextEncoder().encode(submittedYamlContent).length > RESUME_YAML_MAX_BYTES) {
+    return NextResponse.json(
+      { error: "You've exceeded the maximum allowed document size.", docsUrl: RESUME_LIMITS_DOC_URL },
+      { status: 413 },
+    );
   }
   const yamlContent = upgradeLegacyResumeYamlContent(submittedYamlContent);
 
@@ -41,10 +61,18 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: "YAML schema validation failed." }, { status: 400 });
   }
 
-  const payload = await saveResumeDraftDocument(actorResult.accessToken, actorResult.actor.userId, locale, {
-    yamlContent,
-    title: String(body.title || "Master resume draft"),
-  });
+  let payload;
+  try {
+    payload = await saveResumeDraftDocument(actorResult.accessToken, actorResult.actor.userId, locale, {
+      yamlContent,
+      title: String(body.title || "Master resume draft"),
+    });
+  } catch (error) {
+    if (error instanceof ResumeDocumentConflictError) {
+      return NextResponse.json({ error: RESUME_DOCUMENT_CONFLICT_MESSAGE, conflict: true }, { status: 409 });
+    }
+    throw error;
+  }
 
   if (!payload) {
     return NextResponse.json({ error: "Draft save failed." }, { status: 500 });

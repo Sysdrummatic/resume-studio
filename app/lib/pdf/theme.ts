@@ -12,6 +12,7 @@ export interface PdfTheme {
     white: string;
     pillBg: string;
     meterDotInactive: string;
+    qrCardBg: string;
   };
   typography: {
     fontFamily: string;
@@ -84,6 +85,21 @@ export interface PdfTheme {
     pillGap: number;
     pillPaddingY: number;
     pillPaddingX: number;
+  };
+  header?: {
+    backgroundColor?: string;
+    textColor?: string;
+    roleColor?: string;
+    logoBackgroundColor?: string;
+    logoTextColor?: string;
+    logoBorderColor?: string;
+    logoBorderWidth?: number;
+    logoBorderRadius?: number;
+    bleed?: boolean;
+    paddingTop?: number;
+    paddingBottom?: number;
+    borderBottomColor?: string;
+    borderBottomWidth?: number;
   };
 }
 
@@ -194,6 +210,7 @@ export const cvBasicDotTheme: PdfTheme = {
     white: "#ffffff",
     pillBg: "#e8f5f3", // .pill-list li / .meter-item
     meterDotInactive: "#d1dad8", // .meter__dot
+    qrCardBg: "#fdfefe", // .qr-card
   },
   typography: {
     fontFamily: "SpaceGrotesk",

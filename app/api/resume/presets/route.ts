@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { requireRequestActor } from "../../../lib/auth-request";
 import { fetchResumePresetsForUser, normalizeResumePresetSelection, saveResumePreset, validateResumePresetSelection } from "../../../lib/resume-server";
-import { normalizeLocale } from "../../../lib/resume-schema";
+import { normalizeLocale, RESUME_LIMITS_DOC_URL } from "../../../lib/resume-schema";
+import { enforceRateLimit } from "../../../lib/rate-limit";
 
 type PresetBody = {
   documentId?: string;
   title?: string;
   selection?: unknown;
-  isPublic?: boolean;
+  styleSettings?: unknown;
   allowIndexing?: boolean;
   aiGenerated?: boolean;
   defaultLocale?: string;
@@ -28,6 +29,14 @@ export async function POST(request: Request): Promise<Response> {
   if (!actorResult.ok) {
     return NextResponse.json({ error: actorResult.message }, { status: actorResult.status });
   }
+
+  const limited = await enforceRateLimit({
+    action: "resume-preset-create",
+    limits: [{ dim: "user", value: actorResult.actor.userId, interval: 60_000, limit: 20 }],
+    message: "You've exceeded the maximum allowed save limit. Try again in a minute.",
+    extra: { docsUrl: RESUME_LIMITS_DOC_URL },
+  });
+  if (limited) return limited;
 
   let body: PresetBody;
   try {
@@ -51,7 +60,7 @@ export async function POST(request: Request): Promise<Response> {
     documentId,
     title: String(body.title || "Untitled preset"),
     selection,
-    isPublic: typeof body.isPublic === "boolean" ? body.isPublic : false,
+    styleSettings: body.styleSettings,
     allowIndexing: typeof body.allowIndexing === "boolean" ? body.allowIndexing : false,
     aiGenerated: typeof body.aiGenerated === "boolean" ? body.aiGenerated : false,
     defaultLocale: normalizeLocale(body.defaultLocale),

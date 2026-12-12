@@ -1,14 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  analyzeMasterResume,
-  analyzeResumeForAts,
-} from "../app/lib/ats-intelligence.ts";
-import {
-  applyResumeSelectionToRawDocument,
-  normalizeResumePresetSelection,
-} from "../app/lib/preset-selection.ts";
+import { register } from "node:module";
+
+register("./helpers/ts-extension-resolve.mjs", import.meta.url);
+
+const { analyzeMasterResume, analyzeResumeForAts } = await import("../app/lib/ats-intelligence.ts");
+const { applyResumeSelectionToRawDocument, normalizeResumePresetSelection } = await import("../app/lib/preset-selection.ts");
 
 function strongResume() {
   return {

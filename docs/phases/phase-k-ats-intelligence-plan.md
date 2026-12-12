@@ -1,6 +1,6 @@
 # Phase K — ATS Intelligence
 
-Status: In progress
+Status: Implementation candidate for PR #162; not deployed
 
 Issue: [#161](https://github.com/Sysdrummatic/resume-studio/issues/161)
 
@@ -26,11 +26,11 @@ Master CV (pełna biblioteka treści)
             └─ opcjonalne dopasowanie do opisu stanowiska
 ```
 
-Wynik Saved Version powstaje dopiero po zastosowaniu istniejącego kontraktu `ResumePresetSelection` do surowego dokumentu. Analizator nie może zobaczyć niewybranych ról, punktów ani umiejętności z Master CV. Dla wersji wielojęzycznych podstawą jest dokument w `default_locale` danej wersji, z zachowaniem obecnych fallbacków.
+Wynik Saved Version powstaje dopiero po zastosowaniu istniejącego kontraktu `ResumePresetSelection` do surowego dokumentu. Analizator nie może zobaczyć niewybranych ról, punktów ani umiejętności z Master CV. Etykieta listy ocenia domyślną wersję językową z obecnym fallbackiem podglądu. Analiza w podglądzie ocenia wybraną przez użytkownika wersję językową i nie zalicza treści pominiętych w tłumaczeniu.
 
 ## Aktualne praktyki ATS i rekrutacji
 
-Zweryfikowano 11 września 2026 na podstawie aktualnych materiałów:
+Materiały z przeglądu z 11 września 2026:
 
 - [Indeed: ATS resume keywords](https://www.indeed.com/career-advice/resumes-cover-letters/ats-resume-keywords) — używanie prawdziwych słów kluczowych z opisu stanowiska w podsumowaniu, doświadczeniu i umiejętnościach; bez dodawania nieistotnych fraz i sztucznego powtarzania.
 - [Indeed: ATS-compliant resume](https://ca.indeed.com/career-advice/resumes-cover-letters/ats-compliant-resume) oraz [ATS resume template](https://www.indeed.com/career-advice/resumes-cover-letters/ats-resume-template) — standardowe nazwy sekcji, kompletne dane kontaktowe, prosta struktura i kompatybilny format pliku.
@@ -101,9 +101,9 @@ Zakładka `ATS` w istniejącym panelu bocznym pokazuje:
 - [x] Otwarty okres z rokiem i `Present` jest poprawny.
 - [x] Słowo kluczowe jest liczone raz niezależnie od liczby powtórzeń.
 - [x] Słaby dokument zwraca wskazówki powiązane z polami.
-- [x] `npm.cmd run verify` przechodzi: lint i typecheck bez błędów, 578 testów zaliczonych, 1 pominięty.
-- [x] Build produkcyjny przechodzi.
-- [x] Wspólny komponent sprawdzony w przeglądarce na desktopie i mobile, w jasnym i ciemnym motywie oraz z obsługą klawiatury.
+- [ ] Pełne `npm run verify` na finalnym stanie PR-u.
+- [ ] Build produkcyjny na finalnym stanie PR-u.
+- [ ] Sprawdzenie zaktualizowanego komponentu w przeglądarce na desktopie i mobile, w jasnym i ciemnym motywie oraz z obsługą klawiatury.
 - [ ] Końcowy smoke test osadzonych widoków Dashboard i Master Resume wymaga uwierzytelnionej sesji środowiska preview.
 
 ## Ryzyka i kontrola

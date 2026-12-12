@@ -20,6 +20,8 @@ export type ResumeRendererLabels = {
   techStack: string;
   languages: string;
   interests: string;
+  qrCodes: string;
+  qrCodeAlt: string;
   publicBadge: string;
   draftBadge: string;
   aiGeneratedBadge: string;
@@ -60,7 +62,7 @@ export type ResumeRenderConfig = {
 };
 
 const DEFAULT_RENDERER_LABELS: ResumeRendererLabels = {
-  languageSwitcher: "CV language",
+  languageSwitcher: "LiveCV language",
   summary: "Summary",
   experience: "Experience",
   education: "Education",
@@ -70,6 +72,8 @@ const DEFAULT_RENDERER_LABELS: ResumeRendererLabels = {
   techStack: "Tech stack",
   languages: "Languages",
   interests: "Interests",
+  qrCodes: "QR codes",
+  qrCodeAlt: "QR code linking to",
   publicBadge: "Public",
   draftBadge: "Draft",
   aiGeneratedBadge: "AI generated",
@@ -108,6 +112,7 @@ export function buildResumeRendererLabels(
 
   return {
     ...DEFAULT_RENDERER_LABELS,
+    languageSwitcher: normalizeLocale(locale) === "pl" ? "Język LiveCV" : "LiveCV language",
     summary: previewLabels.summary,
     experience: previewLabels.experience,
     education: previewLabels.education,
@@ -117,6 +122,8 @@ export function buildResumeRendererLabels(
     techStack: previewLabels.techStack,
     languages: previewLabels.languages,
     interests: previewLabels.interests,
+    qrCodes: previewLabels.qrCodes,
+    qrCodeAlt: normalizeLocale(locale) === "pl" ? "Kod QR prowadzący do" : "QR code linking to",
     ...sanitizedOverrides,
   };
 }

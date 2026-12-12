@@ -2,6 +2,10 @@
 
 This repository contains the React/Next.js OpenCiVera codebase. The former static HTML/CSS/JS frontend has been retired; `public/` now holds data files, images, vendor runtime assets, and migration helpers only.
 
+Users build a private Experience Base, create tailored **LiveCVs**, then publish
+and share a LiveCV link. Published content changes only after explicit republication.
+See the [canonical product terminology](docs/guides/brand-language-and-terminology.md).
+
 ## Structure
 
 - `app/` - Next.js App Router implementation.
@@ -72,7 +76,8 @@ Apply via `supabase db push`, which applies files from `supabase/migrations/` in
 - `npm test`
 - `npm run verify` - runs lint, typecheck, and test together
 - `npm run ci` - runs `verify` plus `npm run build`
-- `npm run test:rls` - runs the live four-role PostgREST/RPC matrix against an isolated Supabase project (see `docs/guides/test-scenarios/TEST_SCENARIOS.md`)
+- `npm run test:rls` - runs the live PostgREST/RPC matrices (four-role profile boundary, cross-account CV tables) against an isolated Supabase project (see `docs/guides/test-scenarios/TEST_SCENARIOS.md`)
+- `npm run qa:env -- --target=preview|production` - gates hosted deploys on the runtime config contract before smoke testing (see `docs/guides/development/environment-matrix.md`)
 
 If `npm test` fails in restricted environments (`spawn EPERM`), run suites directly, e.g.:
 

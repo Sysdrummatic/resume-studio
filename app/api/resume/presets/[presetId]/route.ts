@@ -7,7 +7,7 @@ type PresetBody = {
   documentId?: string;
   title?: string;
   selection?: unknown;
-  isPublic?: boolean;
+  styleSettings?: unknown;
   allowIndexing?: boolean;
   aiGenerated?: boolean;
   defaultLocale?: string;
@@ -50,7 +50,7 @@ export async function PATCH(request: Request, context: PresetRouteContext): Prom
     documentId,
     title: String(body.title || "Untitled preset"),
     selection,
-    isPublic: typeof body.isPublic === "boolean" ? body.isPublic : false,
+    styleSettings: body.styleSettings,
     allowIndexing: typeof body.allowIndexing === "boolean" ? body.allowIndexing : false,
     aiGenerated: typeof body.aiGenerated === "boolean" ? body.aiGenerated : false,
     defaultLocale: normalizeLocale(body.defaultLocale),

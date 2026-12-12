@@ -3,7 +3,9 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { DEFAULT_RESUME_STYLE, normalizeResumeStyle, type ResumeStyleSettings } from "../lib/resume-style";
 import {
+  MULTIPLE_DEFAULT_SUMMARIES_ERROR,
   defaultResumeDocument,
+  hasMultipleDefaultSummaries,
   normalizeResumeDocument,
   resumeFullName,
   validateResumeDocument,
@@ -12,7 +14,28 @@ import {
   type ResumeRevisionItem,
 } from "../lib/resume-schema";
 import type { ResumeDocumentRow, ResumeUserLocaleVersionRow } from "../lib/resume-server";
+import { formatAppMessage } from "../i18n/locale";
 import type { OnboardingTestRun } from "../lib/onboarding-test";
+import {
+  applyStructuralOpToAll,
+  hasEntryIds,
+  inspectParity,
+  matchOthersToVersion,
+  parityDifference,
+  rowHasTranslatedContent,
+  setHighlightsInAll,
+  stripEntryIds,
+  type LanguageDocuments,
+  type ParityDifference,
+  type ParityIssue,
+  type StructuralOp,
+  type TruncatedEntry,
+} from "../lib/resume-language-parity";
+import {
+  parityFailure,
+  partialSaveFailure,
+  type EditorFailureMessage,
+} from "./locale-save-plan";
 
 const TEMPLATE_PATH = "/data/private/resume-en-template.yaml";
 
@@ -24,6 +47,7 @@ export type LocaleBuffer = {
   resume: ResumeDocument;
   yamlPanel: string;
   savedYamlContent: string;
+  savedCvStyle: ResumeStyleSettings;
   yamlError: string | null;
   revisions: ResumeRevisionItem[];
   cvStyle: ResumeStyleSettings;
@@ -34,18 +58,59 @@ export type LocaleBuffer = {
 
 export type SaveAllResult = {
   succeeded: ResumeLocale[];
-  failed: Array<{ locale: ResumeLocale; message: string }>;
+  /** `messageKey`/`messageParams` let the editor show `message` in the interface language. */
+  failed: Array<{ locale: ResumeLocale; message: string; docsUrl?: string; messageKey?: string; messageParams?: Record<string, string> }>;
 };
+
+export type ResumeParityStatus = {
+  /** Every loaded version has the same structure as the active one. */
+  ok: boolean;
+  /** What differs between the active version and each other version: what "Match" would fix. */
+  issues: ParityIssue[];
+  difference: ParityDifference;
+  parseError?: string;
+};
+
+/** A stored entry that matching the others (or removing an entry) would cut although it already has text. */
+export type StructuralLoss = { locale: ResumeLocale; collection?: string; index?: number; bulletIndex?: number };
 
 type Actor = { userId: string; displayName: string; role: string };
 
 type ApiDocumentResponse = {
   ok?: boolean;
   error?: string;
+  docsUrl?: string;
   actor?: Actor;
   document?: ResumeDocumentRow;
   revisions?: ResumeRevisionItem[];
+  saved?: boolean;
+  defaultLocale?: string;
+  code?: string;
+  parityIssues?: ParityIssue[];
 };
+
+class ResumeSaveError extends Error {
+  docsUrl?: string;
+  /** Set when the server stored the document but could not finish the save. */
+  partial?: { document: ResumeDocumentRow; message: EditorFailureMessage; payload: ApiDocumentResponse; snapshot: string };
+  /** A failure the editor shows from its EN/PL dictionaries instead of `message`. */
+  keyed?: EditorFailureMessage;
+  constructor(message: string, docsUrl?: string, partial?: ResumeSaveError["partial"], keyed?: EditorFailureMessage) {
+    super(message);
+    this.docsUrl = docsUrl;
+    this.partial = partial;
+    this.keyed = keyed;
+  }
+}
+
+/** A language-management failure with a dictionary key, for the editor to translate. */
+export class KeyedEditorError extends Error {
+  readonly keyed: EditorFailureMessage;
+  constructor(keyed: EditorFailureMessage) {
+    super(formatAppMessage(keyed.key, keyed.params));
+    this.keyed = keyed;
+  }
+}
 
 type ApiLanguagesResponse = { ok?: boolean; error?: string; languages?: ResumeLanguageMetadata[] };
 type ApiLanguagePostResponse = {
@@ -60,15 +125,29 @@ function hasYamlRuntime(): boolean {
   return typeof window !== "undefined" && typeof window.jsyaml?.load === "function" && typeof window.jsyaml?.dump === "function";
 }
 
+function parseYamlValue(yamlContent: string): unknown {
+  if (!hasYamlRuntime()) throw new Error("YAML runtime is not loaded.");
+  return window.jsyaml?.load(yamlContent);
+}
+
+function asRawObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+/** The parsed YAML of a buffer without any entry ID (older documents still carry them). */
+function parseBufferRaw(buffer: LocaleBuffer): Record<string, unknown> {
+  return stripEntryIds(asRawObject(parseYamlValue(buffer.yamlPanel)));
+}
+
 function parseYamlToResumeDocument(yamlContent: string, fallbackName: string): ResumeDocument {
   if (!hasYamlRuntime()) {
     throw new Error("YAML runtime is not loaded.");
   }
-  const parsed = window.jsyaml?.load(yamlContent);
-  return normalizeResumeDocument(parsed, fallbackName);
+  const parsed = stripEntryIds(asRawObject(window.jsyaml?.load(yamlContent)));
+  return normalizeResumeDocument(parsed, fallbackName, { preserveLinkedEntries: true });
 }
 
-function serializeResumeToYaml(resume: ResumeDocument): string {
+function serializeResumeToYaml(resume: unknown): string {
   if (!hasYamlRuntime()) {
     throw new Error("YAML runtime is not loaded.");
   }
@@ -82,12 +161,21 @@ function serializeResumeToYaml(resume: ResumeDocument): string {
 
 function normalizeYamlForEditor(yamlContent: string, fallbackName: string): { resume: ResumeDocument; yamlContent: string; migrated: boolean } {
   const parsed = window.jsyaml?.load(yamlContent);
-  const source = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-  const resume = normalizeResumeDocument(parsed, fallbackName);
+  const source = stripEntryIds(asRawObject(parsed));
+  const resume = normalizeResumeDocument(source, fallbackName, { preserveLinkedEntries: true });
   const shouldMigrateYaml = !Array.isArray(source.summary);
+  const shouldDropEntryIds = hasEntryIds(parsed);
+  // A stored document with two defaults is re-serialized from the normalized
+  // one (which keeps the first), so opening it does not raise the YAML error
+  // reserved for edits made in the YAML tab.
+  const hasDuplicateDefault = hasMultipleDefaultSummaries(parsed);
   return {
     resume,
-    yamlContent: shouldMigrateYaml ? serializeResumeToYaml(resume) : yamlContent,
+    yamlContent: shouldMigrateYaml || hasDuplicateDefault
+      ? serializeResumeToYaml(resume)
+      : shouldDropEntryIds
+        ? serializeResumeToYaml(source)
+        : yamlContent,
     migrated: shouldMigrateYaml,
   };
 }
@@ -116,7 +204,7 @@ function buildBuffer(
   let migrated = false;
 
   if (!yamlContent) {
-    resume = defaultResumeDocument(fallbackName);
+    resume = normalizeResumeDocument(defaultResumeDocument(fallbackName), fallbackName, { preserveLinkedEntries: true });
     if (hasYamlRuntime()) {
       try {
         yamlContent = serializeResumeToYaml(resume);
@@ -146,6 +234,7 @@ function buildBuffer(
       resume,
       yamlPanel: yamlContent,
       savedYamlContent: yamlContent,
+      savedCvStyle: normalizeResumeStyle(documentRow?.style_settings),
       yamlError,
       revisions,
       cvStyle: normalizeResumeStyle(documentRow?.style_settings),
@@ -163,6 +252,7 @@ function buildFailedBuffer(locale: ResumeLocale, message: string, fallbackName: 
     resume: defaultResumeDocument(fallbackName),
     yamlPanel: "",
     savedYamlContent: "",
+    savedCvStyle: { ...DEFAULT_RESUME_STYLE },
     yamlError: null,
     revisions: [],
     cvStyle: { ...DEFAULT_RESUME_STYLE },
@@ -306,7 +396,11 @@ export function useMultiLocaleResumeDocuments(initialLocale: ResumeLocale | null
     (nextResume: ResumeDocument) => {
       patchBuffer(activeLocale, () => {
         try {
-          return { resume: nextResume, yamlPanel: serializeResumeToYaml(nextResume), yamlError: null };
+          return {
+            resume: normalizeResumeDocument(nextResume, "", { preserveLinkedEntries: true }),
+            yamlPanel: serializeResumeToYaml(nextResume),
+            yamlError: null,
+          };
         } catch {
           return { resume: nextResume };
         }
@@ -314,6 +408,107 @@ export function useMultiLocaleResumeDocuments(initialLocale: ResumeLocale | null
     },
     [activeLocale, patchBuffer],
   );
+
+  const parseAllRaw = useCallback((): LanguageDocuments | null => {
+    const documents: LanguageDocuments = {};
+    for (const buffer of Object.values(buffers)) {
+      try {
+        documents[buffer.locale] = parseBufferRaw(buffer);
+      } catch {
+        return null;
+      }
+    }
+    return documents;
+  }, [buffers]);
+
+  const adoptRawDocuments = useCallback((documents: LanguageDocuments, locales: ResumeLocale[]) => {
+    setBuffers((prev) => {
+      const next = { ...prev };
+      for (const locale of locales) {
+        const current = next[locale];
+        const raw = documents[locale];
+        if (!current || !raw) continue;
+        try {
+          next[locale] = {
+            ...current,
+            resume: normalizeResumeDocument(raw, "", { preserveLinkedEntries: true }),
+            yamlPanel: serializeResumeToYaml(raw),
+            yamlError: null,
+          };
+        } catch {
+          // A version that cannot be serialized keeps its current text.
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  /** Versions whose text would be lost if this operation ran: they already have text where it removes something. */
+  const structuralOpLosses = useCallback(
+    (op: StructuralOp): StructuralLoss[] => {
+      if (op.kind !== "remove" && op.kind !== "highlight-remove") return [];
+      const documents = parseAllRaw();
+      if (!documents) return [];
+      const losses: StructuralLoss[] = [];
+      for (const [locale, document] of Object.entries(documents)) {
+        if (locale === activeLocale) continue;
+        if (op.kind === "remove") {
+          const rows = Array.isArray(document[op.collection]) ? (document[op.collection] as unknown[]) : [];
+          if (rowHasTranslatedContent(op.collection, rows[op.index])) losses.push({ locale, collection: op.collection, index: op.index });
+        } else {
+          const experience = Array.isArray(document.experience) ? (document.experience as Array<Record<string, unknown>>) : [];
+          const bullets = Array.isArray(experience[op.entryIndex]?.highlights) ? (experience[op.entryIndex].highlights as unknown[]) : [];
+          if (String(bullets[op.index] ?? "").trim()) losses.push({ locale, collection: "experience", index: op.entryIndex, bulletIndex: op.index });
+        }
+      }
+      return losses;
+    },
+    [activeLocale, parseAllRaw],
+  );
+
+  /** Adds, removes or moves an entry (or a bullet) in every version at once; the others get empty slots. */
+  const applyStructuralOp = useCallback(
+    (op: StructuralOp) => {
+      const documents = parseAllRaw();
+      if (!documents) return;
+      adoptRawDocuments(applyStructuralOpToAll(documents, activeLocale, op), Object.keys(documents));
+    },
+    [activeLocale, adoptRawDocuments, parseAllRaw],
+  );
+
+  /** Bullets the other versions would lose if the active entry had `count` bullets, although they hold text. */
+  const highlightLosses = useCallback(
+    (entryIndex: number, count: number): TruncatedEntry[] => {
+      const documents = parseAllRaw();
+      return documents ? setHighlightsInAll(documents, activeLocale, entryIndex, new Array<string>(count).fill("")).truncated.filter((entry) => entry.hasContent) : [];
+    },
+    [activeLocale, parseAllRaw],
+  );
+
+  /** Sets the bullets of an experience entry; every other version gets the same number of (empty) bullets. */
+  const setActiveHighlights = useCallback(
+    (entryIndex: number, bullets: string[]) => {
+      const documents = parseAllRaw();
+      if (!documents) return;
+      const result = setHighlightsInAll(documents, activeLocale, entryIndex, bullets).documents;
+      adoptRawDocuments(result, Object.keys(result));
+    },
+    [activeLocale, adoptRawDocuments, parseAllRaw],
+  );
+
+  /** What "Match" would cut from the other versions although it already has text. */
+  const matchOthersLosses = useCallback((): TruncatedEntry[] => {
+    const documents = parseAllRaw();
+    return documents ? matchOthersToVersion(documents, activeLocale).truncated.filter((entry) => entry.hasContent) : [];
+  }, [activeLocale, parseAllRaw]);
+
+  /** Brings the other versions to the structure of the active one: the platform's way to make the versions consistent again. */
+  const matchOthersToActive = useCallback(() => {
+    const documents = parseAllRaw();
+    if (!documents) return;
+    const matched = matchOthersToVersion(documents, activeLocale).documents;
+    adoptRawDocuments(matched, Object.keys(matched).filter((locale) => locale !== activeLocale));
+  }, [activeLocale, adoptRawDocuments, parseAllRaw]);
 
   // Keeps `resume` in sync with manual YAML edits on the active tab only — the
   // textarea is the only mounted editor surface, so other locales' buffers are
@@ -327,12 +522,17 @@ export function useMultiLocaleResumeDocuments(initialLocale: ResumeLocale | null
     try {
       const parsed = parseYamlToResumeDocument(deferredYaml, actor?.displayName ?? "");
       const validation = validateResumeDocument(parsed);
+      // Normalization already keeps one default, so the raw text is checked
+      // to tell the author instead of silently ignoring their second one.
+      const duplicateDefault = hasMultipleDefaultSummaries(window.jsyaml?.load(deferredYaml));
       patchBuffer(activeLocale, (buffer) =>
         buffer.yamlPanel !== deferredYaml
           ? {}
-          : validation.valid
-            ? { resume: parsed, yamlError: null }
-            : { yamlError: validation.errors.join(" ") },
+          : duplicateDefault
+            ? { yamlError: MULTIPLE_DEFAULT_SUMMARIES_ERROR }
+            : validation.valid
+              ? { resume: parsed, yamlError: null }
+              : { yamlError: validation.errors.join(" ") },
       );
     } catch (error) {
       patchBuffer(activeLocale, (buffer) =>
@@ -342,7 +542,9 @@ export function useMultiLocaleResumeDocuments(initialLocale: ResumeLocale | null
   }, [deferredYaml, activeLocale, actor?.displayName, patchBuffer, testRun]);
 
   const dirtyLocales = useMemo(
-    () => Object.values(buffers).filter((buffer) => buffer.yamlPanel !== buffer.savedYamlContent).map((buffer) => buffer.locale),
+    () => Object.values(buffers)
+      .filter((buffer) => buffer.yamlPanel !== buffer.savedYamlContent || JSON.stringify(buffer.cvStyle) !== JSON.stringify(buffer.savedCvStyle))
+      .map((buffer) => buffer.locale),
     [buffers],
   );
   const errorLocales = useMemo(
@@ -350,6 +552,26 @@ export function useMultiLocaleResumeDocuments(initialLocale: ResumeLocale | null
     [buffers],
   );
   const isAnyDirty = dirtyLocales.length > 0;
+
+  const parityStatus = useMemo<ResumeParityStatus>(() => {
+    const noDifference: ParityDifference = { percent: 0, worst: null, perLocale: [] };
+    if (testRun) return { ok: true, issues: [], difference: noDifference };
+    const documents: LanguageDocuments = {};
+    for (const buffer of Object.values(buffers)) {
+      // A version with no stored document yet is not compared: it still holds the empty starter.
+      if (!buffer.documentRow && buffer.locale !== activeLocale) continue;
+      try {
+        documents[buffer.locale] = parseBufferRaw(buffer);
+      } catch (error) {
+        return { ok: false, issues: [], difference: noDifference, parseError: `${buffer.locale}: ${error instanceof Error ? error.message : "Invalid YAML"}` };
+      }
+    }
+    const current = documents[activeLocale];
+    const others = Object.fromEntries(Object.entries(documents).filter(([locale]) => locale !== activeLocale));
+    if (!current || Object.keys(others).length === 0) return { ok: true, issues: [], difference: noDifference };
+    const issues = inspectParity(documents, activeLocale);
+    return { ok: issues.length === 0, issues, difference: parityDifference(current, others) };
+  }, [buffers, activeLocale, testRun]);
 
   const resetActiveToTemplate = useCallback(async (): Promise<boolean> => {
     const current = buffers[activeLocale];
@@ -379,6 +601,12 @@ export function useMultiLocaleResumeDocuments(initialLocale: ResumeLocale | null
           if (buffer.loadFailed) {
             throw new Error(`${code}: this language version failed to load — reload the page before saving it.`);
           }
+          if (buffer.yamlError) throw new Error(`${code}: ${buffer.yamlError}`);
+          if (parityStatus.parseError) throw new Error(parityStatus.parseError);
+          if (!parityStatus.ok) {
+            const keyed = parityFailure({ code: "parity", parityIssues: parityStatus.issues }, code) as EditorFailureMessage;
+            throw new ResumeSaveError(formatAppMessage(keyed.key, keyed.params), undefined, undefined, keyed);
+          }
           const validation = validateResumeDocument(buffer.resume);
           if (!validation.valid) throw new Error(`${code}: ${validation.errors.join(" ")}`);
 
@@ -391,7 +619,7 @@ export function useMultiLocaleResumeDocuments(initialLocale: ResumeLocale | null
             if (!response.ok) throw new Error("Could not save test draft.");
             const payload: ApiDocumentResponse = { document: { id: testRun.id, user_id: "", locale: code,
               title: "Test onboardingu", yaml_content: snapshot, schema_version: 1, updated_at: "" }, revisions: [] };
-            return { code, payload, snapshot };
+            return { code, payload, snapshot, styleSnapshot: buffer.cvStyle };
           }
           const response = await fetch("/api/resume/publish", {
             method: "POST",
@@ -399,22 +627,34 @@ export function useMultiLocaleResumeDocuments(initialLocale: ResumeLocale | null
             body: JSON.stringify({
               locale: code,
               yamlContent: snapshot,
-              title: resumeFullName(buffer.resume) ? `${resumeFullName(buffer.resume)} - Master resume` : "Master resume",
+              title: resumeFullName(buffer.resume) ? `${resumeFullName(buffer.resume)} - Experience Base` : "Experience Base",
               styleSettings: buffer.cvStyle,
               changeNote: changeNote || "Saved update",
+              baseUpdatedAt: buffer.documentRow?.updated_at ?? null,
             }),
           });
           const payload = (await response.json()) as ApiDocumentResponse;
-          if (!response.ok || payload.error || !payload.document) {
-            throw new Error(`${code}: ${payload.error || "Save failed."}`);
+          if (response.status < 200 || response.status >= 300 || payload.error || !payload.document) {
+            const stored = partialSaveFailure(payload, code);
+            const partial = stored ? { ...stored, payload, snapshot } : undefined;
+            const keyed = partial?.message ?? parityFailure(payload, code) ?? undefined;
+            const message = keyed ? formatAppMessage(keyed.key, keyed.params) : `${code}: ${payload.error || "Save failed."}`;
+            throw new ResumeSaveError(message, payload.docsUrl, partial, keyed);
           }
-          return { code, payload, snapshot };
+          return { code, payload, snapshot, styleSnapshot: buffer.cvStyle };
         }),
       );
 
       outcomes.forEach((outcome, index) => {
         if (outcome.status === "fulfilled") result.succeeded.push(targets[index]);
-        else result.failed.push({ locale: targets[index], message: outcome.reason instanceof Error ? outcome.reason.message : "Save failed." });
+        else
+          result.failed.push({
+            locale: targets[index],
+            message: outcome.reason instanceof Error ? outcome.reason.message : "Save failed.",
+            docsUrl: outcome.reason instanceof ResumeSaveError ? outcome.reason.docsUrl : undefined,
+            messageKey: outcome.reason instanceof ResumeSaveError ? outcome.reason.keyed?.key : undefined,
+            messageParams: outcome.reason instanceof ResumeSaveError ? outcome.reason.keyed?.params : undefined,
+          });
       });
 
       setBuffers((prev) => {
@@ -422,21 +662,26 @@ export function useMultiLocaleResumeDocuments(initialLocale: ResumeLocale | null
         outcomes.forEach((outcome, index) => {
           const code = targets[index];
           if (outcome.status === "fulfilled") {
-            const { payload, snapshot } = outcome.value;
+            const { payload, snapshot, styleSnapshot } = outcome.value;
             const current = next[code];
-            // Only clear dirty if nothing changed locally since the save was sent.
-            if (current && current.yamlPanel === snapshot) {
+            // The stored version is the new base even when the user kept typing:
+            // edits made since the save was sent stay dirty against the snapshot.
+            if (current) {
               next[code] = {
                 ...current,
                 documentRow: payload.document!,
                 revisions: payload.revisions || [],
                 savedYamlContent: snapshot,
+                savedCvStyle: styleSnapshot,
                 saveError: null,
               };
             }
           } else {
             const message = outcome.reason instanceof Error ? outcome.reason.message : "Save failed.";
-            if (next[code]) next[code] = { ...next[code], saveError: message };
+            const partial = outcome.reason instanceof ResumeSaveError ? outcome.reason.partial : undefined;
+            // A stored-but-unfinished save moves the base forward and stays dirty,
+            // so "save again" resends it and the server finishes the missing steps.
+            if (next[code]) next[code] = { ...next[code], saveError: message, ...(partial ? { documentRow: partial.document } : {}) };
           }
         });
         return next;
@@ -444,7 +689,7 @@ export function useMultiLocaleResumeDocuments(initialLocale: ResumeLocale | null
 
       return result;
     },
-    [activeLocale, buffers, dirtyLocales, testRun],
+    [activeLocale, buffers, dirtyLocales, parityStatus, testRun],
   );
 
   const rollbackActiveToRevision = useCallback(
@@ -460,6 +705,8 @@ export function useMultiLocaleResumeDocuments(initialLocale: ResumeLocale | null
       });
       const payload = (await response.json()) as ApiDocumentResponse;
       if (!response.ok || payload.error || !payload.document) {
+        const parity = parityFailure(payload, targetLocale);
+        if (parity) throw new KeyedEditorError(parity);
         throw new Error(payload.error || "Rollback failed.");
       }
       const { buffer } = buildBuffer(targetLocale, payload.document, payload.revisions || [], actor?.displayName || "");
@@ -579,6 +826,7 @@ export function useMultiLocaleResumeDocuments(initialLocale: ResumeLocale | null
     loadNotice,
     dirtyLocales,
     errorLocales,
+    parityStatus,
     isAnyDirty,
     setActiveLocale,
     updateActiveYaml,
@@ -586,6 +834,12 @@ export function useMultiLocaleResumeDocuments(initialLocale: ResumeLocale | null
     setActiveCvStyle,
     resetActiveToTemplate,
     saveAllDirty,
+    applyStructuralOp,
+    structuralOpLosses,
+    matchOthersToActive,
+    matchOthersLosses,
+    setActiveHighlights,
+    highlightLosses,
     rollbackActiveToRevision,
     loadRevisionSnapshot,
     saveLanguageVersion,

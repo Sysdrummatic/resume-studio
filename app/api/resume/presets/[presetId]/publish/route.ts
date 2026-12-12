@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireRequestActor } from "../../../../../lib/auth-request";
-import { publishResumePreset } from "../../../../../lib/resume-server";
-import { normalizeLocale } from "../../../../../lib/resume-schema";
+import { publishResumePreset, RESUME_PARITY_MESSAGE, ResumeParityError } from "../../../../../lib/resume-server";
+import { normalizeLocale, RESUME_LIMITS_DOC_URL } from "../../../../../lib/resume-schema";
+import { enforceRateLimit } from "../../../../../lib/rate-limit";
 
 type PublishBody = {
   allowIndexing?: boolean;
@@ -21,6 +22,14 @@ export async function POST(request: Request, context: PublishRouteContext): Prom
   if (!actorResult.ok) {
     return NextResponse.json({ error: actorResult.message }, { status: actorResult.status });
   }
+
+  const limited = await enforceRateLimit({
+    action: "resume-preset-publish",
+    limits: [{ dim: "user", value: actorResult.actor.userId, interval: 60_000, limit: 20 }],
+    message: "You've exceeded the maximum allowed publish limit. Try again in a minute.",
+    extra: { docsUrl: RESUME_LIMITS_DOC_URL },
+  });
+  if (limited) return limited;
 
   let body: PublishBody;
   try {
@@ -57,6 +66,9 @@ export async function POST(request: Request, context: PublishRouteContext): Prom
 
     return NextResponse.json({ ok: true, preset });
   } catch (error) {
+    if (error instanceof ResumeParityError) {
+      return NextResponse.json({ error: RESUME_PARITY_MESSAGE, code: "parity", parityIssues: error.issues }, { status: 409 });
+    }
     const message = error instanceof Error ? error.message : "CV Version publish failed.";
     console.error("[publish-route-error]", error);
     return NextResponse.json({ error: message }, { status: 500 });

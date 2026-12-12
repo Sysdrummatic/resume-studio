@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import AdminUsersClient from "./admin-users-client";
 import Link from "next/link";
 import { requireStaffActor } from "../lib/auth-server";
 import { fetchAllProfilesAsService, fetchAuthUsersAsService, fetchPlatformStatsAsService } from "../lib/supabase-http";
 import type { AppRole, ProfileRecord } from "../lib/auth-types";
 import { hasCapability, isNonStaffRole } from "../lib/rbac";
+import { getRequestAppI18n } from "../i18n/server";
+import { formatAppMessage } from "../i18n/locale";
 
 type UserOverview = {
   id: string;
@@ -14,11 +17,18 @@ type UserOverview = {
   isTestUser: boolean;
   isOcvStaff: boolean;
   createdAt: string | null;
+  storageBytes: number;
 };
 
 export const dynamic = "force-dynamic";
 
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
+
 export default async function AdminPage() {
+  const { dictionary } = await getRequestAppI18n();
+  const text = dictionary.admin.text;
   const actor = await requireStaffActor();
   const canReadAnalytics = hasCapability(actor.role, "admin.analytics.read");
   const canReadAudit = hasCapability(actor.role, "admin.audit.read");
@@ -42,6 +52,10 @@ export default async function AdminPage() {
     isTestUser: profile.is_test_user,
     isOcvStaff: profile.is_ocv_staff,
     createdAt: profile.created_at || null,
+    // Storage per user isn't in this service-role profile fetch — it comes
+    // from get_staff_user_overview() via AdminUsersClient's mount-time
+    // refresh (same RPC as every other admin mutation reload).
+    storageBytes: 0,
   }));
 
   if (!hasCapability(actor.role, "admin.users.role_write")) {
@@ -84,15 +98,15 @@ export default async function AdminPage() {
     <section className="card stack">
       <header className="card-header">
         <div>
-          <h1>Admin panel</h1>
+          <h1>{text["Admin panel"]}</h1>
           <p className="card-lead">
-            Role: <strong>{actor.role}</strong>. Manage users, roles, activity and account deletion.
+            {formatAppMessage(text["Role: {role}. Manage users, roles, activity and account deletion."], { role: actor.role })}
           </p>
         </div>
         <div className="actions-row">
           {canReadAudit ? (
             <Link href="/admin/audit" className="button button--ghost button--small">
-              View Audit Logs
+              {text["View Audit Logs"]}
             </Link>
           ) : null}
         </div>

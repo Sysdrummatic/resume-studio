@@ -1,0 +1,84 @@
+meta:
+  default_title: OpenCiVera - darmowy kreator CV z publicznym linkiem LiveCV
+  description: "OpenCiVera to darmowy kreator CV. Prowadź jedną prywatną Bazę doświadczeń, twórz LiveCV dopasowane do każdej oferty i udostępniaj je publicznym linkiem."
+  pages:
+    resume:
+      title: Przykładowe LiveCV
+      description: "Zobacz przykładowe LiveCV zbudowane w OpenCiVera, darmowym kreatorze CV: sekcje, układ i publiczny link do udostępniania, gotowe do użycia w Twoim CV."
+    docs:
+      title: Dokumentacja
+      description: "Poradniki OpenCiVera, darmowego kreatora CV: uzupełnij prywatną Bazę doświadczeń, wybierz właściwe treści i udostępnij gotowe LiveCV publicznym linkiem."
+    login:
+      title: Zaloguj się lub załóż darmowe konto
+      description: "Zaloguj się do OpenCiVera lub załóż darmowe konto, aby stworzyć Bazę doświadczeń, opublikować dopasowane LiveCV i udostępnić je rekruterom publicznym linkiem."
+    privacy:
+      title: Polityka prywatności
+      description: "Jak OpenCiVera zbiera, wykorzystuje i chroni dane Twojego konta oraz publikowane LiveCV. Poznaj zasady przechowywania danych, swoje prawa i dane kontaktowe."
+    terms:
+      title: Warunki korzystania
+      description: "Warunki korzystania z OpenCiVera, darmowego kreatora CV: konta, Twoje treści, dozwolone użycie, format OpenCV, odpowiedzialność, prawo właściwe i kontakt."
+common:
+  loading: Ładowanie…
+  close: Zamknij
+  save: Zapisz
+  cancel: Anuluj
+  home: Strona główna
+  breadcrumb: Okruszki nawigacyjne
+  close_notification: Zamknij powiadomienie
+navigation:
+  personal_hub: Profil i LiveCV
+  dashboard: Panel
+  sample_cv: Przykładowe LiveCV
+  docs: Dokumentacja
+  sign_up: Załóż konto
+  sign_in: Zaloguj się
+  primary_aria: Główna nawigacja
+  open_primary_aria: Otwórz główną nawigację
+language_menu:
+  aria_label: Język aplikacji
+theme:
+  aria_label: "Motyw aplikacji: {theme}. Przełącz na motyw {nextTheme}."
+account:
+  open_menu_aria: Otwórz menu konta
+  actions_aria: Działania na koncie
+  profile: Profil
+  user_management: Zarządzanie użytkownikami
+  beta_test_mode: Tryb testów beta
+  settings: Ustawienia
+  signing_out: Wylogowywanie…
+  log_out: Wyloguj się
+  profile_modal:
+    title: Profil
+    close: Zamknij
+    first_name: Imię
+    last_name: Nazwisko
+    saving: Zapisywanie…
+    save: Zapisz
+    email: Adres e-mail
+    role: Rola
+    status: Status konta
+    email_verification: Weryfikacja adresu e-mail
+    active: Aktywne
+    inactive: Nieaktywne
+    verified: Potwierdzony
+    pending: Oczekuje na potwierdzenie
+    update_failed: Nie udało się zaktualizować profilu.
+    delete_title: Usuń konto i wszystkie dane
+    delete_action: Usuń konto i wszystkie dane
+    delete_explanation: "Tej operacji nie można cofnąć. Konto oraz wszystkie dane LiveCV zostaną trwale usunięte. Aby potwierdzić, wpisz poniżej swój adres e-mail: {email}."
+    delete_failed: Nie udało się usunąć konta.
+    cancel: Anuluj
+    deleting: Usuwanie…
+    delete_forever: Usuń konto bezpowrotnie
+errors:
+  not_found:
+    eyebrow: "404"
+    title: Nie znaleziono strony
+    description: Strona, której szukasz, nie istnieje lub została przeniesiona.
+  server:
+    eyebrow: Błąd
+    title: Coś poszło nie tak
+    description: Nie udało się wczytać tej strony. Spróbuj ponownie lub wróć na stronę główną.
+    retry: Spróbuj ponownie
+  home: Wróć na stronę główną
+  docs: Przeglądaj dokumentację

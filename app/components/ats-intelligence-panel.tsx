@@ -1,171 +1,96 @@
-import type {
-  ATSIntelligenceIssue,
-  ATSResumeAnalysis,
-  MasterResumeATSInsights,
-} from "../lib/ats-intelligence";
+"use client";
+
+import { useId } from "react";
+import type { ATSIntelligenceIssue, ATSResumeAnalysis, MasterResumeATSInsights } from "../lib/ats-intelligence";
 import { getATSScoreBand } from "../lib/ats-intelligence";
+import { formatAppMessage } from "../i18n/locale";
+import { useAppI18n } from "./app-i18n-provider";
+import "./ats-intelligence-panel.css";
 
-type MasterProps = {
-  mode: "master";
-  analysis: MasterResumeATSInsights;
-  onIssueSelect?: (issue: ATSIntelligenceIssue) => void;
-};
-
-type SavedVersionProps = {
-  mode: "saved-version";
-  analysis: ATSResumeAnalysis;
-  jobDescription: string;
-  onJobDescriptionChange: (value: string) => void;
-};
-
-type Props = MasterProps | SavedVersionProps;
-
-function ScoreRing({ score }: { score: number }) {
-  return (
-    <div className="ats-intelligence__score" data-band={getATSScoreBand(score)}>
-      <svg viewBox="0 0 44 44" role="img" aria-label={`ATS score ${score} out of 100`}>
-        <circle className="ats-intelligence__score-track" cx="22" cy="22" r="18" pathLength="100" />
-        <circle
-          className="ats-intelligence__score-value"
-          cx="22"
-          cy="22"
-          r="18"
-          pathLength="100"
-          strokeDasharray={`${score} 100`}
-        />
-      </svg>
-      <strong>{score}</strong>
-      <span>/100</span>
-    </div>
-  );
-}
-
-function IssueList({
-  issues,
-  onIssueSelect,
-}: {
-  issues: ATSIntelligenceIssue[];
-  onIssueSelect?: (issue: ATSIntelligenceIssue) => void;
-}) {
-  const visibleIssues = issues.filter((issue) => issue.severity !== "info").slice(0, 6);
-  if (visibleIssues.length === 0) {
-    return <p className="ats-intelligence__empty">No important ATS readiness issues detected.</p>;
-  }
-
-  return (
-    <ul className="ats-intelligence__issues">
-      {visibleIssues.map((issue) => (
-        <li key={issue.ruleId} data-severity={issue.severity}>
-          <span aria-hidden="true" />
-          {onIssueSelect ? (
-            <button type="button" onClick={() => onIssueSelect(issue)}>
-              {issue.message}
-            </button>
-          ) : (
-            <p>{issue.message}</p>
-          )}
-          <code>{issue.field}</code>
-        </li>
-      ))}
-    </ul>
-  );
-}
+type Props =
+  | { mode: "master"; analysis: MasterResumeATSInsights; onIssueSelect?: (issue: ATSIntelligenceIssue) => void }
+  | { mode: "saved-version"; analysis: ATSResumeAnalysis; jobDescription: string; onJobDescriptionChange: (value: string) => void };
 
 export function ATSIntelligencePanel(props: Props) {
-  const score = props.mode === "master" ? props.analysis.readinessScore : props.analysis.score;
+  const titleId = useId();
+  const descriptionId = useId();
+  const { dictionary } = useAppI18n();
+  const labels = dictionary.dashboard.ats;
+  const isMaster = props.mode === "master";
+  const score = isMaster ? props.analysis.readinessScore : props.analysis.score;
+  const issues = props.analysis.issues.filter((issue) => issue.severity !== "info").slice(0, 6);
+  const metrics = isMaster ? props.analysis.metrics : null;
 
   return (
-    <section className="ats-intelligence" aria-label={props.mode === "master" ? "Master CV readiness" : "ATS readiness"}>
-      <header className="ats-intelligence__header">
-        <ScoreRing score={score} />
-        <div>
-          <p className="ats-intelligence__eyebrow">ATS Intelligence</p>
-          <h2>{props.mode === "master" ? "Master CV readiness" : "Selected CV readiness"}</h2>
-          <p>
-            {props.mode === "master"
-              ? "Quality of your private content library. Every CV Version receives its own score after selection."
-              : "Calculated from the content selected for this CV Version. It is guidance, not a guarantee from any ATS vendor."}
-          </p>
-        </div>
+    <section className="ats-intelligence" aria-labelledby={titleId}>
+      <header>
+        <h2 id={titleId}>{isMaster ? labels.master_title : labels.saved_title}</h2>
+        <strong className="ats-intelligence__score" data-band={getATSScoreBand(score)}>
+          {formatAppMessage(labels.badge, { score })}
+        </strong>
+        <p>{isMaster ? labels.master_intro : labels.saved_intro}</p>
       </header>
 
-      {props.mode === "master" ? (
+      {metrics ? (
         <dl className="ats-intelligence__metrics">
-          <div>
-            <dt>Roles</dt>
-            <dd>{props.analysis.metrics.roleCount}</dd>
-          </div>
-          <div>
-            <dt>Measured impact</dt>
-            <dd>
-              {props.analysis.metrics.rolesWithMeasuredImpact}/{props.analysis.metrics.roleCount}
-            </dd>
-          </div>
-          <div>
-            <dt>Skills & tools</dt>
-            <dd>{props.analysis.metrics.skillCount}</dd>
-          </div>
-          <div>
-            <dt>Contact channels</dt>
-            <dd>{props.analysis.metrics.contactChannelCount}/3</dd>
-          </div>
-          <div>
-            <dt>Summary variants</dt>
-            <dd>{props.analysis.metrics.summaryCount}</dd>
-          </div>
+          <div><dt>{labels.roles}</dt><dd>{metrics.roleCount}</dd></div>
+          <div><dt>{labels.impact}</dt><dd>{metrics.rolesWithMeasuredImpact}/{metrics.roleCount}</dd></div>
+          <div><dt>{labels.skills}</dt><dd>{metrics.skillCount}</dd></div>
+          <div><dt>{labels.contact}</dt><dd>{metrics.contactChannelCount}/3</dd></div>
+          <div><dt>{labels.summaries}</dt><dd>{metrics.summaryCount}</dd></div>
         </dl>
       ) : null}
 
-      <div className="ats-intelligence__categories" aria-label="ATS score categories">
-        {props.analysis.categories.map((category) => (
-          <div key={category.id}>
-            <span>{category.label}</span>
-            <progress max="100" value={category.score} aria-label={`${category.label}: ${category.score} out of 100`} />
-            <b>{category.score}</b>
-          </div>
-        ))}
+      <div className="ats-intelligence__categories" role="group" aria-label={labels.categories}>
+        {props.analysis.categories.map(({ id, label, score: categoryScore }) => {
+          const category = labels[`category_${id}`] ?? label;
+          return (
+            <div key={id}>
+              <span>{category}</span>
+              <progress max={100} value={categoryScore}
+                aria-label={formatAppMessage(labels.progress, { label: category, score: categoryScore })} />
+              <b>{categoryScore}</b>
+            </div>
+          );
+        })}
       </div>
 
-      {props.mode === "saved-version" ? (
+      {!isMaster ? (
         <div className="ats-intelligence__targeting">
-          <label htmlFor="ats-job-description">Target job description</label>
-          <textarea
-            id="ats-job-description"
-            value={props.jobDescription}
-            onChange={(event) => props.onJobDescriptionChange(event.target.value)}
-            placeholder="Paste the role requirements to check unique keyword coverage..."
-            rows={5}
-          />
-          <small>Processed only in this browser. The text is not saved or sent to an external provider.</small>
+          <label htmlFor={descriptionId}>{labels.job}</label>
+          <textarea id={descriptionId} value={props.jobDescription} maxLength={20000}
+            onChange={(event) => props.onJobDescriptionChange(event.target.value)} placeholder={labels.job_placeholder} rows={5} />
+          <small>{labels.local}</small>
           {props.analysis.keywordCoverage ? (
-            <div className="ats-intelligence__keywords">
-              <div>
-                <strong>{props.analysis.keywordCoverage.score}%</strong>
-                <span>unique keyword coverage</span>
-              </div>
-              {props.analysis.keywordCoverage.matched.length > 0 ? (
-                <p>
-                  <b>Matched:</b> {props.analysis.keywordCoverage.matched.slice(0, 8).join(", ")}
-                </p>
+            <div>
+              <p><strong>{props.analysis.keywordCoverage.score}%</strong> {labels.coverage}</p>
+              {props.analysis.keywordCoverage.matched.length ? (
+                <p><b>{labels.matched}</b> {props.analysis.keywordCoverage.matched.slice(0, 8).join(", ")}</p>
               ) : null}
-              {props.analysis.keywordCoverage.missing.length > 0 ? (
-                <p>
-                  <b>Review:</b> {props.analysis.keywordCoverage.missing.slice(0, 8).join(", ")}
-                </p>
+              {props.analysis.keywordCoverage.missing.length ? (
+                <p><b>{labels.review}</b> {props.analysis.keywordCoverage.missing.slice(0, 8).join(", ")}</p>
               ) : null}
             </div>
-          ) : (
-            <p className="ats-intelligence__empty">Add at least two meaningful terms to include role-specific coverage.</p>
-          )}
+          ) : <p>{labels.minimum}</p>}
         </div>
       ) : null}
 
-      <div className="ats-intelligence__guidance">
-        <h3>Recommended improvements</h3>
-        <IssueList
-          issues={props.analysis.issues}
-          onIssueSelect={props.mode === "master" ? props.onIssueSelect : undefined}
-        />
+      <div>
+        <h3>{labels.guidance}</h3>
+        {issues.length ? (
+          <ul className="ats-intelligence__issues">
+            {issues.map((issue) => {
+              const message = labels[issue.ruleId] ?? issue.message;
+              return (
+                <li key={issue.ruleId}>
+                  {isMaster && props.onIssueSelect ? (
+                    <button className="button button--ghost" type="button" onClick={() => props.onIssueSelect?.(issue)}>{message}</button>
+                  ) : message}
+                </li>
+              );
+            })}
+          </ul>
+        ) : <p>{labels.none}</p>}
       </div>
     </section>
   );

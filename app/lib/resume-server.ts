@@ -1,19 +1,86 @@
 import fs from "node:fs";
+import type { UserDataBundle } from "./user-data-transfer";
 import { fetchOnboardingTest, onboardingTestRpc } from "./onboarding-test-server";
 import path from "node:path";
 import yaml from "js-yaml";
 import type { ResumeDocument, ResumeLocale, ResumeRevisionItem } from "./resume-schema";
-import { PREVIEW_LABELS, migrateLegacyResumeYamlFields, normalizeLocale, normalizeResumeDocument } from "./resume-schema";
+import { PREVIEW_LABELS, clampQrCodesInRawYaml, fillMissingRequiredKeysInRawYaml, migrateLegacyResumeYamlFields, normalizeLocale, normalizeResumeDocument, singleDefaultSummaryInRawYaml } from "./resume-schema";
 import { callRpc, deleteTable, insertTable, queryTable, updateTable } from "./supabase-http";
 import { buildCompactPersonSlug, buildProfileDisplayName, normalizeNameSyncMode, splitProfileName } from "./profile-name";
 import { clampResumeSelectionToRawDocument, normalizeResumePresetSelection } from "./preset-selection";
 import type { ResumePresetSelection } from "./preset-selection";
+import { isPublicCvIndexingEnabled } from "./platform-feature-flags";
 import { buildPublishedExportContent, buildPublishedResumeDocument } from "./published-export";
-import { normalizeResumeStyle, type ResumeStyleSettings } from "./resume-style";
+import { normalizeResumeStyle, presetStyleSource, type ResumeStyleSettings } from "./resume-style";
+import {
+  buildLanguageTemplate,
+  inspectParity,
+  stripEntryIds,
+  type LanguageDocuments,
+  type ParityIssue,
+} from "./resume-language-parity";
+
+export type { ParityIssue };
 
 export { normalizeResumePresetSelection };
 export { buildPublishedExportContent };
 export type { ResumePresetSelection };
+
+function parseRawResumeYaml(value: string): Record<string, unknown> {
+  const parsed = yaml.load(value);
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
+}
+
+/** Language versions are parallel lists: no entry ID is ever written (ADR 0024); older ones are dropped on save. */
+function dumpResumeYaml(value: unknown): string {
+  const raw = value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  return yaml.dump(fillMissingRequiredKeysInRawYaml(stripEntryIds(raw)), {
+    lineWidth: 120,
+    noRefs: true,
+    sortKeys: false,
+    quotingType: '"',
+  });
+}
+
+export const RESUME_SAVE_INCOMPLETE_MESSAGE =
+  "The document was saved, but its revision history or public profile could not be updated. Save again to finish.";
+
+export const RESUME_DOCUMENT_CONFLICT_MESSAGE =
+  "This language version was changed in another tab or session. Your edits were not saved; reload the editor to see the latest version.";
+
+export const RESUME_PARITY_MESSAGE =
+  "The language versions of this CV do not have the same entries (a different number of entries or bullets, or different dates). Match them in the editor, then try again.";
+
+/** The language versions are not parallel lists; nothing was written. */
+export class ResumeParityError extends Error {
+  readonly issues: ParityIssue[];
+
+  constructor(issues: ParityIssue[]) {
+    super("The language versions of this CV do not have the same entries.");
+    this.name = "ResumeParityError";
+    this.issues = issues;
+  }
+}
+
+/** Parity issues of a set of stored versions, checked against the default language. */
+function storedParityIssues(documents: Array<{ locale: string; yaml_content: string }>, defaultLocale: ResumeLocale): ParityIssue[] {
+  const byLocale: LanguageDocuments = {};
+  for (const document of documents) byLocale[normalizeLocale(document.locale)] = parseRawResumeYaml(document.yaml_content);
+  const reference = normalizeLocale(defaultLocale);
+  if (!byLocale[reference] || Object.keys(byLocale).length < 2) return [];
+  return inspectParity(byLocale, reference);
+}
+
+/** The stored language version changed after the caller read it; nothing was written. */
+export class ResumeDocumentConflictError extends Error {
+  readonly locale: string;
+
+  constructor(locale: string) {
+    super(`The "${locale}" language version was changed elsewhere.`);
+    this.name = "ResumeDocumentConflictError";
+    this.locale = locale;
+  }
+}
 
 export type ResumeDocumentRow = {
   id: string;
@@ -38,7 +105,11 @@ type ResumeRevisionRow = {
 export type ResumeDocumentPayload = {
   document: ResumeDocumentRow;
   revisions: ResumeRevisionItem[];
+  /** Steps after the document write that did not complete; retrying the same save finishes them. */
+  incomplete?: ResumeSaveStep[];
 };
+
+export type ResumeSaveStep = "revision" | "profile" | "public-identity";
 
 export type ResumeLanguageRow = {
   code: ResumeLocale;
@@ -110,6 +181,7 @@ export type ResumePresetRow = {
   user_id: string;
   title: string;
   selection: ResumePresetSelection;
+  style_settings?: unknown;
   is_public: boolean;
   allow_indexing: boolean;
   ai_generated: boolean;
@@ -119,6 +191,8 @@ export type ResumePresetRow = {
   created_at: string;
   updated_at: string;
   canonical_public_path?: string | null;
+  /** Languages the active link serves; absent while the version is unpublished. */
+  published_locales?: ResumeLocale[];
 };
 
 export type ResumePresetVariantRow = {
@@ -247,7 +321,7 @@ const RESUME_USER_LOCALE_SELECT =
   "user_id,locale,label_override,short_label_override,is_default,sort_order,created_at,updated_at";
 const RESUME_DOCUMENT_SELECT = "id,user_id,locale,title,yaml_content,schema_version,updated_at,style_settings";
 const RESUME_PRESET_SELECT =
-  "id,document_id,user_id,title,selection,is_public,allow_indexing,ai_generated,default_locale,slug,published_at,created_at,updated_at,onboarding_test_run_id";
+  "id,document_id,user_id,title,selection,style_settings,is_public,allow_indexing,ai_generated,default_locale,slug,published_at,created_at,updated_at,onboarding_test_run_id";
 const RESUME_PRESET_VARIANT_SELECT = "id,preset_id,document_id,user_id,locale,selection,is_default,created_at,updated_at";
 const RESUME_PUBLISHED_CV_SELECT =
   "id,user_id,preset_id,source_document_id,title,schema_version,open_cv_yaml_contract_version,default_locale,published_locales,available_locales,selection,allow_indexing,published_at,created_by,created_at,snapshot_metadata";
@@ -685,7 +759,9 @@ export function upgradeLegacyResumeYamlContent(yamlContent: string): string {
     // The loader option is supported by js-yaml but missing from its types.
     const parsed = yaml.load(yamlContent, { maxTotalMergeKeys: 50 } as yaml.LoadOptions);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return yamlContent;
-    const migrated = migrateLegacyResumeYamlFields(parsed as Record<string, unknown>);
+    const migrated = singleDefaultSummaryInRawYaml(
+      clampQrCodesInRawYaml(migrateLegacyResumeYamlFields(parsed as Record<string, unknown>)),
+    );
     if (migrated === parsed) return yamlContent;
     return yaml.dump(migrated, { indent: 2 });
   } catch {
@@ -704,18 +780,15 @@ function extractResumeNamePartsFromYaml(yamlContent: string): { firstName: strin
   }
 }
 
-async function fetchProfileIdentity(userId: string): Promise<ProfileIdentityRow | null> {
+/** Tells a missing profile (`row: null`) apart from a failed read (`ok: false`). */
+async function fetchProfileIdentity(userId: string): Promise<{ ok: true; row: ProfileIdentityRow | null } | { ok: false }> {
   const result = await queryTable<ProfileIdentityRow>({
     table: "profiles",
     select: PROFILE_IDENTITY_SELECT,
     useServiceRole: true,
     query: `id=eq.${encodeURIComponent(userId)}&limit=1`,
   });
-
-  if (!result.data || result.error) {
-    return null;
-  }
-  return result.data[0] || null;
+  return !result.data || result.error ? { ok: false } : { ok: true, row: result.data[0] || null };
 }
 
 async function updateProfileIdentity(
@@ -743,7 +816,11 @@ async function syncProfileNameFromResumeYaml(
     return true;
   }
 
-  const profile = await fetchProfileIdentity(userId);
+  // No profile: nothing to sync. Manual mode: the user owns the name. A failed
+  // read is neither, so the save reports the step as incomplete.
+  const read = await fetchProfileIdentity(userId);
+  if (!read.ok) return false;
+  const profile = read.row;
   if (!profile || normalizeNameSyncMode(profile.name_sync_mode) === "manual") {
     return true;
   }
@@ -874,18 +951,18 @@ export async function fetchResumeRevisionYaml(
 }
 
 export async function fetchResumeDocumentsForUser(userId: string): Promise<ResumeDocumentRow[]> {
+  return (await queryResumeDocumentsForUser(userId)) ?? [];
+}
+
+/** `null` when the query failed, as opposed to `[]` for an account without documents. */
+async function queryResumeDocumentsForUser(userId: string): Promise<ResumeDocumentRow[] | null> {
   const result = await queryTable<ResumeDocumentRow>({
     table: "resume_documents",
     select: RESUME_DOCUMENT_SELECT,
     useServiceRole: true,
     query: `user_id=eq.${encodeURIComponent(userId)}&order=updated_at.desc`,
   });
-
-  if (!result.data || result.error) {
-    return [];
-  }
-
-  return result.data;
+  return result.error || !result.data ? null : result.data;
 }
 
 async function ensureResumeDocumentRecord(
@@ -893,10 +970,14 @@ async function ensureResumeDocumentRecord(
   userId: string,
   locale: ResumeLocale,
   fallbackName: string,
+  sourceYamlContent?: string,
 ): Promise<ResumeDocumentPayload | null> {
   let document = await fetchDocumentByLocale(accessToken, userId, locale);
 
   if (!document) {
+    const seedYaml = sourceYamlContent
+      ? dumpResumeYaml(buildLanguageTemplate(parseRawResumeYaml(sourceYamlContent)))
+      : dumpResumeYaml(parseRawResumeYaml(buildDefaultResumeYaml(fallbackName)));
     const insertResult = await insertTable({
       table: "resume_documents",
       accessToken,
@@ -904,7 +985,7 @@ async function ensureResumeDocumentRecord(
         user_id: userId,
         locale,
         title: "Master resume",
-        yaml_content: buildDefaultResumeYaml(fallbackName),
+        yaml_content: seedYaml,
         schema_version: 1,
         created_by: userId,
       },
@@ -970,6 +1051,25 @@ export async function fetchResumeLanguageVersionsForUser(userId: string): Promis
   }));
 }
 
+// The "master resume" is whichever document the user actually marked as
+// their default locale (resume_user_locales.is_default) — not a hardcoded
+// "en", which silently picked an empty English stub over a fully filled PL
+// document for PL-first accounts (ocv-0177: this broke Create CV Version,
+// the ATS score, and language switching, since every one of them treats
+// this document as the source of truth for section options/selection).
+export function pickMasterResumeDocument(
+  documents: ResumeDocumentRow[],
+  languages: Pick<ResumeUserLocaleRow, "code" | "is_default">[],
+): ResumeDocumentRow | null {
+  const defaultLocaleCode = languages.find((language) => language.is_default)?.code;
+  return (
+    documents.find((document) => document.locale === defaultLocaleCode) ||
+    documents.find((document) => document.locale === "en") ||
+    documents[0] ||
+    null
+  );
+}
+
 export function buildResumeDocumentFromPreset(yamlContent: string, selection: ResumePresetSelection): ResumeDocument | null {
   return buildPublishedResumeDocument(yamlContent, selection);
 }
@@ -1023,12 +1123,27 @@ export async function fetchResumePresetsForUser(userId: string): Promise<ResumeP
     return {
       ...preset,
       selection: normalizeResumePresetSelection(preset.selection),
+      // Keep '{}' distinct from a fully specified default style: it means
+      // this version inherits its source document's style.
+      style_settings: preset.style_settings,
       canonical_public_path: canonicalPublicPath,
+      published_locales: link ? normalizePublishedLocales(link) : undefined,
     };
   });
 }
 
-async function fetchResumePresetVariants(presetId: string): Promise<ResumePresetVariantRow[]> {
+export async function fetchPrivateResumePresetIdsForUser(userId: string): Promise<string[] | null> {
+  const result = await queryTable<Pick<ResumePresetRow, "id" | "is_public">>({
+    table: "resume_presets",
+    select: "id,is_public",
+    useServiceRole: true,
+    query: `user_id=eq.${encodeURIComponent(userId)}`,
+  });
+  if (result.error || !result.data) return null;
+  return result.data.filter((preset) => !preset.is_public).map((preset) => preset.id);
+}
+
+async function fetchResumePresetVariants(presetId: string, strictRead = false): Promise<ResumePresetVariantRow[]> {
   const result = await queryTable<ResumePresetVariantRow>({
     table: "resume_preset_variants",
     select: RESUME_PRESET_VARIANT_SELECT,
@@ -1037,6 +1152,7 @@ async function fetchResumePresetVariants(presetId: string): Promise<ResumePreset
   });
 
   if (!result.data || result.error) {
+    if (strictRead) throw new Error("CV language variants could not be read. Try again.");
     return [];
   }
 
@@ -1056,7 +1172,7 @@ async function upsertResumePresetVariant(
   selection: ResumePresetSelection,
 ): Promise<void> {
   const locale = normalizeLocale(document.locale);
-  const variants = await fetchResumePresetVariants(preset.id);
+  const variants = await fetchResumePresetVariants(preset.id, true);
   const existing = variants.find((variant) => variant.locale === locale);
   const values = {
     preset_id: preset.id,
@@ -1131,7 +1247,26 @@ export async function importResumePresetVariant(
   if (!document) {
     return false;
   }
-  await upsertResumePresetVariant(accessToken, userId, preset, document, selection);
+  // The bundle's selection indexes were built against the document as it
+  // stood in the export. Import synchronizes every non-default stored
+  // document to the new default's linkage before this runs (see
+  // switchDefaultResumeLocale), which can reorder that document's arrays —
+  // storing the selection verbatim could then point at a different,
+  // unselected entry. Re-clamp against the document actually being stored
+  // against, exactly like publishResumePreset does for the same reason.
+  let rawDocument: unknown;
+  try {
+    rawDocument = yaml.load(document.yaml_content);
+  } catch {
+    return false;
+  }
+  const clamped = clampResumeSelectionToRawDocument(rawDocument, selection, {
+    translation: locale !== normalizeLocale(preset.default_locale),
+  });
+  if (!clamped) {
+    return false;
+  }
+  await upsertResumePresetVariant(accessToken, userId, preset, document, clamped);
   return true;
 }
 
@@ -1206,6 +1341,17 @@ type ResolvedSnapshotLocales = {
   activeLocaleRow: ResumePublishedCvLocaleRow & { locale: ResumeLocale; selection: ResumePresetSelection };
 };
 
+function isTranslatedSnapshotLocale(
+  row: ResumePublishedCvLocaleRow,
+  snapshot: ResumePublishedCvRow,
+  defaultLocale: ResumeLocale,
+): boolean {
+  if (snapshot.source_document_id && row.source_document_id) {
+    return row.source_document_id !== snapshot.source_document_id;
+  }
+  return row.locale !== defaultLocale;
+}
+
 async function resolveSnapshotLocales(
   link: ResumePublicLinkRow,
   snapshot: ResumePublishedCvRow,
@@ -1240,7 +1386,9 @@ async function resolveSnapshotLocales(
       selection: normalizeResumePresetSelection(row.selection || snapshot.selection),
     }))
     .filter((row) => allowedLocales.has(row.locale))
-    .filter((row) => Boolean(buildResumeDocumentFromPreset(row.yaml_content, row.selection)));
+    .filter((row) => Boolean(buildPublishedResumeDocument(row.yaml_content, row.selection, {
+      translation: isTranslatedSnapshotLocale(row, snapshot, defaultLocale),
+    })));
   if (localeRows.length === 0) {
     return null;
   }
@@ -1298,7 +1446,9 @@ async function fetchPublishedResumeBySnapshotLink(
 
   const { defaultLocale, localeRows, activeLocaleRow } = resolved;
   const activeSelection = normalizeResumePresetSelection(activeLocaleRow.selection || snapshot.selection);
-  const resume = buildResumeDocumentFromPreset(activeLocaleRow.yaml_content, activeSelection);
+  const resume = buildPublishedResumeDocument(activeLocaleRow.yaml_content, activeSelection, {
+    translation: isTranslatedSnapshotLocale(activeLocaleRow, snapshot, normalizeLocale(link.default_locale || snapshot.default_locale)),
+  });
   if (!resume) {
     return null;
   }
@@ -1349,7 +1499,7 @@ export async function fetchPublishedResumePresetByPublicLink(
     published,
     personSlug: link.person_slug || personSlug,
     publicId: link.public_id || publicId,
-    allowIndexing: Boolean(link.allow_indexing),
+    allowIndexing: await resolveEffectiveAllowIndexing(link),
     defaultLocale: published.preset.default_locale,
     availableLocales: published.languages.map((language) => language.code),
   };
@@ -1402,6 +1552,7 @@ export async function fetchPublishedResumeExportByPublicLink(
   const exportContent = buildPublishedExportContent(
     activeLocaleRow.yaml_content,
     activeLocaleRow.selection || snapshot.selection,
+    { translation: isTranslatedSnapshotLocale(activeLocaleRow, snapshot, normalizeLocale(link.default_locale || snapshot.default_locale)) },
   );
   if (!exportContent) {
     return null;
@@ -1415,7 +1566,7 @@ export async function fetchPublishedResumeExportByPublicLink(
     cvStyle: normalizeResumeStyle(activeLocaleRow.style_settings),
     defaultLocale,
     availableLocales: Array.from(allowedLocales),
-    allowIndexing: Boolean(link.allow_indexing),
+    allowIndexing: await resolveEffectiveAllowIndexing(link),
     schemaVersion: Number(activeLocaleRow.schema_version) || Number(snapshot.schema_version) || 1,
     openCvYamlContractVersion: snapshot.open_cv_yaml_contract_version,
     yamlContent: exportContent.yamlContent,
@@ -1448,7 +1599,7 @@ export async function fetchResumeExportByPresetId(
     personSlug: "user",
     publicId: preset.id,
     locale: preset.default_locale,
-    cvStyle: normalizeResumeStyle(document.style_settings),
+    cvStyle: normalizeResumeStyle(presetStyleSource(preset.style_settings, document.style_settings)),
     defaultLocale: preset.default_locale,
     availableLocales: [preset.default_locale],
     allowIndexing: false,
@@ -1460,19 +1611,50 @@ export async function fetchResumeExportByPresetId(
   };
 }
 
-export async function fetchIndexablePublicLinksForSitemap(): Promise<PublicSitemapLink[]> {
-  const result = await queryTable<ResumePublicLinkRow>({
-    table: "resume_public_links",
-    select: RESUME_PUBLIC_LINK_SELECT,
-    useServiceRole: true,
-    query: "is_active=eq.true&status=eq.active&allow_indexing=eq.true&order=updated_at.desc",
-  });
+const SITEMAP_PAGE_SIZE = 1000;
+const SITEMAP_MAX_LINKS = 49_000;
 
-  if (!result.data || result.error) {
+// The one place that turns a link's stored opt-in into the effective indexing
+// decision (metadata, sitemap, JSON-LD, exports): paused platform-wide unless
+// the fail-closed flag is on (ADR 0001/0005).
+export async function resolveEffectiveAllowIndexing(link: { allow_indexing?: boolean | null }): Promise<boolean> {
+  return Boolean(link.allow_indexing) && (await isPublicCvIndexingEnabled());
+}
+
+// What save/publish store as the opt-in. While indexing is paused the UI hides the
+// control and sends nothing, so the stored choice is kept (and a new opt-in is
+// ignored) instead of being overwritten with false; reads still go through
+// resolveEffectiveAllowIndexing, so nothing becomes indexable.
+async function storedAllowIndexing(requested: boolean | undefined, current: boolean | null | undefined): Promise<boolean> {
+  return (await isPublicCvIndexingEnabled()) ? Boolean(requested) : Boolean(current);
+}
+
+export async function fetchIndexablePublicLinksForSitemap(): Promise<PublicSitemapLink[]> {
+  if (!(await isPublicCvIndexingEnabled())) {
     return [];
   }
+  const rows: ResumePublicLinkRow[] = [];
+  // Reads one row past the cap so an over-limit table is detected instead of silently cut.
+  for (let offset = 0; offset <= SITEMAP_MAX_LINKS; offset += SITEMAP_PAGE_SIZE) {
+    const pageSize = Math.min(SITEMAP_PAGE_SIZE, SITEMAP_MAX_LINKS + 1 - offset);
+    const result = await queryTable<ResumePublicLinkRow>({
+      table: "resume_public_links",
+      select: RESUME_PUBLIC_LINK_SELECT,
+      useServiceRole: true,
+      query: `is_active=eq.true&status=eq.active&allow_indexing=eq.true&order=updated_at.desc,id.asc&limit=${pageSize}&offset=${offset}`,
+    });
+    if (!result.data || result.error) {
+      throw new Error("Sitemap: failed to load public CV links.");
+    }
+    rows.push(...result.data);
+    if (result.data.length < pageSize) break;
+  }
+  // ponytail: fail loudly at the 50,000-URL sitemap limit; add a sitemap index (generateSitemaps) when this fires.
+  if (rows.length > SITEMAP_MAX_LINKS) {
+    throw new Error(`Sitemap: more than ${SITEMAP_MAX_LINKS} indexable public CV links; a sitemap index is required.`);
+  }
 
-  return result.data
+  return rows
     .filter((link) => Boolean(link.person_slug && link.public_id))
     .map((link) => {
       const defaultLocale = normalizeLocale(link.default_locale || "en");
@@ -1487,14 +1669,28 @@ export async function fetchIndexablePublicLinksForSitemap(): Promise<PublicSitem
 }
 
 export async function setDefaultResumeLocaleForUser(accessToken: string, userId: string, localeInput: string): Promise<boolean> {
+  return (await switchDefaultResumeLocale(accessToken, userId, localeInput)).ok;
+}
+
+/**
+ * Makes a language the default. Versions are parallel lists (ADR 0024), so no
+ * document is rewritten: only the default flags move.
+ */
+export async function switchDefaultResumeLocale(
+  accessToken: string,
+  userId: string,
+  localeInput: string,
+): Promise<{ ok: boolean }> {
   const locale = normalizeLocale(localeInput);
   const locales = await fetchResumeUserLocalesForUser(userId, { accessToken });
   if (!locales.some((entry) => entry.code === locale)) {
-    return false;
+    return { ok: false };
   }
 
   const currentDefault = locales.find((entry) => entry.is_default)?.code || null;
   if (currentDefault && currentDefault !== locale) {
+    const targetDocument = await fetchDocumentByLocale(accessToken, userId, locale);
+    if (!targetDocument) return { ok: false };
     const clearCurrent = await updateTable({
       table: "resume_user_locales",
       accessToken,
@@ -1505,7 +1701,7 @@ export async function setDefaultResumeLocaleForUser(accessToken: string, userId:
       },
     });
     if (clearCurrent.error) {
-      return false;
+      return { ok: false };
     }
   }
 
@@ -1519,7 +1715,7 @@ export async function setDefaultResumeLocaleForUser(accessToken: string, userId:
     },
   });
   if (setNext.error || !setNext.data || !setNext.data[0]) {
-    return false;
+    return { ok: false };
   }
 
   const presetsResult = await updateTable({
@@ -1547,7 +1743,7 @@ export async function setDefaultResumeLocaleForUser(accessToken: string, userId:
     ),
   );
 
-  return !presetsResult.error;
+  return { ok: !presetsResult.error };
 }
 
 async function fetchDocumentById(accessToken: string, documentId: string, userId: string): Promise<ResumeDocumentRow | null> {
@@ -1572,13 +1768,14 @@ export async function saveResumePreset(
     documentId: string;
     title: string;
     selection: ResumePresetSelection;
-    isPublic?: boolean;
+    styleSettings?: unknown;
     allowIndexing?: boolean;
     aiGenerated?: boolean;
     defaultLocale?: ResumeLocale;
   },
 ): Promise<ResumePresetRow | null> {
-  if (payload.presetId && (await fetchResumePresetById(accessToken, userId, payload.presetId))?.onboarding_test_run_id) return null;
+  const existingPreset = payload.presetId ? await fetchResumePresetById(accessToken, userId, payload.presetId) : null;
+  if (payload.presetId && existingPreset?.onboarding_test_run_id) return null;
   const document = await fetchDocumentById(accessToken, payload.documentId, userId);
   if (!document) {
     return null;
@@ -1590,13 +1787,19 @@ export async function saveResumePreset(
   }
 
   const title = payload.title.trim() || "Untitled preset";
+  const styleSource = payload.styleSettings ?? existingPreset?.style_settings ?? document.style_settings;
+  const styleSettings = styleSource && typeof styleSource === "object" && !Array.isArray(styleSource) && Object.keys(styleSource).length === 0
+    ? {}
+    : normalizeResumeStyle(styleSource);
   const values = {
     document_id: document.id,
     user_id: userId,
     title,
     selection: payload.selection as unknown as Record<string, unknown>,
-    is_public: Boolean(payload.isPublic),
-    allow_indexing: Boolean(payload.allowIndexing),
+    style_settings: styleSettings,
+    // Only the publish and unpublish RPCs change this, together with the link.
+    is_public: existingPreset?.is_public ?? false,
+    allow_indexing: await storedAllowIndexing(payload.allowIndexing, existingPreset?.allow_indexing),
     ai_generated: Boolean(payload.aiGenerated),
     default_locale: normalizeLocale(payload.defaultLocale || document.locale),
   };
@@ -1625,9 +1828,24 @@ export async function saveResumePreset(
   const preset = {
     ...row,
     selection: normalizeResumePresetSelection(row.selection),
+    style_settings: row.style_settings ?? styleSettings,
   };
   await upsertResumePresetVariant(accessToken, userId, preset, document, payload.selection);
   return preset;
+}
+
+function normalizePublishedLocales(link: ResumePublicLinkRow): ResumeLocale[] {
+  return Array.from(new Set((link.available_locales ?? []).map((locale) => normalizeLocale(locale))));
+}
+
+async function fetchActivePresetLink(userId: string, presetId: string): Promise<ResumePublicLinkRow | null> {
+  const linkResult = await queryTable<ResumePublicLinkRow>({
+    table: "resume_public_links",
+    select: RESUME_PUBLIC_LINK_SELECT,
+    useServiceRole: true,
+    query: `preset_id=eq.${encodeURIComponent(presetId)}&user_id=eq.${encodeURIComponent(userId)}&status=eq.active&is_active=eq.true&limit=1`,
+  });
+  return linkResult.data?.[0] ?? null;
 }
 
 async function fetchResumePresetById(accessToken: string, userId: string, presetId: string): Promise<ResumePresetRow | null> {
@@ -1644,21 +1862,17 @@ async function fetchResumePresetById(accessToken: string, userId: string, preset
     ...result.data[0],
     default_locale: normalizeLocale(result.data[0].default_locale),
     selection: normalizeResumePresetSelection(result.data[0].selection),
+    style_settings: result.data[0].style_settings,
   };
 
-  const linkResult = await queryTable<ResumePublicLinkRow>({
-    table: "resume_public_links",
-    select: RESUME_PUBLIC_LINK_SELECT,
-    useServiceRole: true,
-    query: `preset_id=eq.${encodeURIComponent(presetId)}&user_id=eq.${encodeURIComponent(userId)}&status=eq.active&is_active=eq.true&limit=1`,
-  });
-  const link = linkResult.data?.[0] ?? null;
+  const link = await fetchActivePresetLink(userId, presetId);
   return {
     ...preset,
     canonical_public_path:
       link?.person_slug && link?.public_id
         ? `/${encodeURIComponent(link.person_slug)}/${encodeURIComponent(link.public_id)}`
         : null,
+    published_locales: link ? normalizePublishedLocales(link) : undefined,
   };
 }
 
@@ -1693,6 +1907,42 @@ export async function publishResumePreset(
   const baseDocument = documentById.get(existingPreset.document_id);
   if (!baseDocument) throw new Error(`[publish:step=fetchDocument] document ${existingPreset.document_id} not found (docs returned: ${documents.length})`);
 
+  const explicitLocales = Array.from(new Set(payload.selectedLocales.map((locale) => normalizeLocale(locale))));
+  if (explicitLocales.length === 0) throw new Error("[publish:step=locales] selectedLocales empty after normalization");
+  const requestedDefaultLocale = normalizeLocale(payload.defaultLocale || existingPreset.default_locale || baseDocument.locale);
+  if (!explicitLocales.includes(requestedDefaultLocale)) throw new Error(`[publish:step=defaultLocale] ${requestedDefaultLocale} not in ${explicitLocales.join(",")}`);
+
+  // The snapshot RPC copies coalesce(variant.selection, preset.selection) per
+  // locale (ADR 0009). The base selection is indexed against the source
+  // document, so on a locale document with fewer entries it can never be
+  // applied and the public route 404s for that language. Materialize a variant
+  // for every selected locale with the selection clamped to that locale's
+  // document. Publishing is fail-closed: a successful response means every
+  // explicitly selected locale was included in the snapshot.
+  const documentByLocale = new Map(documents.map((document) => [normalizeLocale(document.locale), document]));
+  const variants = await fetchResumePresetVariants(existingPreset.id, true);
+  const plannedVariants: Array<{ document: ResumeDocumentRow; selection: ResumePresetSelection }> = [];
+  for (const locale of explicitLocales) {
+    const localeDocument = documentByLocale.get(locale);
+    let effectiveSelection: ResumePresetSelection | null = null;
+    if (localeDocument) {
+      const sourceSelection = variants.find((variant) => variant.locale === locale)?.selection || existingPreset.selection;
+      try {
+        effectiveSelection = clampResumeSelectionToRawDocument(yaml.load(localeDocument.yaml_content), sourceSelection, {
+          translation: locale !== normalizeLocale(baseDocument.locale),
+        });
+      } catch {
+        effectiveSelection = null;
+      }
+    }
+    if (!effectiveSelection) {
+      throw new Error(`[publish:step=localeSelection] selection cannot be applied to ${locale} document`);
+    }
+    plannedVariants.push({ document: localeDocument!, selection: effectiveSelection });
+  }
+  const parityIssues = storedParityIssues(plannedVariants.map((planned) => planned.document), requestedDefaultLocale);
+  if (parityIssues.length) throw new ResumeParityError(parityIssues);
+
   const profileSynced = await syncProfileNameFromResumeYaml(accessToken, userId, baseDocument.yaml_content, {
     updatePersonSlug: true,
   });
@@ -1701,42 +1951,15 @@ export async function publishResumePreset(
   const publicIdentityReady = await refreshProfilePersonSlugForPublish(accessToken, userId);
   if (!publicIdentityReady) throw new Error("[publish:step=refreshSlug] fetchProfileIdentity returned null or updateProfileIdentity returned no rows");
 
-  const explicitLocales = Array.from(new Set(payload.selectedLocales.map((locale) => normalizeLocale(locale))));
-  if (explicitLocales.length === 0) throw new Error("[publish:step=locales] selectedLocales empty after normalization");
-  const requestedDefaultLocale = normalizeLocale(payload.defaultLocale || existingPreset.default_locale || baseDocument.locale);
-  if (!explicitLocales.includes(requestedDefaultLocale)) throw new Error(`[publish:step=defaultLocale] ${requestedDefaultLocale} not in ${explicitLocales.join(",")}`);
-
-  // The snapshot RPC copies coalesce(variant.selection, preset.selection) per
-  // locale (ADR 0009). The base selection is indexed against the default-locale
-  // document, so on a locale document with fewer entries it can never be
-  // applied and the public route 404s for that language. Materialize a variant
-  // for every selected locale with the selection clamped to that locale's
-  // document. Publishing is fail-closed: a successful response means every
-  // explicitly selected locale was included in the snapshot.
-  const documentByLocale = new Map(documents.map((document) => [normalizeLocale(document.locale), document]));
-  const variants = await fetchResumePresetVariants(existingPreset.id);
-  for (const locale of explicitLocales) {
-    const localeDocument = documentByLocale.get(locale);
-    let effectiveSelection: ResumePresetSelection | null = null;
-    if (localeDocument) {
-      const sourceSelection = variants.find((variant) => variant.locale === locale)?.selection || existingPreset.selection;
-      try {
-        effectiveSelection = clampResumeSelectionToRawDocument(yaml.load(localeDocument.yaml_content), sourceSelection);
-      } catch {
-        effectiveSelection = null;
-      }
-    }
-    if (!effectiveSelection) {
-      throw new Error(`[publish:step=localeSelection] selection cannot be applied to ${locale} document`);
-    }
-    await upsertResumePresetVariant(accessToken, userId, existingPreset, localeDocument!, effectiveSelection);
+  for (const planned of plannedVariants) {
+    await upsertResumePresetVariant(accessToken, userId, existingPreset, planned.document, planned.selection);
   }
 
   const rpcResult = await callRpc<string>({
     functionName: "publish_resume_saved_version",
     payload: {
       input_preset_id: existingPreset.id,
-      input_allow_indexing: payload.allowIndexing,
+      input_allow_indexing: await storedAllowIndexing(payload.allowIndexing, existingPreset.allow_indexing),
       input_ai_generated: Boolean(payload.aiGenerated || existingPreset.ai_generated),
       input_default_locale: requestedDefaultLocale,
       input_selected_locales: explicitLocales,
@@ -1747,6 +1970,39 @@ export async function publishResumePreset(
   if (!rpcResult.data) throw new Error("[publish:step=rpc] publish_resume_saved_version returned no data");
 
   return fetchResumePresetById(accessToken, userId, presetId);
+}
+
+/**
+ * Replaces the content under a version's existing link with its current saved
+ * state. Without an explicit choice the languages come from what is already
+ * published, so an update never exposes a language the link did not carry.
+ */
+export async function republishResumePreset(
+  accessToken: string,
+  userId: string,
+  presetId: string,
+  choice?: { selectedLocales: string[]; defaultLocale: string },
+): Promise<ResumePresetRow | null> {
+  const preset = await fetchResumePresetById(accessToken, userId, presetId);
+  if (!preset) throw new Error("[republish] preset not found or access denied");
+  const link = preset.is_public ? await fetchActivePresetLink(userId, presetId) : null;
+  if (!link?.available_locales?.length) throw new Error("This LiveCV version is not published, so there is no link to update.");
+
+  const fromLink = normalizeLocales(link.available_locales, preset.default_locale);
+  const selectedLocales = choice ? Array.from(new Set(choice.selectedLocales.map((locale) => normalizeLocale(locale)))) : fromLink;
+  if (selectedLocales.length === 0) throw new Error("At least one selectedLocales entry is required.");
+  const defaultLocale = choice
+    ? normalizeLocale(choice.defaultLocale)
+    : fromLink.includes(preset.default_locale)
+      ? preset.default_locale
+      : normalizeLocale(link.default_locale || fromLink[0]);
+  if (!selectedLocales.includes(defaultLocale)) throw new Error("defaultLocale must be one of selectedLocales.");
+  return publishResumePreset(accessToken, userId, presetId, {
+    allowIndexing: preset.allow_indexing,
+    aiGenerated: preset.ai_generated,
+    defaultLocale,
+    selectedLocales,
+  });
 }
 
 export async function unpublishResumePreset(accessToken: string, userId: string, presetId: string): Promise<ResumePresetRow | null> {
@@ -1804,7 +2060,71 @@ export async function ensureResumeDocument(
     return null;
   }
 
-  return ensureResumeDocumentRecord(accessToken, userId, locale, fallbackName);
+  const defaultLocale = locales.find((entry) => entry.is_default)?.code || locale;
+  const sourceDocument = defaultLocale !== locale ? await fetchDocumentByLocale(accessToken, userId, defaultLocale) : null;
+  return ensureResumeDocumentRecord(accessToken, userId, locale, fallbackName, sourceDocument?.yaml_content);
+}
+
+/**
+ * Writes only if the row is still the version that was read (compare-and-swap on
+ * `updated_at`, which the `touch_updated_at` trigger bumps on every write).
+ * Returns the new row, `null` on a database error, and throws on a lost race.
+ */
+async function updateResumeDocumentIfUnchanged(
+  accessToken: string,
+  document: ResumeDocumentRow,
+  values: Record<string, unknown>,
+): Promise<ResumeDocumentRow | null> {
+  const result = await updateTable({
+    table: "resume_documents",
+    accessToken,
+    query: `id=eq.${encodeURIComponent(document.id)}&updated_at=eq.${encodeURIComponent(document.updated_at)}`,
+    values: { ...values, updated_at: new Date().toISOString() },
+  });
+  if (result.error || !result.data) return null;
+  if (!result.data[0]) throw new ResumeDocumentConflictError(document.locale);
+  return result.data[0] as unknown as ResumeDocumentRow;
+}
+
+/**
+ * Records a revision unless the latest one already holds this exact content,
+ * so a retry after a failed revision call completes the history without
+ * duplicating it. Returns false when the history could not be read or written.
+ */
+async function ensureResumeRevision(accessToken: string, document: ResumeDocumentRow, changeNote: string): Promise<boolean> {
+  const latest = await queryTable<{ yaml_content: string; title: string }>({
+    table: "resume_revisions",
+    select: "yaml_content,title",
+    accessToken,
+    query: `document_id=eq.${encodeURIComponent(document.id)}&order=revision_number.desc&limit=1`,
+  });
+  if (latest.error || !latest.data) return false;
+  const current = latest.data[0];
+  if (current && current.yaml_content === document.yaml_content && current.title === document.title) return true;
+  const revisionResult = await callRpc<number>({
+    functionName: "create_resume_revision",
+    payload: { input_document_id: document.id, input_change_note: changeNote },
+    accessToken,
+  });
+  if (revisionResult.error || !revisionResult.data) return false;
+  return true;
+}
+
+function assertResumeDocumentBase(locale: ResumeLocale, document: ResumeDocumentRow | null, baseUpdatedAt: string | null | undefined): void {
+  if (baseUpdatedAt === undefined) return;
+  if ((document?.updated_at ?? null) !== baseUpdatedAt) throw new ResumeDocumentConflictError(locale);
+}
+
+async function prepareResumeLanguageYaml(
+  accessToken: string,
+  userId: string,
+  locale: ResumeLocale,
+  yamlContent: string,
+): Promise<{ yamlContent: string; document: ResumeDocumentRow | null; defaultLocale: ResumeLocale }> {
+  const locales = await fetchResumeUserLocalesForUser(userId, { accessToken });
+  const defaultLocale = locales.find((entry) => entry.is_default)?.code || locale;
+  const document = await fetchDocumentByLocale(accessToken, userId, locale);
+  return { yamlContent: dumpResumeYaml(parseRawResumeYaml(yamlContent)), document, defaultLocale };
 }
 
 export async function publishResumeDocument(
@@ -1816,10 +2136,21 @@ export async function publishResumeDocument(
     title: string;
     styleSettings?: unknown;
     changeNote: string;
+    /** `updated_at` of the version the editor changed; `null` when it had none. Omitted: no check. */
+    baseUpdatedAt?: string | null;
   },
 ): Promise<ResumeDocumentPayload | null> {
   const locale = normalizeLocale(localeInput);
+  let preparedYamlContent: string;
   let document = await fetchDocumentByLocale(accessToken, userId, locale);
+  try {
+    const prepared = await prepareResumeLanguageYaml(accessToken, userId, locale, payload.yamlContent);
+    preparedYamlContent = prepared.yamlContent;
+    document = prepared.document;
+  } catch {
+    return null;
+  }
+  assertResumeDocumentBase(locale, document, payload.baseUpdatedAt);
 
   const title = payload.title.trim() || "Master resume";
   if (!document) {
@@ -1830,7 +2161,7 @@ export async function publishResumeDocument(
         user_id: userId,
         locale,
         title,
-        yaml_content: payload.yamlContent,
+        yaml_content: preparedYamlContent,
         schema_version: 1,
         style_settings: normalizeResumeStyle(payload.styleSettings),
         created_by: userId,
@@ -1840,52 +2171,45 @@ export async function publishResumeDocument(
       return null;
     }
     document = insertResult.data[0] as unknown as ResumeDocumentRow;
-  } else {
-    const updateResult = await updateTable({
-      table: "resume_documents",
-      accessToken,
-      query: `id=eq.${encodeURIComponent(document.id)}`,
-      values: {
-        title,
-        yaml_content: payload.yamlContent,
-        style_settings: normalizeResumeStyle(payload.styleSettings),
-        updated_at: new Date().toISOString(),
-      },
+  } else if (!isStoredResumeDocument(document, title, preparedYamlContent, payload.styleSettings)) {
+    const updated = await updateResumeDocumentIfUnchanged(accessToken, document, {
+      title,
+      yaml_content: preparedYamlContent,
+      style_settings: normalizeResumeStyle(payload.styleSettings),
     });
-    if (!updateResult.data || updateResult.error) {
+    if (!updated) {
       return null;
     }
-    document = updateResult.data[0] as unknown as ResumeDocumentRow;
+    document = updated;
   }
 
-  const revisionResult = await callRpc<number>({
-    functionName: "create_resume_revision",
-    payload: {
-      input_document_id: document.id,
-      input_change_note: payload.changeNote || "Publish",
-    },
-    accessToken,
-  });
-  if (revisionResult.error || !revisionResult.data) {
-    return null;
+  // The document is stored from here on. Each remaining step is idempotent, so a
+  // failure is reported with the stored version and a plain retry finishes it.
+  const incomplete: ResumeSaveStep[] = [];
+  if (!(await ensureResumeRevision(accessToken, document, payload.changeNote || "Publish"))) {
+    incomplete.push("revision");
   }
 
-  const profileSynced = await syncProfileNameFromResumeYaml(accessToken, userId, payload.yamlContent, {
+  const profileSynced = await syncProfileNameFromResumeYaml(accessToken, userId, preparedYamlContent, {
     updatePersonSlug: true,
-  });
-  if (!profileSynced) {
-    return null;
-  }
-  const publicIdentityReady = await refreshProfilePersonSlugForPublish(accessToken, userId);
-  if (!publicIdentityReady) {
-    return null;
-  }
+  }).catch(() => false);
+  if (!profileSynced) incomplete.push("profile");
+  const publicIdentityReady = await refreshProfilePersonSlugForPublish(accessToken, userId).catch(() => false);
+  if (!publicIdentityReady) incomplete.push("public-identity");
 
   const revisions = await fetchRevisions(accessToken, document.id);
   return {
     document,
     revisions,
+    incomplete,
   };
+}
+
+/** A retry of an already stored save must not write (and version) the document again. */
+function isStoredResumeDocument(document: ResumeDocumentRow, title: string, yamlContent: string, styleSettings: unknown): boolean {
+  return document.title === title
+    && document.yaml_content === yamlContent
+    && JSON.stringify(normalizeResumeStyle(document.style_settings)) === JSON.stringify(normalizeResumeStyle(styleSettings));
 }
 
 export async function saveResumeDraftDocument(
@@ -1898,7 +2222,9 @@ export async function saveResumeDraftDocument(
   },
 ): Promise<ResumeDocumentPayload | null> {
   const locale = normalizeLocale(localeInput);
-  let document = await fetchDocumentByLocale(accessToken, userId, locale);
+  const prepared = await prepareResumeLanguageYaml(accessToken, userId, locale, payload.yamlContent);
+  const preparedYamlContent = prepared.yamlContent;
+  let document = prepared.document;
 
   const title = payload.title.trim() || "Master resume draft";
   if (!document) {
@@ -1909,7 +2235,7 @@ export async function saveResumeDraftDocument(
         user_id: userId,
         locale,
         title,
-        yaml_content: payload.yamlContent,
+        yaml_content: preparedYamlContent,
         schema_version: 1,
         created_by: userId,
       },
@@ -1919,23 +2245,14 @@ export async function saveResumeDraftDocument(
     }
     document = insertResult.data[0] as unknown as ResumeDocumentRow;
   } else {
-    const updateResult = await updateTable({
-      table: "resume_documents",
-      accessToken,
-      query: `id=eq.${encodeURIComponent(document.id)}`,
-      values: {
-        title,
-        yaml_content: payload.yamlContent,
-        updated_at: new Date().toISOString(),
-      },
-    });
-    if (!updateResult.data || updateResult.error) {
+    const updated = await updateResumeDocumentIfUnchanged(accessToken, document, { title, yaml_content: preparedYamlContent });
+    if (!updated) {
       return null;
     }
-    document = updateResult.data[0] as unknown as ResumeDocumentRow;
+    document = updated;
   }
 
-  const profileSynced = await syncProfileNameFromResumeYaml(accessToken, userId, payload.yamlContent, {
+  const profileSynced = await syncProfileNameFromResumeYaml(accessToken, userId, preparedYamlContent, {
     updatePersonSlug: true,
   });
   if (!profileSynced) {
@@ -1949,6 +2266,89 @@ export async function saveResumeDraftDocument(
   };
 }
 
+export type ImportLanguagesAndDocumentsResult =
+  | { ok: true }
+  | { ok: false; status: number; error: string; code?: string; parityIssues?: ParityIssue[] };
+
+/**
+ * Everything an import will write is checked before its first write: the versions
+ * that remain after the import (the bundle's documents plus the stored ones it
+ * does not replace) must be parallel lists (ADR 0024).
+ */
+async function preflightImport(
+  accessToken: string,
+  userId: string,
+  bundle: Pick<UserDataBundle, "languages" | "documents">,
+): Promise<ImportLanguagesAndDocumentsResult | null> {
+  const currentDefault = (await fetchResumeUserLocalesForUser(userId, { accessToken })).find((entry) => entry.is_default)?.code ?? null;
+  const newDefault = bundle.languages.find((language) => language.is_default)?.code ?? currentDefault;
+  if (!newDefault) return null;
+  const stored = await queryResumeDocumentsForUser(userId);
+  if (!stored) return { ok: false, status: 500, error: "Import failed while reading the stored language versions." };
+
+  const remaining = new Map(stored.map((document) => [normalizeLocale(document.locale), document.yaml_content]));
+  for (const document of bundle.documents) remaining.set(normalizeLocale(document.locale), document.yaml_content);
+  if (!remaining.has(normalizeLocale(newDefault))) {
+    return { ok: false, status: 400, error: `Default language "${newDefault}" has no document in the import file.` };
+  }
+  const issues = storedParityIssues([...remaining].map(([locale, yamlContent]) => ({ locale, yaml_content: yamlContent })), newDefault);
+  if (!issues.length) return null;
+  return { ok: false, status: 409, code: "parity", error: RESUME_PARITY_MESSAGE, parityIssues: issues };
+}
+
+/**
+ * Applies the languages and master documents of a data bundle (ADR 0018). The
+ * languages are registered first, then every document is saved, and the bundle's
+ * default language is switched last, when its document exists.
+ */
+export async function importLanguagesAndDocuments(
+  accessToken: string,
+  userId: string,
+  bundle: Pick<UserDataBundle, "languages" | "documents">,
+  onDocumentSaved?: (saved: { locale: ResumeLocale; documentId: string; yamlContent: string }) => Promise<void> | void,
+): Promise<ImportLanguagesAndDocumentsResult> {
+  const preflight = await preflightImport(accessToken, userId, bundle);
+  if (preflight) return preflight;
+  for (const language of bundle.languages) {
+    const upserted = await upsertResumeUserLocale(
+      accessToken,
+      userId,
+      { code: language.code, label: language.label, shortLabel: language.short_label },
+      { setDefault: false },
+    );
+    if (!upserted) {
+      return { ok: false, status: 400, error: `Import failed while saving the "${language.code}" language version.` };
+    }
+  }
+
+  const defaultLocale = bundle.languages.find((language) => language.is_default)?.code ?? null;
+  for (const document of bundle.documents) {
+    let saved: ResumeDocumentPayload | null;
+    try {
+      saved = await saveResumeDraftDocument(accessToken, userId, document.locale, {
+        yamlContent: document.yaml_content,
+        title: document.title,
+      });
+    } catch (error) {
+      if (error instanceof ResumeDocumentConflictError) {
+        return { ok: false, status: 409, error: `Import stopped because the "${document.locale}" language version was changed during the import.` };
+      }
+      throw error;
+    }
+    if (!saved) {
+      return { ok: false, status: 500, error: `Import failed while saving the "${document.locale}" document.` };
+    }
+    await onDocumentSaved?.({ locale: document.locale, documentId: saved.document.id, yamlContent: document.yaml_content });
+  }
+
+  if (defaultLocale) {
+    const switched = await switchDefaultResumeLocale(accessToken, userId, defaultLocale);
+    if (!switched.ok) return { ok: false, status: 400, error: `Import failed while saving the "${defaultLocale}" language version.` };
+  }
+
+  return { ok: true };
+}
+
 export async function rollbackResumeDocument(
   accessToken: string,
   userId: string,
@@ -1956,6 +2356,18 @@ export async function rollbackResumeDocument(
   documentId: string,
   revisionNumber: number,
 ): Promise<ResumeDocumentPayload | null> {
+  const locale = normalizeLocale(localeInput);
+
+  // The restored version must stay parallel to the other versions of the CV.
+  const restoredYaml = await fetchResumeRevisionYaml(accessToken, documentId, revisionNumber);
+  const stored = await queryResumeDocumentsForUser(userId);
+  if (restoredYaml && stored) {
+    const defaultLocale = (await fetchResumeUserLocalesForUser(userId, { accessToken })).find((entry) => entry.is_default)?.code ?? locale;
+    const others = stored.filter((document) => normalizeLocale(document.locale) !== locale);
+    const issues = storedParityIssues([...others, { locale, yaml_content: restoredYaml }], defaultLocale);
+    if (issues.length) throw new ResumeParityError(issues);
+  }
+
   const rollbackResult = await callRpc<string>({
     functionName: "rollback_resume_document",
     payload: {
@@ -1969,7 +2381,6 @@ export async function rollbackResumeDocument(
     return null;
   }
 
-  const locale = normalizeLocale(localeInput);
   const document = await fetchDocumentByLocale(accessToken, userId, locale);
   if (!document) {
     return null;

@@ -1,24 +1,16 @@
 # OpenCiVera/OpenCVHub Claude Configuration
 
-**Last Updated:** 2026-09-08  
+**Last Updated:** 2026-09-14  
 **Phase Tracking:** See [docs/STATUS.md](docs/STATUS.md) for current phase, status, and roadmap  
 **Stack:** Next.js (App Router) + React + TypeScript + Supabase + Tailwind CSS
 
 ---
 
-## 🎯 Project Overview
+## 🎯 Project Overview & Architecture
 
-**OpenCiVera** is a full-stack SaaS resume/CV builder with:
-- **Master Resume Editor** (Phase D): Split-canvas YAML editor with live preview, revisioning, and rollback
-- **Published CV System**: Snapshot-based versioning with public links, SEO/AEO controls, and audit logging
-- **Authentication & RBAC**: Supabase auth with 4 role tiers (`admin`, `manager`, `user`, `recruiter`)
-- **Multilingual Support**: EN and PL document types with locale-aware rendering
-- **Public Sharing**: Canonical URLs (`/{person-slug}/{public-id}`) — the only public route (see Public URL Routing below)
+Canonical, shared with Codex — edit `docs/PROJECT-BRIEF.md`, not a copy here.
 
-**Architecture (post-migration):**
-- Legacy static app (HTML/CSS/JS in `/public/`) fully removed pre-launch (`e675940`, 2026-06-29) — no HTML entry points, no legacy scripts/styles, no compatibility redirects remain (`netlify.toml` is build config + Next.js plugin only; see `tests/legacy-static-cleanup.test.mjs`)
-- Single Next.js app in `/app/` (App Router, TypeScript, React)
-- YAML-first data model in Supabase
+@docs/PROJECT-BRIEF.md
 
 ---
 
@@ -34,103 +26,34 @@ When evaluating solutions, trade-offs, or architectural choices, prioritize in t
 
 ---
 
-## 📂 Directory Structure
+## ⚠️ Contradicting an Earlier Decision
 
-```
-OpenCiVera/
-├── app/                    # Next.js App Router (primary)
-│   ├── api/               # Route handlers (auth, resume, admin)
-│   ├── components/        # React components
-│   │   ├── design-system/ # Tailwind-based atoms
-│   │   ├── resume-renderer/ # CV rendering (shared)
-│   │   └── ...
-│   ├── dashboard/         # User dashboard + Saved Versions (protected, no route group)
-│   ├── admin/             # Admin panel (RBAC-gated, protected)
-│   ├── master-resume/     # Editor canvas (Phase D, protected)
-│   ├── user/              # Personal Hub (protected)
-│   ├── onboarding/        # First-use "guided first CV" flow (protected, see Implementation Notes)
-│   ├── settings/          # Admin onboarding-test harness (protected, admin-only)
-│   ├── docs/              # In-app docs site (Tutorials / Test Scenarios, ADR 0020)
-│   ├── [personSlug]/      # Public CV route: /{person-slug}/{public-id}
-│   ├── resume/            # Public sample CV
-│   ├── privacy/, terms/   # Public policy pages
-│   ├── login/             # Auth UI
-│   ├── lib/               # Utilities (auth-*, rbac, pdf/, Supabase, validation)
-│   ├── globals.css        # App shell styling (Tailwind)
-│   ├── layout.tsx         # Root layout + header navigation
-│   └── page.tsx           # Home/landing
-├── proxy.ts                # Session refresh + CSP nonce (Next 16 renamed middleware.ts)
-├── public/                # Static assets only (no HTML; legacy public/styles/ retired)
-│   ├── data/public/       # YAML content (EN/PL locales)
-│   ├── data/private/      # Template YAML (admin only)
-│   └── vendor/            # js-yaml.min.js, etc.
-├── supabase/
-│   └── migrations/        # SQL migrations (in order)
-├── tests/                 # Node-based test suites
-├── content/docs/          # Git-committed Markdown for the in-app docs site
-├── docs/                  # Guides, checklists, ADRs
-└── .codex/                # System instructions, state.yaml
+Full rule: [AGENTS.md](AGENTS.md) → Working agreement. Summarised here because it
+has to be in context on every turn, not looked up.
 
-Key files NOT to edit (read-only):
-- public/vendor/           (vendor scripts)
-- supabase/migrations/     (ask Backend Engineer)
-```
+When a request conflicts with something already decided — a rule in this file or
+`AGENTS.md`, `PRODUCT.md`/`DESIGN.md`, an ADR, a guide, a contract test, or a
+decision made earlier in the same conversation — **say so before acting**:
 
-Protected routes have no `(authenticated)` route group — `dashboard/`, `admin/`, `master-resume/`, `user/`, `onboarding/`, `settings/` are plain top-level segments, each independently gated by `requireRequestActor()`.
+1. Name the file and section (or the earlier turn).
+2. Quote the rule verbatim.
+3. State which part of the request conflicts with it.
+
+Then resolve it in the same change, never silently: either follow the request
+**and** update the written rule so code and documentation agree, or keep the rule
+and explain why. The user decides; when they have already said to change the rule,
+change it. Leaving a rule on disk that the code contradicts is always wrong.
+
+This fires for a request that merely restores something a rule caused to be
+removed — not only for a head-on "do the opposite".
 
 ---
 
-## 🏗️ Architecture & Key Contracts
+## 📂 Directory Structure & Code Map
 
-### 1. YAML-First Data Model
-- Resume content stored as YAML in Supabase `resume_documents` table
-- Schema enforced via `validate_resume_document_yaml` RPC function
-- Two locale types: `en` and `pl` as separate document rows
-- Editor imports/exports YAML; publish stores snapshot in `resume_revisions`
+Canonical, shared with Codex — edit `docs/CODE-MAP.md`, not a copy here.
 
-### 2. Role-Based Access Control (RBAC)
-```
-┌──────────┬─────────────────────────────────────────┐
-│ Role     │ Capabilities                            │
-├──────────┼─────────────────────────────────────────┤
-│ admin    │ Full access; can delete any user        │
-│ manager  │ Can delete user/recruiter, not manager  │
-│ user     │ Manages own CV only                     │
-│ recruiter│ Same as user (future expansion)         │
-└──────────┴─────────────────────────────────────────┘
-```
-- Enforced via Supabase RLS policies + `app/lib/rbac.ts`
-- Never weaken RLS without Architecture review
-
-### 3. Published CV Versioning
-```
-Master Resume (Draft) ──publish──> Saved Version (Snapshot)
-                                           │
-                                   ┌───────┴──────────┐
-                                   │                  │
-                            Publish to Public Link   Keep as Draft
-                                   │
-                          resume_public_links row
-                          (canonical_public_path)
-                                   │
-                            /{person-slug}/{id}
-```
-- Publish creates immutable snapshot in `resume_revisions`
-- Public links stored with SEO controls (`allow_indexing`)
-- Rollback restores previous snapshot, not Master Resume
-
-### 4. Public URL Routing
-- **Canonical:** `/{person-slug}/{public-id}` (from `resume_public_links`), the only public route — `.html` entry points and their Netlify redirects were removed with the legacy app
-
-### 5. Change Discipline (From .codex/instructions.md)
-
-**Incremental Approach (legacy parity gate closed pre-launch):**
-- **Evolve incrementally:** only change inside `app/` when needed
-- **Preserve existing contracts:**
-  - YAML shapes (if changing schema, update both EN/PL consistently + ensure fallbacks)
-  - DB schema/RLS expectations (ask Backend Engineer for migrations)
-- **Prefer explicit, boring solutions** over hidden magic
-- **When changing YAML content contracts:** update both PL/EN consistently, ensure fallbacks exist
+@docs/CODE-MAP.md
 
 ---
 
@@ -161,7 +84,7 @@ Master Resume (Draft) ──publish──> Saved Version (Snapshot)
 - Zainstalowany globalnie: `npm install -g supabase`
 - Use: `supabase db push` (push local migrations)
 - Use: `supabase pull` (pull schema z production)
-- **Known issue (as of 2026-09-07):** the migration ledger on `test`/`prod` has drifted from local `.sql` filenames — some migrations were applied directly (e.g. via an MCP `apply_migration` call) rather than via `db push`, and `test` has at least one orphan migration with no local file. `supabase db push` in this state is likely to fail on conflicts/duplicate objects. Prefer applying new migrations directly via `mcp__supabase-test__apply_migration` / `mcp__supabase-prod__apply_migration` (same SQL, same name on both) until the ledger is repaired.
+- **Ledger drift:** `supabase db push` is unreliable on `test`/`prod`. Apply new migrations via `mcp__supabase-test__apply_migration` / `mcp__supabase-prod__apply_migration` (same SQL, same name on both). Details in [TECH_DEBT.md](TECH_DEBT.md).
 
 **NEVER DO:**
 - Hardcode secrets (use env vars only)
@@ -170,11 +93,22 @@ Master Resume (Draft) ──publish──> Saved Version (Snapshot)
 - Make unencrypted API calls
 - Log sensitive data (auth tokens, passwords)
 
-### Engineering Standards (From .codex/instructions.md)
+### Engineering Standards (see also [AGENTS.md](AGENTS.md) working agreement)
 - **JavaScript/TypeScript:** modern syntax, `const` by default, small composable functions, explicit error handling
 - **Code Comments:** avoid inline comments unless logic is genuinely non-obvious or security-sensitive
 - **Secrets:** never hardcode; rely on env vars and documented setup
 - **Code Style:** ESLint enforced; run `npm run lint` before committing
+- **New dependencies, skills, plugins, MCP servers (supply-chain safety):** never install,
+  add or update one on your own judgement, and never from a name you only "remember" — AI
+  models hallucinate package names and attackers register those names (slopsquatting).
+  Prefer the standard library, platform features and what is already installed. If the
+  task truly has no other way and needs one specific, known package, **stop and tell the
+  user before installing**, with: the exact name and version, what it is for, why nothing
+  existing covers it, and a verification of the package itself — it exists on the official
+  registry under that exact name, publisher/maintainer, repository link, weekly downloads
+  and age, last release, licence, install scripts, number of transitive dependencies, known
+  advisories. The user decides; approval for one package does not extend to others. This
+  also covers `npx`/`dlx` one-off runs and anything fetched by a script.
 
 ---
 
@@ -188,16 +122,16 @@ import { validateWithZod } from '@/lib/validation';
 
 export async function POST(req: Request) {
   const actor = await requireRequestActor(req);
-  
+
   if (actor.role !== 'admin' && actor.role !== 'manager') {
     return Response.json({ error: 'Forbidden' }, { status: 403 });
   }
 
   const body = await req.json();
   const validated = validateWithZod(schema, body);
-  
+
   // Implementation
-  
+
   return Response.json({ success: true, data: result });
 }
 ```
@@ -322,6 +256,14 @@ return data;
 
 ---
 
+## 🧾 Technical Debt
+
+Every known gap, limitation, deferred decision, drift or "not yet fixed" item goes
+in [TECH_DEBT.md](TECH_DEBT.md) — never inline in this file. Add new ones there
+as soon as you find them, and leave only a one-line pointer here if needed.
+
+---
+
 ## 📝 Git Workflow & Commits
 
 @docs/guides/development/git-workflow.md
@@ -348,17 +290,10 @@ node tests/phase-d-editor-implementation.test.js
 
 ### Critical Flows to Validate (If Your Change Touches Them)
 
-| Flow | Test When Touching | Checklist |
-|------|-------------------|-----------|
-| **Auth** | `app/api/auth/`, `app/lib/auth.ts` | Signup → verify → signin → signout → reset password |
-| **Protected Routes** | `app/(authenticated)/**`, RBAC logic | Redirects work, role boundaries enforced |
-| **Resume Rendering** | `app/resume/`, `app/components/resume-renderer/` | Locale switching (EN/PL) works, all sections render |
-| **Editor** | `app/master-resume/**` | Publish, rollback, draft save/restore |
-| **Public View** | `app/[person-slug]/[public-id]/` | Canonical route renders, indexing controls |
-| **Admin RBAC** | `app/admin/`, `app/api/admin/**` | Role hierarchy enforced, user deletion respects boundaries |
-| **Onboarding** | `app/onboarding/**`, `app/api/resume/onboarding`, `app/lib/resume-onboarding*.ts` | Enrollment/resumption states, selection is raw-domain (see Implementation Notes), publish creates exactly one CV |
+See "Critical flows quick reference" and the per-area checklists in
+[`docs/CHECKLISTS.md`](docs/CHECKLISTS.md) — shared with Codex, canonical there.
 
-### Testing Discipline (From .codex/instructions.md)
+### Testing Discipline
 
 - Run the **smallest relevant check** after each meaningful change
 - Before submitting for review, run **full suite:** lint + typecheck + test
@@ -374,7 +309,8 @@ node tests/phase-d-editor-implementation.test.js
 | `docs/phases/phase-d-editor-canvas.md` | Editor workflows, API contracts | Feature work on `/master-resume` |
 | `docs/guides/testing/cv-publication-test-contracts.md` | Public link testing, validation | Testing publish/unpublish flows |
 | `docs/adr/0001-cv-publication-model.md` | Design decisions on versioning | Understanding snapshot-based model |
-| `.codex/instructions.md` | Full team discipline + agent rules | Understanding change discipline |
+| [`AGENTS.md`](AGENTS.md) | Full team discipline + agent rules (shared with Codex; `.codex/instructions.md` is only a compatibility redirect to it) | Understanding change discipline |
+| [`docs/runbooks/`](docs/runbooks/) | Step-by-step operational procedures (shared with Codex, not Codex-only) | Deploy checks, data-subject requests, migrations |
 | `docs/STATUS.md` | Current sprint + next phase | Understanding priorities |
 
 ---
@@ -422,6 +358,52 @@ Show only: [Diffs/changes/new code, not explanations]
 
 ---
 
+## Skill routing
+
+Catalogue of available skills (gstack, impeccable, claude.ai account skills and
+plugins): [`.claude/SKILLS.md`](.claude/SKILLS.md).
+
+**Whenever you suggest a next action** (in a closing summary, a recommendation,
+an "I could also…" offer, or a list of options), pair it with the matching
+skill and propose it by its exact invocation, e.g.:
+
+> Next step: check the landing page on mobile → `/impeccable adapt app/page.tsx`
+> or `/qa` against localhost. Run it?
+
+Rules:
+- **Propose, don't auto-run.** Invoke a skill without asking only when the user
+  explicitly requested that skill or its exact workflow. Otherwise name it and
+  wait for a yes.
+- **One best match per action.** Name at most one alternative, and only when it
+  is genuinely different (e.g. `/qa` fixes, `/qa-only` only reports).
+- **No match → say nothing about skills.** Never force a skill onto an action
+  just to satisfy this rule.
+- **Repo rules win over skill defaults.** When a skill's workflow conflicts with
+  this file or `docs/guides/development/git-workflow.md` (e.g. `/ship` bumping
+  VERSION/CHANGELOG, commit format, AI attribution footers), say so when
+  proposing it and follow the repo rule.
+
+Common pairings for this repo:
+
+| Suggested action | Skill |
+|---|---|
+| Bug, error, unexpected behavior | `/investigate` |
+| Review a diff before commit/PR | `/review` or `/code-review` |
+| Security-sensitive change (auth, RLS, public export) | `/cso` or `/security-review` |
+| Test a flow in the browser | `/qa` (fixes) / `/qa-only` (report) |
+| Visual polish of a live page | `/design-review` or `/impeccable polish <target>` |
+| UX critique / accessibility audit | `/impeccable critique` / `/impeccable audit` |
+| UI copy, labels, error messages | `/impeccable clarify <target>` |
+| Mobile/responsive issues | `/impeccable adapt <target>` |
+| Plan a feature before coding | `/spec`, then `/plan-eng-review` |
+| Architecture decision / ADR | `/engineering:architecture` |
+| Landing/marketing content, SEO | `/searchfit-seo:create-content`, `/searchfit-seo:on-page-seo` |
+| LinkedIn post about the product | `/anthropic-skills:opencivera-linkedin-writer` |
+| Docs after a feature ships | `/document-release` |
+| Save / resume a long session | `/context-save` / `/context-restore` |
+
+---
+
 ## 🎯 Project Phases
 
 **Phase tracking lives in [docs/STATUS.md](docs/STATUS.md)** — the single source of truth for phase status, progress table, active sprint items, and links to all phase documentation.
@@ -454,7 +436,7 @@ Durable "how things work" reference material for specific features, independent 
 - `sections/` — isolated section components receiving `(data, theme)`; shared card/timeline/dot-meter/pill/meter-item primitives in `primitives.tsx`. Employer blocks render with `wrap={false}` (never split across pages). **Every styled `<Text>` must set its own `lineHeight`** — react-pdf measures a Text's box from a `lineHeight` on that Text and only *paints* with an inherited one, so a Page-level value silently overlapped the hero role onto the name. `PdfSectionCard` draws no border, matching `.section`/`.card`, which use a soft `box-shadow` react-pdf cannot express; a substitute border read as a hard box.
 - `templates/TwoColumnTemplate.tsx` — A4 layout (main 2.5 : sidebar 1).
 - `CvPdfDocument.tsx` — entry point; `app/lib/CvPdfTemplate.tsx` is a backward-compat re-export only.
-- `filename.ts` — `buildPdfFilename()` → `{name-slug}-{YYYY-MM-DD}-opencivera-{publicId}.pdf`.
+- `filename.ts` — `buildPdfFilename()` → `{name-slug}-{YYYY-MM-DD}-opencivera-{publicId}.pdf`. The published ATS/CVasCode exports use the same `buildExportFilename()`: `….txt`, `…-ats.yaml` and `…-cvascode.yaml` (the suffix keeps the two YAML downloads from colliding). Contract: `tests/export-filenames.test.mjs`.
 - Draft PDF export is controlled by `platform_feature_flags.pdf_draft_enabled` (Supabase), read via `app/lib/pdf-feature-flags.ts` (`isPdfDraftEnabled()`, fail-open) and threaded as `draftPdfEnabled` prop into `BasicResumeDocument`.
 See [ADR 0014](docs/adr/0014-pdf-rendering-architecture.md).
 
@@ -491,8 +473,12 @@ returning `yaml_content` verbatim leaks content the user excluded (ADR 0008:
 master data is never exposed publicly). The resolver delegates to
 `buildPublishedExportContent` (`app/lib/published-export.ts`, pure/runtime-testable)
 → `applyResumeSelectionToRawDocument` (`app/lib/preset-selection.ts`), which
-filters the indexed arrays on the **raw** YAML object so schema-unknown
-extension fields survive the export. **Selection indexes are raw-domain**: the
+filters the indexed arrays on the **raw** YAML object so extension fields
+*inside a selected entry* survive the export. **Unknown top-level fields do
+not**: `selectPublishedDocument` (`app/lib/published-export.ts`) allowlists
+top-level keys via `PUBLIC_TOP_LEVEL_KEYS` and strips `entry_id`/`__ocv`
+before normalizing, so a private top-level extension field is never part of
+the public contract (2026-09-27, ADR 0002/0008). **Selection indexes are raw-domain**: the
 editor builds them against raw parsed YAML arrays, so every consumer — public
 view (`buildResumeDocumentFromPreset` → `buildPublishedResumeDocument`),
 dashboard preview (`buildPresetResumeDocument` in
@@ -543,6 +529,7 @@ functions that consume one.
 
 **Routing Model:**
 - **Canonical:** `/{person-slug}/{public-id}` (primary, from `resume_public_links`), the only public route
+- **CV indexing paused:** effective `allowIndexing = allow_indexing && platform_feature_flags.public_cv_indexing_enabled` (fail-closed, default off) via `resolveEffectiveAllowIndexing` in `resume-server.ts`; all public CVs are `noindex`, sitemap omits them, UI hides the opt-in; saving/publishing keeps the stored `allow_indexing` while paused (`storedAllowIndexing`) and ignores a new opt-in (ADR 0001/0005). Test: `tests/public-cv-indexing-paused.test.mjs`
 - **Netlify:** Build config + Next.js plugin only; the legacy `.html` redirects were removed with the static app (`tests/legacy-static-cleanup.test.mjs`)
 
 **Privacy Policy Page:** Public, indexable route at `app/privacy/page.tsx`
@@ -552,8 +539,8 @@ functions that consume one.
 (`app/user/user-client.tsx`), and the sign-up form
 (`app/login/account-access-client.tsx`). Listed as a static entry in
 `app/sitemap.ts`. The policy text is a founder-authored draft based on the current
-data model (Supabase EU hosting, Netlify hosting, no ad tracking); pending legal
-review. Data retention ADR, processor DPA checklist, and a data-subject-request
+data model (Supabase EU hosting, Netlify hosting, no ad tracking); legal review is
+tracked in [TECH_DEBT.md](TECH_DEBT.md). Data retention ADR, processor DPA checklist, and a data-subject-request
 runbook are tracked as a follow-up (PR2). Test contract:
 `tests/privacy-policy-page.test.mjs`.
 
@@ -564,10 +551,8 @@ homepage footer (`app/components/footer.tsx`), the Personal Hub "Policies" secti
 (`app/user/user-client.tsx`), and the sign-up form's policy-acceptance checkbox
 (`app/login/account-access-client.tsx`). Listed as a static entry in
 `app/sitemap.ts`. Section 6 references the OpenCV data format (ADR 0002/0008) as
-separate from the OpenCiVera trademark. **Sections 10 (Limitation of Liability) and
-11 (Governing Law) are placeholder text and require legal review before this
-Service has any paying customers or a significant user base — not verified against
-Polish or EU consumer-protection law.** Test contract:
+separate from the OpenCiVera trademark. Sections 10 and 11 are placeholder text
+([TECH_DEBT.md](TECH_DEBT.md)). Test contract:
 `tests/terms-of-service-page.test.mjs`.
 
 **Account Data Retention ADR + Runbook (PR2):**
@@ -577,13 +562,9 @@ account-deletion process and a verified cascade map from `auth.users` through
 `resume_presets`, `resume_preset_variants`, `resume_public_links`,
 `resume_published_cvs`, `resume_published_cv_locales`, `resume_user_locales`) — all
 cascade cleanly, no schema gaps. `admin_audit_logs` retention stays governed by ADR
-0007 and stores UUIDs/roles only (no PII). Two **Known Gaps** are tracked for future
-PRs: (1) the `user.deleted` audit entry is silently dropped because
-`writeAdminAuditLog` runs after the cascading delete and violates the
-`target_user_id` FK — `app/api/admin/users/[userId]/route.ts`; (2) staff accounts
-(`actor_user_id` on any audit row) cannot be deleted due to `ON DELETE RESTRICT`.
-Operational steps and sub-processor status live in the private `OpenCiVera-Project`
-repo (`.codex/runbooks/data-subject-request.md`, `docs/guides/processor-compliance-checklist.md`).
+0007 and stores UUIDs/roles only (no PII). Known gaps are in
+[TECH_DEBT.md](TECH_DEBT.md). Operational steps and sub-processor status live in the private `OpenCiVera-Project`
+repo (`docs/runbooks/data-subject-request.md`, `docs/guides/processor-compliance-checklist.md`).
 Test contract: `tests/docs-data-retention.test.mjs`.
 
 **Self-Service Account Deletion (GDPR Art. 17):** `DELETE /api/user/account`
@@ -608,16 +589,11 @@ conflicts). No-ops with `{sent:false, reason:"not_configured"}` and a `console.w
 when either var is unset; never throws. `.env.example` documents both vars as
 present-but-empty. Enabling requires only setting the two env vars (no code change).
 `app/privacy/page.tsx` Section 5 now distinguishes immediate self-service deletion
-from the 30-day manual/admin-mediated path; `.codex/runbooks/data-subject-request.md`
+from the 30-day manual/admin-mediated path; `docs/runbooks/data-subject-request.md`
 and `docs/guides/processor-compliance-checklist.md` (private `OpenCiVera-Project`
 repo) updated accordingly. Test
 contracts: `tests/account-deletion.test.mjs`, `tests/email-feature-flag.test.mjs`.
-**Known limitation (not yet fixed):** `requireRequestActor()` imposes no role
-restriction, so an admin/manager can call this route on their own account; if that
-account has ever been `actor_user_id` on an `admin_audit_logs` row, the cascading
-delete would likely fail at the Postgres level due to `ON DELETE RESTRICT` on
-`admin_audit_logs.actor_user_id`. RBAC does not currently prevent this — flagged as a
-follow-up, not handled in this change.
+Known limitation for admin/manager callers: see [TECH_DEBT.md](TECH_DEBT.md).
 
 **Test User / OCV Staff Account Flags (ADR 0019):** `profiles.is_test_user` and
 `profiles.is_ocv_staff` (independent booleans, default `false`) mark QA and
@@ -675,11 +651,8 @@ saves to a dedicated `content_safety_flags` table (migration
 would permanently block `DELETE /api/user/account` self-service deletion (GDPR
 Art. 17) for any user who ever triggers a detection, including a false positive;
 `content_safety_flags.user_id` uses `on delete cascade` instead, matching every
-other content table per ADR 0016. The editor-facing inline "this value looks
-unsafe" validator was scoped out and deferred to
-[Phase O](docs/phases/phase-o-opencv-standard.md) (O02), so that ruleset is
-designed once as part of the OpenCV standard rather than ad hoc in this app. Test
-contracts: `tests/jsonld-safe-serializer.test.mjs`,
+other content table per ADR 0016. The editor-facing inline validator is deferred
+([TECH_DEBT.md](TECH_DEBT.md)). Test contracts: `tests/jsonld-safe-serializer.test.mjs`,
 `tests/safe-url-protocol-allowlist.test.mjs`, `tests/content-safety-detector.test.mjs`,
 `tests/content-safety-flags-migration.test.js`. Manual/E2E scenarios:
 the manual/E2E scenario in the private `OpenCiVera-Project` repo
@@ -689,7 +662,7 @@ See [Phase G](docs/phases/phase-g-community-beta-testing.md) G-P0-01.
 **Dependency Security Gate:** `js-yaml` pinned to `^4.3.0` (not the 5.x rewrite —
 breaking schema/API changes across every `yaml.load`/`dump` call site for no
 extra CVE coverage; 4.3.0 backports the merge-key fix). `next` pinned to
-`^16.2.11` (bumped from `16.2.10` for GHSA-6gpp-xcg3-4w24 and related
+`^16.3.8` (bumped for GHSA-vcvr-r3jv-pc5j, RCE in `next/og`, affecting 16.2.0–16.3.5; earlier GHSA-6gpp-xcg3-4w24 and related
 high-severity advisories; `postcss` additionally forced to `^8.5.23` via
 `overrides` since next's own dependency still resolved a vulnerable nested
 copy). `public/vendor/js-yaml.min.js` is the browser copy used by the
@@ -705,7 +678,7 @@ close the quadratic-complexity merge-key DoS (GHSA-h67p-54hq-rp68). The
 `audit:prod` script (`npm audit --omit=dev --audit-level=high`) needs live
 npm-registry access, so it's deliberately **not** part of `npm run
 verify`/`npm run ci` (which stay lint+typecheck+test[+build], per
-`.codex/runbooks/testing-and-validation.md` and `README.md`, and must keep
+`docs/runbooks/testing-and-validation.md` and `README.md`, and must keep
 working offline/registry-restricted) — `.github/workflows/ci.yml` calls
 `audit:prod` as its own step instead. Test contracts:
 `tests/user-data-transfer.test.mjs` and `tests/vendor-js-yaml.test.mjs` both
@@ -722,8 +695,9 @@ Sign-up has an optional "I'm joining as a beta-tester" checkbox →
 at INSERT time only (`20260719000000_beta_tester_signup_optin.sql`; the
 `profiles_guard_update` trigger is UPDATE-only, so this path is not blocked —
 post-signup changes remain admin-only via the guarded RPCs). `SessionActor`
-carries `isTestUser`. The in-app docs site (`/docs`, nav entry for all
-authenticated users) renders git-committed Markdown from
+carries `isTestUser`. The docs site (`/docs`; **tutorials and the overview are public since
+ADR 0025**, which amends ADR 0020 — frontmatter `public: false` opts a tutorial
+out, `test-scenarios` are never public) renders git-committed Markdown from
 `content/docs/{tutorials,test-scenarios}/*.md` via `app/lib/docs/`
 (`content.ts` minimal frontmatter parser, `markdown.ts` = `marked` with raw-HTML
 pass-through escaped, `access.ts` = `canViewTestScenarios(actor)` composing
@@ -759,6 +733,16 @@ introduces a `NOLOGIN` trigger-owner role
 (`profile_privileged_rpc_owner`) so only those fixed-path RPCs can touch the
 privileged columns. Test contract: `tests/guard-profile-update-contract.test.mjs`.
 
+**NULL-Safe Role Checks in RLS (2026-10-21):** for an anonymous caller `auth.uid()` and
+`current_user_role()` are `NULL`, and in PL/pgSQL `if NULL then` is never taken. A role check
+written as `if actor_role <> 'manager' then return false` therefore *skips* its guard for anon.
+`can_access_target_user()` did exactly that and let anon delete/insert `resume_public_links` and
+read `profiles` of user/recruiter accounts (fixed by
+`20261021000000_fail_closed_target_user_access.sql`, on `test` and `prod`). In policies and
+`security definer` functions compare roles with `is distinct from` / explicit `is null` handling
+so a missing role fails closed. Regression: `tests/rls-cross-account-postgrest.test.mjs`.
+Details: [post-mortem](docs/incidents/2026-10-21-anon-target-user-access.md).
+
 **Published CV Snapshot Detach-on-Delete Fix:** `prevent_published_cv_mutation()`
 rejected every `UPDATE` on `resume_published_cvs` / `resume_published_cv_locales`
 to keep snapshots immutable, but `ON DELETE SET NULL` foreign keys
@@ -789,26 +773,31 @@ What's actually true as of 2026-08-26:
   — a real distributed, Postgres-backed limiter (`app/lib/rate-limit.ts`,
   `check_rate_limit()` RPC), not the `getClientKey`/`rateLimitResponse`
   in-memory helpers this section used to claim; those never existed.
-- **Still genuinely missing**, deferred to
-  [Phase M](docs/phases/phase-m-security-privacy-trust.md) M03/M08 as
-  lower-risk for a beta gated to a handful of invited testers: the
-  `before_user_created` Auth Hook (`hook_before_user_created_enabled: false`
-  live on prod), app-side MFA/AAL2 enforcement (Supabase-side TOTP is already
-  enabled on prod — `mfa_totp_enroll_enabled`/`verify_enabled: true` — this is
-  purely missing app code), CAPTCHA (`security_captcha_enabled: false`,
-  provider defaults to `hcaptcha` live, not Turnstile as previously assumed;
-  no secret configured), and `password_hibp_enabled` (leaked-password
-  protection — attempted via the Management API, rejected with `402`: Pro
-  plan required).
-- The Disify external verifier is **enabled by default** —
-  `app/lib/disposable-email.ts`'s `isDisposableEmailAddress()` calls
-  `https://www.disify.com/api/email` unless `DISPOSABLE_EMAIL_CHECK_URL` is
-  overridden. No local `DISPOSABLE_EMAIL_DOMAINS` list exists. Tracked in
-  Phase M M08, not fixed yet.
+- **Still missing** (Auth Hook, app-side MFA/AAL2, CAPTCHA, HIBP, Disify
+  default): see [TECH_DEBT.md](TECH_DEBT.md).
 - `docs/security/supabase-production-auth-checklist.md` does not exist.
   Superseded by querying the live Management API directly when this section
   was corrected — faster and can't drift from reality the way a static
   checklist can.
+
+**Language Versions as Parallel Lists (ADR 0024):** the versions of one
+Master Resume (EN/PL/…) have no IDs in the YAML. Entry N of every version is the
+same entry; every version has the same number of entries in each section and of
+`highlights` in each experience entry. `app/lib/resume-language-parity.ts` (pure)
+holds the template for a new language, the structural operations the editor applies
+to every version at once (add/remove/move an entry or bullet), `inspectParity`,
+`parityDifference` (the percentage next to the YAML tab's **Match** button) and
+`matchOthersToVersion`. Saving a version never rewrites the others; the server
+refuses publishing, an import and a rollback that would leave the versions out of
+step (`409 { code: "parity", parityIssues }`), and strips `entry_id`/`__ocv` from
+every saved document while still reading them from older data. Neutral fields
+(experience `period`/`company`, education `period`/`school`, courses `year`,
+skills/languages `level`) are copied between versions; contact and QR rows have
+none. A translation row with no translated content is a blank slot and is omitted
+from the public CV (`translation` option of `buildPublishedExportContent`).
+Test contracts: `tests/resume-language-parity.test.mjs`,
+`tests/language-parity-server.test.mjs`, `tests/import-language-parity.test.mjs`.
+See [ADR 0024](docs/adr/0024-language-versions-as-parallel-lists.md).
 
 **First-Use Master CV Onboarding:** `/onboarding` walks a newly registered
 account through welcome → scratch/import choice → the eleven Master Resume
@@ -858,22 +847,9 @@ until fixed 2026-09-07. Test contract: `tests/admin-onboarding-test.test.mjs`.
 
 ## ✅ Pre-Commit Checklist
 
-Before pushing code:
+Canonical, shared with Codex — edit `docs/CHECKLISTS.md`, not a copy here.
 
-- [ ] `npm run lint` passes (ESLint)
-- [ ] `npm run typecheck` passes (TypeScript)
-- [ ] `npm test` passes (Node tests)
-- [ ] Code follows conventions above
-- [ ] No hardcoded secrets/env vars
-- [ ] Error handling included
-- [ ] Zod validation for user input
-- [ ] RLS policy unchanged (or Architecture-approved)
-- [ ] Branch created fresh from main
-- [ ] Commit message follows Conventional Commits
-- [ ] If auth/admin changes: role boundaries verified
-- [ ] If YAML changes: EN/PL parity checked
-- [ ] If database changes: migration documented
-- [ ] Critical flows validated if touched (see Testing & Validation section)
+@docs/CHECKLISTS.md
 
 **If any check fails:** Don't commit. Fix the issue or ask Claude for help.
 
@@ -886,7 +862,7 @@ Before pushing code:
 - **Zod Validation:** https://zod.dev
 - **Tailwind CSS:** https://tailwindcss.com/docs
 - **Project Docs:** `docs/` folder (especially STATUS.md, ADRs)
-- **Team Discipline:** `.codex/instructions.md`
+- **Team Discipline:** `AGENTS.md` (shared with Codex)
 
 ---
 
@@ -930,6 +906,6 @@ Before pushing code:
 
 ---
 
-**Status:** Production-ready (merged with .codex/instructions.md)  
-**Last Review:** 2026-09-08  
+**Status:** Production-ready (shared docs unified with Codex's AGENTS.md — see docs/PROJECT-BRIEF.md, docs/CODE-MAP.md, docs/CHECKLISTS.md, docs/runbooks/)  
+**Last Review:** 2026-09-14  
 **Next Update:** See [docs/STATUS.md](docs/STATUS.md) for current phase and next milestones

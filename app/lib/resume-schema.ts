@@ -1,4 +1,6 @@
+import { stripBulletMarker } from "./bullet-text";
 import { splitProfileName } from "./profile-name";
+import { QR_CODE_LIMITS, clampQrSize } from "./qr-code";
 
 export type ResumeContactItem = {
   label: string;
@@ -14,7 +16,8 @@ export type ResumeSummaryItem = {
 
 export type ResumeQrCode = {
   label: string;
-  image: string;
+  /** Free text or a link, rendered as a generated QR code — never a stored image. */
+  value: string;
   size: number;
 };
 
@@ -184,6 +187,98 @@ export function migrateLegacyResumeYamlFields(source: Record<string, unknown>): 
   return { ...rest, first_name: firstName, family_name: lastName };
 }
 
+/**
+ * Clamps `qr_codes` to the shared resource limits (count, payload length,
+ * render size) on a raw, still-parsed YAML object — preserving every other
+ * field verbatim. Used at write time (draft save, import) alongside
+ * migrateLegacyResumeYamlFields, so a client posting directly to the API
+ * cannot store more/larger QR entries than normalizeResumeDocument would ever
+ * read back; normalizeResumeDocument covers the read path the same way.
+ */
+export function clampQrCodesInRawYaml(source: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(source.qr_codes)) {
+    return source;
+  }
+  let changed = source.qr_codes.length > QR_CODE_LIMITS.maxCount;
+  const clamped = source.qr_codes.slice(0, QR_CODE_LIMITS.maxCount).map((item) => {
+    const row = asObject(item);
+    const value = asText(row.value).slice(0, QR_CODE_LIMITS.maxValueLength);
+    const size = clampQrSize(asInt(row.size, QR_CODE_LIMITS.defaultSize));
+    if (row.value !== value || row.size !== size) changed = true;
+    return { ...row, value, size };
+  });
+  return changed ? { ...source, qr_codes: clamped } : source;
+}
+
+/**
+ * Keeps `default: true` on the first summary entry only, on a raw, still-parsed
+ * YAML object — every other field verbatim. getDefaultSummary() treats two
+ * defaults as "none set" and the summary silently vanishes from the CV, so a
+ * document with two must never be stored. Used at write time alongside the
+ * other raw repairs; normalizeSummaryItems() covers the read path. Returns
+ * `source` itself when there is nothing to fix.
+ */
+export function singleDefaultSummaryInRawYaml(source: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(source.summary) || countDefaultSummaries(source.summary) < 2) {
+    return source;
+  }
+  let seen = false;
+  const summary = source.summary.map((item) => {
+    const row = asObject(item);
+    if (!asBoolean(row.default)) return item;
+    if (!seen) {
+      seen = true;
+      return item;
+    }
+    return { ...row, default: false };
+  });
+  return { ...source, summary };
+}
+
+function countDefaultSummaries(items: unknown[]): number {
+  return items.filter((item) => asBoolean(asObject(item).default)).length;
+}
+
+/**
+ * Adds every required key a stored document is missing (`[]` for lists, `""`
+ * for text), on a raw, still-parsed YAML object — every present field verbatim.
+ * The database validates the YAML text of every write with a `^key:` check, so
+ * a document saved before a key existed (e.g. `gdpr_clause`) is rejected the
+ * moment anything rewrites it, such as switching the default language. The name
+ * keys are left alone: a legacy `name:` is valid on its own. Returns `source`
+ * itself when nothing is missing.
+ */
+export function fillMissingRequiredKeysInRawYaml(source: Record<string, unknown>): Record<string, unknown> {
+  const missing = RESUME_REQUIRED_KEYS.filter(
+    (key) => key !== "first_name" && key !== "family_name" && !(key in source),
+  );
+  if (missing.length === 0) {
+    return source;
+  }
+  return {
+    ...source,
+    ...Object.fromEntries(missing.map((key) => [key, RESUME_ARRAY_KEYS.has(key) ? [] : ""])),
+  };
+}
+
+/** Shown by the YAML editor when a hand-edited document marks two summaries as default. */
+export const MULTIPLE_DEFAULT_SUMMARIES_ERROR =
+  'Only one summary entry may have "default: true" — set the others to false.';
+
+export function hasMultipleDefaultSummaries(value: unknown): boolean {
+  const summary = asObject(value).summary;
+  return Array.isArray(summary) && countDefaultSummaries(summary) > 1;
+}
+
+// ponytail: real documents run 2-6KB (largest seen in prod/test data: ~6KB).
+// QR codes store a URL string (see QR_CODE_LIMITS.maxValueLength), not
+// embedded image bytes, so there's no legitimate reason for this to be
+// large. 100KB is ~16x headroom over the biggest real document, tight enough
+// to actually bound resume_documents/resume_revisions row growth.
+export const RESUME_YAML_MAX_BYTES = 100_000;
+
+export const RESUME_LIMITS_DOC_URL = "/docs/tutorials/save-and-publish-limits";
+
 export function normalizeLocale(value: unknown): ResumeLocale {
   const normalized = String(value ?? "en")
     .trim()
@@ -192,9 +287,10 @@ export function normalizeLocale(value: unknown): ResumeLocale {
   return /^[a-z]{2}$/.test(normalized) ? normalized : "en";
 }
 
-export function normalizeResumeDocument(value: unknown, fallbackName = ""): ResumeDocument {
+export function normalizeResumeDocument(value: unknown, fallbackName = "", options: { preserveLinkedEntries?: boolean } = {}): ResumeDocument {
   const source = asObject(value);
   const fallback = defaultResumeDocument(fallbackName);
+  const preserveLinkedEntries = options.preserveLinkedEntries === true;
 
   let firstName = asText(source.first_name);
   let familyName = asText(source.family_name);
@@ -215,7 +311,7 @@ export function normalizeResumeDocument(value: unknown, fallbackName = ""): Resu
     brand_initials: asText(source.brand_initials) || initialsFromNameParts(firstName, familyName),
     first_name: firstName,
     family_name: familyName,
-    summary: normalizeSummaryItems(source.summary),
+    summary: normalizeSummaryItems(source.summary, preserveLinkedEntries),
     contact: asArray(source.contact)
       .map((item) => {
         const row = asObject(item);
@@ -225,17 +321,21 @@ export function normalizeResumeDocument(value: unknown, fallbackName = ""): Resu
           link: asText(row.link) || undefined,
         };
       })
-      .filter((row) => row.label && row.value),
+      .filter((row) => (row.label && row.value) || preserveLinkedEntries),
     qr_codes: asArray(source.qr_codes)
       .map((item) => {
         const row = asObject(item);
+        // `image` (a pasted image-URL path) predates the generator and is not
+        // read: an image path is not a sensible QR payload, and no CV has ever
+        // populated it.
         return {
           label: asText(row.label),
-          image: asText(row.image),
-          size: Math.max(1, asInt(row.size, 130)),
+          value: asText(row.value).slice(0, QR_CODE_LIMITS.maxValueLength),
+          size: clampQrSize(asInt(row.size, QR_CODE_LIMITS.defaultSize)),
         };
       })
-      .filter((row) => row.label || row.image),
+      .filter((row) => row.label || row.value || preserveLinkedEntries)
+      .slice(0, QR_CODE_LIMITS.maxCount),
     skills: asArray(source.skills)
       .map((item) => {
         const row = asObject(item);
@@ -247,8 +347,8 @@ export function normalizeResumeDocument(value: unknown, fallbackName = ""): Resu
           level: clampLevel(row.level, 3),
         };
       })
-      .filter((row) => row.name),
-    tech_stack: asArray(source.tech_stack).map(asText).filter(Boolean),
+      .filter((row) => row.name || preserveLinkedEntries),
+    tech_stack: asArray(source.tech_stack).map(asText).filter((value) => value || preserveLinkedEntries),
     languages: asArray(source.languages)
       .map((item) => {
         if (typeof item === "string") {
@@ -261,8 +361,8 @@ export function normalizeResumeDocument(value: unknown, fallbackName = ""): Resu
           level: clampLevel(row.level, 3),
         };
       })
-      .filter((row) => row.name),
-    interests: asArray(source.interests).map(asText).filter(Boolean),
+      .filter((row) => row.name || preserveLinkedEntries),
+    interests: asArray(source.interests).map(asText).filter((value) => value || preserveLinkedEntries),
     experience: asArray(source.experience)
       .map((item) => {
         if (typeof item === "string") {
@@ -273,10 +373,10 @@ export function normalizeResumeDocument(value: unknown, fallbackName = ""): Resu
           period: asText(row.period),
           company: asText(row.company),
           role: asText(row.role),
-          highlights: asArray(row.highlights).map(asText).filter(Boolean),
+          highlights: asArray(row.highlights).map(asText).map(stripBulletMarker).filter(Boolean),
         };
       })
-      .filter((row) => row.period || row.company || row.role || row.highlights.length > 0),
+      .filter((row) => row.period || row.company || row.role || row.highlights.length > 0 || preserveLinkedEntries),
     education: asArray(source.education)
       .map((item) => {
         if (typeof item === "string") {
@@ -290,7 +390,7 @@ export function normalizeResumeDocument(value: unknown, fallbackName = ""): Resu
           detail: asText(row.detail),
         };
       })
-      .filter((row) => row.period || row.school || row.degree || row.detail),
+      .filter((row) => row.period || row.school || row.degree || row.detail || preserveLinkedEntries),
     courses: asArray(source.courses)
       .map((item) => {
         if (typeof item === "string") {
@@ -302,7 +402,7 @@ export function normalizeResumeDocument(value: unknown, fallbackName = ""): Resu
           name: asText(row.name),
         };
       })
-      .filter((row) => row.name),
+      .filter((row) => row.name || row.year > 0 || preserveLinkedEntries),
     gdpr_clause: asText(source.gdpr_clause),
   };
 }
@@ -313,22 +413,27 @@ function asBoolean(value: unknown): boolean {
   return false;
 }
 
-function normalizeSummaryItems(value: unknown): ResumeSummaryItem[] {
+function normalizeSummaryItems(value: unknown, preserveLinkedEntries = false): ResumeSummaryItem[] {
   if (typeof value === "string") {
     const description = asText(value);
     return description ? [{ position: "Default", description, default: true }] : [];
   }
 
+  // At most one default per document: the first wins, so a hand-edited or
+  // legacy document with two never loses its summary (see getDefaultSummary).
+  let hasDefault = false;
   return asArray(value)
     .map((item) => {
       const row = asObject(item);
+      const isDefault = asBoolean(row.default) && !hasDefault;
+      if (isDefault) hasDefault = true;
       return {
         position: asText(row.position),
         description: asText(row.description),
-        default: asBoolean(row.default),
+        default: isDefault,
       };
     })
-    .filter((row) => row.position || row.description || row.default);
+    .filter((row) => row.position || row.description || row.default || preserveLinkedEntries);
 }
 
 export function getDefaultSummary(summary: ResumeSummaryItem[]): ResumeSummaryItem | null {
@@ -401,6 +506,7 @@ export type ResumePreviewLabels = {
   techStack: string;
   languages: string;
   interests: string;
+  qrCodes: string;
 };
 
 export const PREVIEW_LABELS: Record<string, ResumePreviewLabels> = {
@@ -414,6 +520,7 @@ export const PREVIEW_LABELS: Record<string, ResumePreviewLabels> = {
     techStack: "Tech stack",
     languages: "Languages",
     interests: "Interests",
+    qrCodes: "QR codes",
   },
   pl: {
     summary: "Podsumowanie",
@@ -425,6 +532,7 @@ export const PREVIEW_LABELS: Record<string, ResumePreviewLabels> = {
     techStack: "Stack technologiczny",
     languages: "Jezyki",
     interests: "Zainteresowania",
+    qrCodes: "Kody QR",
   },
 };
 

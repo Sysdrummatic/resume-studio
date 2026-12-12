@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { enforceRateLimit } from "../../../lib/rate-limit";
 import { requireRequestActor } from "../../../lib/auth-request";
-import { rollbackResumeDocument } from "../../../lib/resume-server";
+import { RESUME_PARITY_MESSAGE, ResumeParityError, rollbackResumeDocument } from "../../../lib/resume-server";
 import { normalizeLocale } from "../../../lib/resume-schema";
 
 type RollbackBody = {
@@ -14,6 +15,12 @@ export async function POST(request: Request): Promise<Response> {
   if (!actorResult.ok) {
     return NextResponse.json({ error: actorResult.message }, { status: actorResult.status });
   }
+
+  const limited = await enforceRateLimit({
+    action: "resume-rollback",
+    limits: [{ dim: "user", value: actorResult.actor.userId, interval: 60000, limit: 10 }],
+  });
+  if (limited) return limited;
 
   let body: RollbackBody;
   try {
@@ -33,13 +40,21 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: "revisionNumber must be a positive integer." }, { status: 400 });
   }
 
-  const payload = await rollbackResumeDocument(
-    actorResult.accessToken,
-    actorResult.actor.userId,
-    locale,
-    documentId,
-    revisionNumber,
-  );
+  let payload;
+  try {
+    payload = await rollbackResumeDocument(
+      actorResult.accessToken,
+      actorResult.actor.userId,
+      locale,
+      documentId,
+      revisionNumber,
+    );
+  } catch (error) {
+    if (error instanceof ResumeParityError) {
+      return NextResponse.json({ error: RESUME_PARITY_MESSAGE, code: "parity", parityIssues: error.issues }, { status: 409 });
+    }
+    throw error;
+  }
 
   if (!payload) {
     return NextResponse.json({ error: "Rollback failed." }, { status: 500 });

@@ -1,4 +1,4 @@
-import test from "node:test";
+﻿import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -8,7 +8,14 @@ register("./helpers/ts-extension-resolve.mjs", import.meta.url);
 
 const { canViewTestScenarios, BETA_TEST_SCENARIOS_FLAG_KEY } = await import("../app/lib/docs/access.ts");
 const { renderMarkdownToHtml } = await import("../app/lib/docs/markdown.ts");
-const { listDocs, getDoc, isDocCategory } = await import("../app/lib/docs/content.ts");
+const {
+  DOC_LOCALES,
+  getDoc,
+  getDocResourcePath,
+  getOverviewDoc,
+  isDocCategory,
+  listDocs,
+} = await import("../app/lib/docs/content.ts");
 
 const accessPath = path.join(process.cwd(), "app", "lib", "docs", "access.ts");
 const indexRoutePath = path.join(process.cwd(), "app", "docs", "page.tsx");
@@ -110,6 +117,59 @@ test("content loader lists the sample docs with frontmatter metadata", () => {
   }
 });
 
+test("content loader exposes every current tutorial in the docs catalog", () => {
+  const tutorialSlugs = new Set(listDocs("tutorials").map((doc) => doc.slug));
+  const expectedTutorials = [
+    "publishing-your-first-cv",
+    "master-resume-basics",
+    "create-cv-version",
+    "publish-and-share-cv",
+    "add-language-version",
+    "import-export-cv-data",
+    "export-pdf-and-ats",
+    "revisions-and-rollback",
+    "troubleshooting-save-publish",
+    "account-and-privacy",
+    "save-and-publish-limits",
+  ];
+
+  for (const slug of expectedTutorials) {
+    assert.equal(tutorialSlugs.has(slug), true, `Missing tutorial: ${slug}`);
+  }
+});
+
+test("documentation content is available in Polish and English with matching catalogs", () => {
+  assert.deepEqual(DOC_LOCALES, ["en", "pl"]);
+
+  const english = listDocs("tutorials", "en");
+  const polish = listDocs("tutorials", "pl");
+  assert.deepEqual(
+    polish.map((doc) => doc.slug),
+    english.map((doc) => doc.slug),
+  );
+  assert.notEqual(getDoc("tutorials", "publishing-your-first-cv", "en")?.title, getDoc("tutorials", "publishing-your-first-cv", "pl")?.title);
+  assert.equal(getDoc("tutorials", "publishing-your-first-cv", "pl")?.locale, "pl");
+  assert.equal(getOverviewDoc("en")?.locale, "en");
+  assert.equal(getOverviewDoc("pl")?.locale, "pl");
+  assert.deepEqual(
+    listDocs("test-scenarios", "pl").map((doc) => doc.slug),
+    listDocs("test-scenarios", "en").map((doc) => doc.slug),
+  );
+});
+
+test("localized documentation resources fall back to English assets", () => {
+  const resource = getDocResourcePath(
+    "tutorials",
+    "publishing-your-first-cv",
+    "pl",
+    ["01-dashboard-nav.png"],
+  );
+
+  assert.ok(resource);
+  assert.equal(resource.locale, "en");
+  assert.equal(resource.filePath.includes(path.join("content", "docs", "locales", "en")), true);
+});
+
 test("content loader rejects unknown slugs and path traversal", () => {
   assert.equal(getDoc("tutorials", "does-not-exist"), null);
   assert.equal(getDoc("tutorials", "../../package"), null);
@@ -122,7 +182,7 @@ test("content loader rejects unknown slugs and path traversal", () => {
 test("docs index renders Test Scenarios only for eligible actors", () => {
   const source = read(indexRoutePath);
 
-  assert.equal(source.includes("requireAuthenticatedActor"), true);
+  assert.equal(source.includes("getCurrentActor"), true);
   assert.equal(source.includes("canViewTestScenarios"), true);
   assert.equal(source.includes("showTestScenarios"), true);
 });
@@ -141,5 +201,39 @@ test("doc route 404s unknown categories and gates test-scenarios server-side", (
 test("authenticated header navigation links to /docs", () => {
   const source = read(layoutPath);
 
-  assert.equal(source.includes('{ href: "/docs", label: "Docs" }'), true);
+  assert.equal(source.includes('{ href: "/docs", label: appI18n.dictionary.navigation.docs }'), true);
+});
+test("doc visibility: tutorials public by default, opt-out via frontmatter, scenarios never", async () => {
+  const { isDocPubliclyVisible, getDoc, getOverviewDoc, listDocNavGroups } = await import("../app/lib/docs/content.ts");
+  assert.equal(isDocPubliclyVisible("tutorials", {}), true);
+  assert.equal(isDocPubliclyVisible("tutorials", { public: "false" }), false);
+  assert.equal(isDocPubliclyVisible("test-scenarios", { public: "true" }), false);
+  assert.equal(getDoc("tutorials", "publishing-your-first-cv", "en")?.isPublic, true);
+  assert.equal(getDoc("test-scenarios", "signup-and-login", "en")?.isPublic, false);
+  assert.ok(getOverviewDoc("en"));
+  const anonymous = listDocNavGroups(true, "en", { publicOnly: true });
+  assert.equal(anonymous.find((g) => g.key === "test-scenarios")?.items.length, 0);
+});
+
+test("public docs pages declare metadata robots and no longer force login", () => {
+  const article = read(docRoutePath);
+  const index = read(indexRoutePath);
+  assert.equal(article.includes("generateMetadata"), true);
+  assert.equal(article.includes("index: true, follow: true"), true);
+  assert.equal(index.includes("publicPageMetadata") && index.includes("index: true"), true);
+  assert.equal(index.includes("requireAuthenticatedActor"), false);
+});
+
+test("hidden docs never leak title or description through generateMetadata", () => {
+  const article = read(docRoutePath);
+  const metadata = article.slice(
+    article.indexOf("export async function generateMetadata"),
+    article.indexOf("export default async function DocPage"),
+  );
+  assert.equal(metadata.includes("getCurrentActor"), true);
+  assert.equal(metadata.includes("canViewTestScenarios"), true);
+  assert.match(metadata, /if \(!canRead\) \{\s*return \{ robots: noindex \};/);
+  const beforeGate = metadata.slice(0, metadata.indexOf("if (!canRead)"));
+  const titlesBeforeGate = beforeGate.match(/title:/g) ?? [];
+  assert.equal(titlesBeforeGate.length, 1, "only the isPublic branch may set a title before the access gate");
 });

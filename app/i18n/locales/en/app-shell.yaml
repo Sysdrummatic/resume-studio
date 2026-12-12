@@ -1,0 +1,84 @@
+meta:
+  default_title: OpenCiVera - Free CV Builder with a Public LiveCV Link
+  description: "OpenCiVera is a free CV builder. Keep one private Experience Base, create a tailored LiveCV for every job application and share it with a public link."
+  pages:
+    resume:
+      title: Sample LiveCV
+      description: "See a sample LiveCV built with OpenCiVera, the free CV builder: sections, layout and a shareable public link, ready to copy and adapt for your own CV."
+    docs:
+      title: Docs
+      description: "Guides for OpenCiVera, the free CV builder: build your private Experience Base, select the right content and share a finished LiveCV with a public link."
+    login:
+      title: Sign in or create a free account
+      description: "Sign in to OpenCiVera or create a free account to build your Experience Base, publish a tailored LiveCV and share it with recruiters through a public link."
+    privacy:
+      title: Privacy Policy
+      description: "How OpenCiVera collects, uses and protects your account data and the LiveCV you publish. Read the data retention rules, your rights and how to contact us."
+    terms:
+      title: Terms of Service
+      description: "The terms that govern your use of OpenCiVera, the free CV builder: accounts, your content, acceptable use, the OpenCV format, liability and contact details."
+common:
+  loading: Loading…
+  close: Close
+  save: Save
+  cancel: Cancel
+  home: Home
+  breadcrumb: Breadcrumb
+  close_notification: Close notification
+navigation:
+  personal_hub: Profile and LiveCVs
+  dashboard: Dashboard
+  sample_cv: Sample LiveCV
+  docs: Docs
+  sign_up: Sign up
+  sign_in: Sign in
+  primary_aria: Primary navigation
+  open_primary_aria: Open primary navigation
+language_menu:
+  aria_label: Application language
+theme:
+  aria_label: "Application theme: {theme}. Switch to {nextTheme} theme."
+account:
+  open_menu_aria: Open account menu
+  actions_aria: Account actions
+  profile: Profile
+  user_management: User management
+  beta_test_mode: Beta test mode
+  settings: Settings
+  signing_out: Signing out…
+  log_out: Log out
+  profile_modal:
+    title: Profile
+    close: Close
+    first_name: First name
+    last_name: Last name
+    saving: Saving…
+    save: Save
+    email: Email address
+    role: Role
+    status: Account status
+    email_verification: Email verification
+    active: Active
+    inactive: Inactive
+    verified: Verified
+    pending: Pending
+    update_failed: Profile update failed.
+    delete_title: Delete account and all data
+    delete_action: Delete account and all data
+    delete_explanation: "This action cannot be undone. Your account and all LiveCV data will be permanently deleted. To confirm, enter your email address below: {email}."
+    delete_failed: Account deletion failed.
+    cancel: Cancel
+    deleting: Deleting…
+    delete_forever: Delete account permanently
+errors:
+  not_found:
+    eyebrow: "404"
+    title: Page not found
+    description: The page you are looking for does not exist or has been moved.
+  server:
+    eyebrow: Error
+    title: Something went wrong
+    description: We could not load this page. Try again, or go back to the home page.
+    retry: Try again
+  home: Back to home page
+  docs: Browse documentation
