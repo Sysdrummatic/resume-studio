@@ -1,7 +1,7 @@
 ---
 title: Opublikuj i udostępnij LiveCV
 description: Wybierz publiczne języki, widoczność i zachowanie linku zapisanej wersji LiveCV.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 5
@@ -19,15 +19,16 @@ opublikujesz wersji ponownie.
 
 ## Opublikuj zapisaną wersję
 
-1. W **Panel** znajdź prywatną wersję LiveCV, którą chcesz udostępnić.
-2. Otwórz menu ustawień i wybierz **Opublikuj**.
+1. Otwórz **Panel** i wybierz prywatną wersję w sekcji **Twoje LiveCV**.
+2. W szczegółach wybranej wersji kliknij **Opublikuj**.
 3. Zaznacz wersje językowe, które mają być dostępne publicznie.
 4. Wybierz język domyślny.
-5. Zdecyduj, czy włączyć **Zezwól wyszukiwarkom na indeksowanie publicznej strony**.
+5. Jeśli widzisz opcję indeksowania, zdecyduj, czy zezwolić wyszukiwarkom na indeksowanie strony.
 6. Kliknij **Opublikuj**.
 
-Wersja pokaże stan publikacji oraz akcje **Kopiuj link do LiveCV** i **Otwórz LiveCV**. Udostępniaj
-publiczny link z panelu, a nie adres prywatnego podglądu.
+![Okno publikacji LiveCV z wyborem publicznych języków i języka domyślnego](/docs/tutorials/publish-and-share-cv/resources/redesign-publish-livecv-pl.webp)
+
+Użyj **Kopiuj link do LiveCV**, aby udostępnić opublikowaną stronę. **Otwórz LiveCV** wyświetla podgląd w panelu, a nie publiczny adres.
 
 ## Zrozum widoczność
 
@@ -58,6 +59,12 @@ kopii, którą ktoś wcześniej pobrał lub zapisał.
 :::
 
 Przed publikacją języka zobacz [Dodaj wersję językową](/docs/tutorials/add-language-version).
+
+## Jak wygląda publiczne LiveCV
+
+Otwórz [przykładowe LiveCV](/resume), aby obejrzeć układ publicznej strony i przełącznik języków. To przykład, nie publikacja z Twojego konta. W przykładzie eksport jest niedostępny.
+
+![Przykładowe publiczne LiveCV Ariany Holt z przełącznikiem języków](/docs/tutorials/publish-and-share-cv/resources/redesign-sample-livecv-pl.webp)
 
 ## Sprawdź rezultat
 
