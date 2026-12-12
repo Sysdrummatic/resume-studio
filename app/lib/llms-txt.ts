@@ -1,8 +1,16 @@
+// Public explainer pages (content/docs/.../tutorials), listed for answer engines.
+const GUIDE_PAGES = [
+  { path: "/docs/tutorials/what-is-a-livecv", title: "What is a LiveCV?", summary: "definition, and why it is not computer vision or a video CV" },
+  { path: "/docs/tutorials/one-master-cv-many-versions", title: "One master CV, many tailored versions", summary: "keeping one career record instead of copied CV files" },
+  { path: "/docs/tutorials/cv-as-code-yaml", title: "CV as code in YAML", summary: "what CV-as-Code means and how to export and import it" },
+] as const;
+
 export const LLMS_TXT_PATHS = [
   "/",
   "/#faq",
   "/resume",
   "/docs",
+  ...GUIDE_PAGES.map((page) => page.path),
   "/privacy",
   "/terms",
   "/llms-full.txt",
@@ -10,7 +18,7 @@ export const LLMS_TXT_PATHS = [
 
 const LLMS_TXT_HEADER = `# OpenCiVera
 
-> OpenCiVera is a CV (resume) builder: you keep your career information once in a private Experience Base and select from it to create tailored LiveCVs. A LiveCV is a published, tailored CV with its own public link and PDF/ATS exports. OpenCiVera and LiveCV have nothing to do with computer vision or the OpenCV image-processing library; "CV" here means curriculum vitae.`;
+> OpenCiVera is a CV (resume) builder: you keep your career information once in a private Experience Base and select from it to create tailored LiveCVs. A LiveCV is a tailored CV that stays private until you publish it. A published LiveCV has its own public link and PDF/ATS exports. OpenCiVera and LiveCV have nothing to do with computer vision or the OpenCV image-processing library; "CV" here means curriculum vitae.`;
 
 export function buildLlmsTxt(baseUrl: string): string {
   const base = baseUrl.replace(/\/+$/, "");
@@ -22,6 +30,10 @@ export function buildLlmsTxt(baseUrl: string): string {
 - [OpenCiVera home](${link("/")}): what the product does and how it works
 - [FAQ](${link("/#faq")}): common questions about LiveCV, publishing and privacy
 - [Sample LiveCV](${link("/resume")}): a public example of a published CV
+
+## Guides
+
+${GUIDE_PAGES.map((page) => `- [${page.title}](${link(page.path)}): ${page.summary}`).join("\n")}
 
 ## Documentation and policies
 
