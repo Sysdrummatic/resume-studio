@@ -265,12 +265,21 @@ test(
         .getByRole("menuitem", { name: "Delete LiveCV version: Updated designer", exact: true })
         .click();
       const deletion = page.getByRole("dialog", { name: "Delete LiveCV version", exact: true });
+      async function waitForDeleteDialog() {
+        await deletion.waitFor();
+        await deletion.evaluate(async (dialog) => {
+          await Promise.allSettled(dialog.getAnimations().map((animation) => animation.finished));
+        });
+      }
+      await waitForDeleteDialog();
       await deletion.getByRole("button", { name: "Cancel", exact: true }).click();
+      await deletion.waitFor({ state: "hidden" });
       assert.equal(requests.filter((r) => r.method === "DELETE").length, 0);
       await menu.locator("summary").click();
       await menu
         .getByRole("menuitem", { name: "Delete LiveCV version: Updated designer", exact: true })
         .click();
+      await waitForDeleteDialog();
       await deletion.getByRole("button", { name: "Delete", exact: true }).click();
       await page
         .locator(".dashboard-library-item")
@@ -436,7 +445,8 @@ test(
       await page.getByLabel("First name", { exact: true }).fill("Ada edited");
       const localeButtons = page.locator(".locale-tab-strip");
       await localeButtons.getByRole("tab", { name: "PL", exact: true }).click();
-      await localeButtons.getByRole("tab", { name: "EN", exact: true }).click();
+      // The accessible name also announces default status and unsaved changes.
+      await localeButtons.getByRole("tab", { name: /^EN\b/ }).click();
       assert.equal(
         await page.getByLabel("First name", { exact: true }).inputValue(),
         "Ada edited",

@@ -795,6 +795,8 @@ export default function DashboardClient({
     () => (isModalOpen && modalDocument ? { document: modalDocument, preset: activePreset } : null),
     [isModalOpen, modalDocument, activePreset],
   );
+  // Closed dialogs remain mounted for their exit animation. Namespace their opening keys
+  // so React never reconciles two sibling dialogs with the same key.
   const presetDialog = useDialogValue(editorTarget);
   const previewDialog = useDialogValue(previewPreset && masterResume ? previewPreset : null);
   const publishDialog = useDialogValue(publishDraft);
@@ -1421,7 +1423,7 @@ export default function DashboardClient({
 
       {deleteDialog.value ? (
         <Modal
-          key={deleteDialog.key}
+          key={`delete-${deleteDialog.key}`}
           open={deleteDialog.open}
           size="small"
           title={labels.delete_modal.title}
@@ -1452,7 +1454,7 @@ export default function DashboardClient({
 
       {importDialog.value ? (
         <Modal
-          key={importDialog.key}
+          key={`import-${importDialog.key}`}
           open={importDialog.open}
           size="small"
           title={labels.import_modal.title}
@@ -1476,7 +1478,7 @@ export default function DashboardClient({
 
       {presetDialog.value ? (
         <PresetModal
-          key={presetDialog.key}
+          key={`preset-${presetDialog.key}`}
           open={presetDialog.open}
           masterResume={presetDialog.value.document}
           preset={presetDialog.value.preset}
@@ -1495,7 +1497,7 @@ export default function DashboardClient({
 
       {previewDialog.value && masterResume ? (
         <PresetPreviewModal
-          key={previewDialog.key}
+          key={`preview-${previewDialog.key}`}
           open={previewDialog.open}
           masterResume={masterResume}
           documents={documents}
@@ -1510,7 +1512,7 @@ export default function DashboardClient({
 
       {publishDialog.value ? (
         <PublishSavedVersionModal
-          key={publishDialog.key}
+          key={`publish-${publishDialog.key}`}
           open={publishDialog.open}
           draft={publishDialog.value}
           locales={
