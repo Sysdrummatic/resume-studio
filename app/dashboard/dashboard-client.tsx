@@ -111,8 +111,9 @@ type DashboardLabels = AppDictionary["dashboard"];
 /**
  * Keeps the last non-null value while a dialog animates out, and counts openings so each one
  * mounts a fresh dialog (its form state starts from the new value, not the previous one).
+ * The namespace keeps keys distinct when closed siblings remain mounted.
  */
-function useDialogValue<T>(value: T | null) {
+function useDialogValue<T>(value: T | null, namespace: string) {
   const isOpen = value !== null;
   const [state, setState] = useState({ value, opening: isOpen ? 1 : 0, wasOpen: isOpen });
   if (isOpen !== state.wasOpen || (isOpen && value !== state.value)) {
@@ -122,7 +123,7 @@ function useDialogValue<T>(value: T | null) {
       wasOpen: isOpen,
     });
   }
-  return { value: isOpen ? value : state.value, open: isOpen, key: state.opening };
+  return { value: isOpen ? value : state.value, open: isOpen, key: `${namespace}-${state.opening}` };
 }
 
 type DocumentWithViewTransition = Document & {
@@ -795,13 +796,11 @@ export default function DashboardClient({
     () => (isModalOpen && modalDocument ? { document: modalDocument, preset: activePreset } : null),
     [isModalOpen, modalDocument, activePreset],
   );
-  // Closed dialogs remain mounted for their exit animation. Namespace their opening keys
-  // so React never reconciles two sibling dialogs with the same key.
-  const presetDialog = useDialogValue(editorTarget);
-  const previewDialog = useDialogValue(previewPreset && masterResume ? previewPreset : null);
-  const publishDialog = useDialogValue(publishDraft);
-  const deleteDialog = useDialogValue(confirmDeletePreset);
-  const importDialog = useDialogValue(pendingImport);
+  const presetDialog = useDialogValue(editorTarget, "preset");
+  const previewDialog = useDialogValue(previewPreset && masterResume ? previewPreset : null, "preview");
+  const publishDialog = useDialogValue(publishDraft, "publish");
+  const deleteDialog = useDialogValue(confirmDeletePreset, "delete");
+  const importDialog = useDialogValue(pendingImport, "import");
 
   function openCreatePreset() {
     openPresetEditor(null);
@@ -1423,7 +1422,7 @@ export default function DashboardClient({
 
       {deleteDialog.value ? (
         <Modal
-          key={`delete-${deleteDialog.key}`}
+          key={deleteDialog.key}
           open={deleteDialog.open}
           size="small"
           title={labels.delete_modal.title}
@@ -1454,7 +1453,7 @@ export default function DashboardClient({
 
       {importDialog.value ? (
         <Modal
-          key={`import-${importDialog.key}`}
+          key={importDialog.key}
           open={importDialog.open}
           size="small"
           title={labels.import_modal.title}
@@ -1478,7 +1477,7 @@ export default function DashboardClient({
 
       {presetDialog.value ? (
         <PresetModal
-          key={`preset-${presetDialog.key}`}
+          key={presetDialog.key}
           open={presetDialog.open}
           masterResume={presetDialog.value.document}
           preset={presetDialog.value.preset}
@@ -1497,7 +1496,7 @@ export default function DashboardClient({
 
       {previewDialog.value && masterResume ? (
         <PresetPreviewModal
-          key={`preview-${previewDialog.key}`}
+          key={previewDialog.key}
           open={previewDialog.open}
           masterResume={masterResume}
           documents={documents}
@@ -1512,7 +1511,7 @@ export default function DashboardClient({
 
       {publishDialog.value ? (
         <PublishSavedVersionModal
-          key={`publish-${publishDialog.key}`}
+          key={publishDialog.key}
           open={publishDialog.open}
           draft={publishDialog.value}
           locales={
