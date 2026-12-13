@@ -494,13 +494,6 @@ section.resume-editor-shell .resume-editor-sidebar {
   }
 }
 
-/* The preview has no page chrome above the CV, so the hero needs its own breathing room. It lives
-   inside the sticky hero: only the content below scrolls. */
-section.resume-editor-shell .resume-editor-preview-frame .hero {
-  top: 0;
-  padding-block: 32px 16px;
-}
-
 /* Phone save bar: below 768px the page scrolls as one column and the toolbar scrolls away, so the
    primary action stays within thumb reach at the bottom of the screen. */
 @media (max-width: 767px) {

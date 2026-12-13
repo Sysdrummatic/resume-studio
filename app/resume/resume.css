@@ -1526,6 +1526,11 @@ img {
   background: #ffffff;
 }
 
+/* The sheet's preview has no page chrome above the CV. Low specificity: a template's own hero wins. */
+.resume-editor-basic--plain:where(.resume-renderer--embedded) .hero {
+  padding-top: 12mm;
+}
+
 .resume-editor-basic--plain .hero::before {
   display: none;
 }
@@ -1982,4 +1987,32 @@ img {
 .resume[data-cv-live-qr="off"] .qr-codes,
 .resume[data-cv-live-qr="off"] .qr-code {
   display: none;
+}
+
+/* A4Sheet. 595.28pt / 0.625 is the PDF page in the design's pixels (A4_WIDTH_PT / PX_TO_PT). */
+.a4-sheet {
+  width: 100%;
+  max-width: calc(595.28px / 0.625);
+  margin-inline: auto;
+}
+
+.a4-sheet__page {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+}
+
+.a4-sheet__frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1024px;
+  border: 0;
+  transform-origin: 0 0;
+  background: transparent;
+}
+
+.a4-sheet__content {
+  width: calc(595.28px / 0.625);
 }

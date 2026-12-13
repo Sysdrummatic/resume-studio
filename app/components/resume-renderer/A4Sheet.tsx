@@ -13,11 +13,10 @@ import { A4SheetToolbarContext } from "./a4-sheet-context";
 export const SHEET_PAGE_WIDTH_PX = A4_WIDTH_PT / PX_TO_PT;
 export const SHEET_PAGE_HEIGHT_PX = (SHEET_PAGE_WIDTH_PX * 297) / 210;
 /**
- * The iframe's viewport. The CV stylesheet's breakpoints read the viewport, not the element, so
- * the sheet gets a viewport of its own at the desktop breakpoint (1024px) and never sees the
- * window. The sheet is the left A4 width of it; the rest is cropped.
+ * The iframe is 1024px wide (resume.css): the CV stylesheet's breakpoints read the viewport, not the
+ * element, so the sheet gets a desktop viewport of its own and never sees the window. The sheet is
+ * the left A4 width of it; the rest is cropped. No scrollbar: it would take width from that viewport.
  */
-const SHEET_VIEWPORT_PX = 1024;
 /** The marker tells our document from the initial about:blank one, which srcDoc replaces. */
 /**
  * The chrome-less ("plain") CV fixes itself at 210mm; the sheet sets the width, so it fills it.
@@ -25,7 +24,7 @@ const SHEET_VIEWPORT_PX = 1024;
  * measure shorter than the one before it.
  */
 const SHEET_SRC_DOC =
-  "<!doctype html><html><head><style>.resume-editor-basic--plain,.resume-editor-basic--plain.resume-view-page,.resume-editor-basic--plain .resume{width:100%!important}.resume-view-page,.resume{min-height:0!important}</style></head><body data-a4-sheet></body></html>";
+  "<!doctype html><html><head><style>.resume-editor-basic--plain,.resume-editor-basic--plain.resume-view-page,.resume-editor-basic--plain .resume{width:100%!important}.resume-view-page,.resume{min-height:0!important}html{overflow:hidden!important}</style></head><body data-a4-sheet></body></html>";
 
 type A4SheetProps = {
   children: React.ReactNode;
@@ -75,11 +74,16 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
     cloneStyles(doc);
     doc.body.style.margin = "0";
     doc.body.style.background = "#ffffff";
-    // No scrollbar: it would take width from the viewport and the sheet is sized, not scrolled.
-    doc.documentElement.style.overflow = "hidden";
     doc.body.style.setProperty("--app-header-height", "0px");
     // Menus outside the sheet close on an outside click; the sheet's clicks never reach their document.
     doc.onmousedown = () => document.dispatchEvent(new MouseEvent("mousedown"));
+    // Nor does Escape: hand it to the frame, and ask an owning <dialog> to close as it would natively.
+    doc.onkeydown = (event) => {
+      if (event.key !== "Escape") return;
+      const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+      frame?.dispatchEvent(escape);
+      if (!escape.defaultPrevented) frame?.closest("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
+    };
     setBody(doc.body);
   }, []);
 
@@ -115,40 +119,26 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
 
   return (
     <A4SheetToolbarContext.Provider value={toolbarHost}>
-      <div style={{ width: "100%", maxWidth: SHEET_PAGE_WIDTH_PX, marginInline: "auto" }}>
+      <div className="a4-sheet">
         <div
           ref={hostRef}
-          className={className}
-          style={{
-            position: "relative",
-            width: "100%",
-            height: scale > 0 ? sheetHeight * scale : undefined,
-            aspectRatio: scale > 0 ? undefined : "210 / 297",
-            overflow: "hidden",
-          }}
+          className={className ? `a4-sheet__page ${className}` : "a4-sheet__page"}
+          // Once the height is known the CSS aspect ratio must go: with it the height sets a min-content width.
+          style={scale > 0 ? { height: sheetHeight * scale, aspectRatio: "auto" } : undefined}
         >
           <iframe
             ref={attach}
+            className="a4-sheet__frame"
             title={title}
             srcDoc={SHEET_SRC_DOC}
             onLoad={(event) => attach(event.currentTarget)}
             tabIndex={decorative ? -1 : undefined}
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: SHEET_VIEWPORT_PX,
-              height: sheetHeight,
-              border: 0,
-              transform: `scale(${scale})`,
-              transformOrigin: "0 0",
-              background: "transparent",
-              visibility: scale > 0 && body ? "visible" : "hidden",
-            }}
+            aria-hidden={decorative || undefined}
+            style={{ height: sheetHeight, transform: `scale(${scale})`, visibility: scale > 0 && body ? "visible" : "hidden" }}
           />
           {body
             ? createPortal(
-                <div ref={setContent} style={{ width: SHEET_PAGE_WIDTH_PX }}>
+                <div ref={setContent} className="a4-sheet__content">
                   {children}
                 </div>,
                 body,

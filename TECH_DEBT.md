@@ -1,5 +1,10 @@
 # Tech debt
 
+## Tailwind nie jest kompilowany, choć reguły go wymagają (stan z 2026-12-13)
+
+`tailwind.config.js` istnieje, ale w `package.json` nie ma `tailwindcss`, a w CSS brak dyrektyw `@tailwind`.
+Klasy Tailwind nic nie stylują; `CLAUDE.md` każe ich używać. Do czasu decyzji style trafiają do zwykłych plików CSS.
+
 ## Podgląd arkusza A4 łamie tekst nieco inaczej niż PDF
 
 **Status (2026-12-13):** otwarte.

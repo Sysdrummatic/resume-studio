@@ -97,7 +97,7 @@ test("CV previews render on a fixed A4 sheet, not at the window width", () => {
 
   // The sheet is an iframe with its own desktop-width viewport, so the stylesheet's
   // viewport breakpoints never see the browser window; the scale only follows the host width.
-  assert.match(sheet, /SHEET_VIEWPORT_PX = 1024/);
+  assert.match(read("app/resume/resume.css"), /\.a4-sheet__frame\s*\{[^}]*width:\s*1024px/);
   assert.match(sheet, /Math\.abs\(current - next\) < 0\.001/);
   assert.match(sheet, /<iframe/);
 

@@ -75,3 +75,17 @@ test("enlarged preview scrolls the sheet, not its controls", () => {
   assert.match(css, /\.resume-editor-preview-modal__sheet\s*\{[^}]*overflow:\s*auto/);
   assert.match(css, /\.resume-editor-preview-modal__body\s*\{[^}]*overflow:\s*hidden/);
 });
+
+test("the A4 sheet keeps its document's behaviour under the frame's control", () => {
+  const sheet = read("app/components/resume-renderer/A4Sheet.tsx");
+  const css = read("app/globals.css");
+
+  // A theme change rewrites the sheet's <html> attributes, so overflow cannot live in its style.
+  assert.match(sheet, /html\{overflow:hidden!important\}/);
+  assert.match(sheet, /doc\.onkeydown/);
+  assert.match(sheet, /new Event\("cancel", \{ cancelable: true \}\)/);
+  assert.match(sheet, /aria-hidden=\{decorative \|\| undefined\}/);
+  // Aspect ratio plus a fixed height would widen the sheet's container past its column.
+  assert.match(sheet, /height: sheetHeight \* scale, aspectRatio: "auto"/);
+  assert.match(css, /\.resume-editor-preview-frame iframe\s*\{[^}]*pointer-events:\s*none/);
+});

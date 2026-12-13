@@ -2921,6 +2921,11 @@ a {
   text-align: left;
 }
 
+/* The whole frame is one "enlarge" button: the pointer and its cursor stay with the frame. */
+.resume-editor-preview-frame iframe {
+  pointer-events: none;
+}
+
 .resume-editor-preview-modal .resume-editor-basic {
   width: min(1100px, calc(100vw - 3rem));
   min-height: auto;
