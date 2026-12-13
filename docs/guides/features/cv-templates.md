@@ -9,8 +9,9 @@ templates integration branch.
 `app/resume/templates/` holds one CSS file per template, named after its manifest id:
 `signal-grid.css`, `atelier-noir.css`, `terminal-stack.css`, and yours. The default
 template `sample-two-column` is the base design in `app/resume/resume.css` and has no
-file. `_shared-controls.css` carries the responsive and hero-control rules the three
-original templates share; leave it alone. `index.css` lists the imports, and its order
+file. `_shared-controls.css` carries the responsive and hero rules the three
+original templates share; leave it alone. The language switcher and PDF/ATS buttons
+are not part of a template: they sit in a toolbar above the CV, in the portal colours. `index.css` lists the imports, and its order
 is the cascade order.
 
 1. Copy `app/resume/templates/_starter.css` to `app/resume/templates/<id>.css`

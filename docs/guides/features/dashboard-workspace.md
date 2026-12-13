@@ -23,7 +23,7 @@ content, not to a new application sidebar.
 - Both inline and expanded previews use `BasicResumeDocument`, including the
   saved style settings of the selected language. Selection is applied to raw YAML
   before normalization, using the existing per-locale clamping rules. The preview
-  scrolls internally and uses the renderer's responsive layout on mobile.
+  is an A4 sheet (`A4Sheet`): the renderer's desktop layout at the PDF's page width, in an iframe with its own viewport, scaled to fit the window. The thumbnail is a decorative picture; the dialog's language switcher, PDF and ATS controls belong to the dialog: they sit under its title, outside the sheet, at their normal size. On the public LiveCV link the same controls form a full-width bar under the navbar, in the navbar's colours.
 - Actions above the preview retain selection editing, publication, republication,
   copying the canonical link, export and confirmed deletion. Export/import of
   account data remains in the Master Resume panel. Existing feature gates apply.

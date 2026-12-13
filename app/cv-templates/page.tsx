@@ -5,6 +5,7 @@ import yaml from "js-yaml";
 import { getRequestAppI18n } from "../i18n/server";
 import { normalizeResumeDocument } from "../lib/resume-schema";
 import type { ResumeRendererLabels } from "../components/resume-renderer/build-resume-render-model";
+import { A4Sheet } from "../components/resume-renderer/A4Sheet";
 import ResumeRenderer, { type ResumeVisualTemplate } from "../components/resume-renderer/ResumeRenderer";
 import styles from "./templates.module.css";
 
@@ -109,15 +110,18 @@ export default async function CvTemplatesPage() {
               </div>
             </div>
             <div className={styles.canvas}>
-              <ResumeRenderer
-                locale={sourceLocale}
-                resume={resume}
-                labels={labels}
-                mode="preview"
-                showChrome={false}
-                status="public"
-                template={template.id}
-              />
+              <A4Sheet mode="flow" title={template.title}>
+                <ResumeRenderer
+                  locale={sourceLocale}
+                  resume={resume}
+                  labels={labels}
+                  mode="preview"
+                  showChrome={false}
+                  status="public"
+                  template={template.id}
+                  embedded
+                />
+              </A4Sheet>
             </div>
           </section>
         ))}

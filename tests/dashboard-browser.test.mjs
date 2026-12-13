@@ -123,6 +123,7 @@ test(
       assert.equal(settingsBox.width, 44, "The settings control has a full-size target");
       assert.equal(
         await preview
+          .frameLocator("iframe")
           .locator(
             '[data-cv-text-size="large"][data-cv-density="compact"][data-cv-header-photo="off"]'
           )
@@ -130,20 +131,24 @@ test(
         1
       );
       assert.doesNotMatch(
-        await preview.innerText(),
+        await preview.frameLocator("iframe").locator("body").innerText(),
         /UNSELECTED|PRIVATE COMPANY|PRIVATE SKILL|Private role/
       );
       assert.equal(
-        await preview.locator(".dashboard-thumb__page").evaluate((element) => element.inert),
-        true,
+        await preview.locator("iframe").getAttribute("tabindex"),
+        "-1",
         "The detail sheet is a picture of the CV; its controls live in the preview dialog"
+      );
+      assert.equal(
+        await preview.frameLocator("iframe").locator(".dashboard-thumb__page").evaluate((element) => element.inert),
+        true
       );
       await actionBar.getByRole("button", { name: "Open LiveCV", exact: true }).click();
       const expanded = page.getByRole("dialog", { name: "LiveCV version preview", exact: true });
       await expanded.waitFor();
-      assert.equal(await expanded.locator('[data-cv-density="compact"]').count(), 1);
+      assert.equal(await expanded.frameLocator("iframe").locator('[data-cv-density="compact"]').count(), 1);
       await expanded.getByRole("button", { name: "Polski", exact: true }).click();
-      await expanded.getByText("Projektantka", { exact: true }).waitFor();
+      await expanded.frameLocator("iframe").getByText("Projektantka", { exact: true }).waitFor();
       await expanded.getByRole("button", { name: "English", exact: true }).click();
       await expanded.getByRole("button", { name: "Close", exact: true }).last().click();
       await expanded.waitFor({ state: "hidden" });
@@ -336,7 +341,7 @@ test(
           .boundingBox();
         assert.ok(
           languageButton.height >= 24,
-          "Mobile CV controls stay readable without shrinking the entire document"
+          "Mobile CV controls stay readable: they sit in a toolbar above the scaled A4 sheet, at their own size"
         );
         await page.keyboard.press("Escape");
         await mobilePreview.waitFor({ state: "hidden" });
@@ -384,12 +389,12 @@ test(
 
       await page.goto(`${base}/?linked-blank`);
       await page.getByRole("progressbar", { name: "Experience Base completeness" }).waitFor();
-      await preview.getByText("Linked-only role", { exact: true }).waitFor();
+      await preview.frameLocator("iframe").getByText("Linked-only role", { exact: true }).waitFor();
       await page.locator(".dashboard-library__actions").getByRole("button", { name: "Open LiveCV", exact: true }).click();
       const linkedPreview = page.getByRole("dialog", { name: "LiveCV version preview", exact: true });
       await linkedPreview.getByRole("button", { name: "Polski", exact: true }).click();
-      await linkedPreview.getByText("Projektantka", { exact: true }).waitFor();
-      assert.doesNotMatch(await linkedPreview.innerText(), /Beta Company|Linked-only role/);
+      await linkedPreview.frameLocator("iframe").getByText("Projektantka", { exact: true }).waitFor();
+      assert.doesNotMatch(await linkedPreview.frameLocator("iframe").locator("body").innerText(), /Beta Company|Linked-only role/);
       await page.keyboard.press("Escape");
 
       await page.goto(`${base}/?restricted&empty`);
@@ -427,8 +432,8 @@ test(
       assert.equal(await breadcrumbs.locator('[aria-current="page"]').innerText(), "Experience Base");
       await page.getByLabel("First name", { exact: true }).fill("Ada edited");
       const localeButtons = page.locator(".locale-tab-strip");
-      await localeButtons.getByRole("tab", { name: "PL", exact: true }).click();
-      await localeButtons.getByRole("tab", { name: "EN", exact: true }).click();
+      await localeButtons.getByRole("tab", { name: /^PL\b/ }).click();
+      await localeButtons.getByRole("tab", { name: /^EN\b/ }).click();
       assert.equal(
         await page.getByLabel("First name", { exact: true }).inputValue(),
         "Ada edited",

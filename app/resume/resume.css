@@ -123,6 +123,56 @@
   padding-top: 0;
 }
 
+/* CV controls are portal chrome, not part of the CV: they render outside `.resume-view-page`, in
+   the navbar's colours, so no CV template styles them. On a public page the bar is a full-width
+   strip under the navbar; `border-image` paints past the container without adding overflow. */
+.resume-toolbar {
+  --card-bg: var(--ocv-bg);
+  --border: var(--ocv-line);
+  --muted: var(--ocv-ink);
+  --accent: var(--ocv-ink);
+  --accent-dark: var(--ocv-ink);
+  --shadow-float: 0 6px 16px rgba(0, 0, 0, 0.24);
+  --chip-font-size: 13px;
+  --chip-padding-y: 6px;
+  --chip-padding-x: 12px;
+  position: sticky;
+  top: var(--app-header-height, 0px);
+  z-index: 950;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-xs) 0;
+  background: var(--ocv-bg);
+  border-image: conic-gradient(var(--ocv-bg) 0 0) fill 0 / / 0 100vw;
+  color: var(--ocv-ink);
+  font-size: var(--font-size-sm);
+}
+
+.resume-toolbar .hero__actions {
+  justify-content: center;
+}
+
+/* The base disabled style is a white gradient, unreadable on the dark portal. */
+.resume-toolbar .hero__export-button:is(:disabled, .hero__export-button--disabled) {
+  background: var(--card-bg);
+}
+
+/* The inverted chip, as the navbar marks its active language. */
+.resume-toolbar .resume-language-switcher__option--active,
+.resume-toolbar .hero__export-button:is(:hover, :focus-visible):not(.hero__export-button--disabled),
+.resume-toolbar .hero__export-menu-item:is(:hover, :focus-visible) {
+  color: var(--ocv-bg);
+}
+
+/* In a dialog or preview frame the controls belong to the frame: no strip of their own. */
+[data-resume-toolbar] .resume-toolbar {
+  position: static;
+  padding: 0 0 var(--space-sm);
+  background: none;
+  /* the longhand: the CSS minifier drops a `border-image: none` shorthand */
+  border-image-source: none;
+}
+
 @media (min-width: 480px), print {
   .resume-view-page {
     --font-size-xl: 36px;
@@ -215,9 +265,8 @@ img {
 }
 
 .hero {
-  position: sticky;
-  top: var(--app-header-height, 0px);
-  z-index: 900;
+  position: relative;
+  z-index: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -230,7 +279,6 @@ img {
   padding: var(--space-md) var(--space-sm);
   margin-bottom: var(--space-lg);
   background: var(--bg);
-  transition: box-shadow 0.15s ease-out;
 }
 
 @media (min-width: 480px), print {
@@ -261,11 +309,6 @@ img {
   inset: 0;
   background: inherit;
   z-index: -1;
-  transition: box-shadow 0.15s ease-out;
-}
-
-.hero--scrolled::before {
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.12);
 }
 
 .hero__title {
@@ -424,7 +467,7 @@ img {
 .hero__export-tooltip {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 12px);
+  top: calc(100% + 12px);
   width: max-content;
   max-width: min(220px, calc(100vw - 32px));
   padding: 10px 12px;
@@ -437,7 +480,7 @@ img {
   text-align: center;
   box-shadow: 0 18px 40px rgba(11, 23, 24, 0.18);
   backdrop-filter: blur(14px);
-  transform: translate(-50%, 8px) scale(0.98);
+  transform: translate(-50%, -8px) scale(0.98);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.18s ease-out, transform 0.18s ease-out;
@@ -447,7 +490,7 @@ img {
 .hero__export-tooltip::after {
   content: "";
   position: absolute;
-  top: 100%;
+  top: 0;
   left: 50%;
   width: 10px;
   height: 10px;
@@ -1483,8 +1526,12 @@ img {
   background: #ffffff;
 }
 
-.resume-editor-basic--plain .hero::before,
-.resume-editor-basic--plain .hero--scrolled::before {
+/* The sheet's preview has no page chrome above the CV. Low specificity: a template's own hero wins. */
+.resume-editor-basic--plain:where(.resume-renderer--embedded) .hero {
+  padding-top: 12mm;
+}
+
+.resume-editor-basic--plain .hero::before {
   display: none;
 }
 
@@ -1654,6 +1701,7 @@ img {
   }
 
   .app-header,
+  .resume-toolbar,
   .hero__actions,
   .hero__export-group,
   .hero__export-tooltip-anchor,
@@ -1713,8 +1761,7 @@ img {
     gap: 10px;
   }
 
-  .hero::before,
-  .hero--scrolled::before {
+  .hero::before {
     display: none;
   }
 
@@ -1940,4 +1987,32 @@ img {
 .resume[data-cv-live-qr="off"] .qr-codes,
 .resume[data-cv-live-qr="off"] .qr-code {
   display: none;
+}
+
+/* A4Sheet. 595.28pt / 0.625 is the PDF page in the design's pixels (A4_WIDTH_PT / PX_TO_PT). */
+.a4-sheet {
+  width: 100%;
+  max-width: calc(595.28px / 0.625);
+  margin-inline: auto;
+}
+
+.a4-sheet__page {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+}
+
+.a4-sheet__frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1024px;
+  border: 0;
+  transform-origin: 0 0;
+  background: transparent;
+}
+
+.a4-sheet__content {
+  width: calc(595.28px / 0.625);
 }
