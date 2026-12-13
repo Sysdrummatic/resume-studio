@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { A4_WIDTH_PT, PX_TO_PT } from "../../lib/pdf/theme";
+import { A4SheetToolbarContext } from "./a4-sheet-context";
 
 /**
  * An A4 page in the design's own pixels: the PDF is this layout multiplied by PX_TO_PT, so the sheet
@@ -18,9 +19,13 @@ export const SHEET_PAGE_HEIGHT_PX = (SHEET_PAGE_WIDTH_PX * 297) / 210;
  */
 const SHEET_VIEWPORT_PX = 1024;
 /** The marker tells our document from the initial about:blank one, which srcDoc replaces. */
-/** The chrome-less ("plain") CV fixes itself at 210mm; the sheet sets the width, so it fills it. */
+/**
+ * The chrome-less ("plain") CV fixes itself at 210mm; the sheet sets the width, so it fills it.
+ * `min-height: 100vh` on the page would make the content as tall as the iframe, so a CV could never
+ * measure shorter than the one before it.
+ */
 const SHEET_SRC_DOC =
-  "<!doctype html><html><head><style>.resume-editor-basic--plain,.resume-editor-basic--plain.resume-view-page,.resume-editor-basic--plain .resume{width:100%!important}</style></head><body data-a4-sheet></body></html>";
+  "<!doctype html><html><head><style>.resume-editor-basic--plain,.resume-editor-basic--plain.resume-view-page,.resume-editor-basic--plain .resume{width:100%!important}.resume-view-page,.resume{min-height:0!important}</style></head><body data-a4-sheet></body></html>";
 
 type A4SheetProps = {
   children: React.ReactNode;
@@ -55,6 +60,7 @@ function cloneStyles(target: Document) {
  */
 export function A4Sheet({ children, mode = "first-page", className, title = "CV preview", decorative = false }: A4SheetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   const [body, setBody] = useState<HTMLElement | null>(null);
   const [content, setContent] = useState<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(0);
@@ -105,46 +111,49 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
   const sheetHeight = mode === "first-page" ? SHEET_PAGE_HEIGHT_PX : Math.max(contentHeight, SHEET_PAGE_HEIGHT_PX);
 
   return (
-    <div
-      ref={hostRef}
-      className={className}
-      style={{
-        position: "relative",
-        width: "100%",
-        maxWidth: SHEET_PAGE_WIDTH_PX,
-        marginInline: "auto",
-        height: scale > 0 ? sheetHeight * scale : undefined,
-        aspectRatio: scale > 0 ? undefined : "210 / 297",
-        overflow: "hidden",
-      }}
-    >
-      <iframe
-        ref={attach}
-        title={title}
-        srcDoc={SHEET_SRC_DOC}
-        onLoad={(event) => attach(event.currentTarget)}
-        tabIndex={decorative ? -1 : undefined}
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          width: SHEET_VIEWPORT_PX,
-          height: sheetHeight,
-          border: 0,
-          transform: `scale(${scale})`,
-          transformOrigin: "0 0",
-          background: "transparent",
-          visibility: scale > 0 && body ? "visible" : "hidden",
-        }}
-      />
-      {body
-        ? createPortal(
-            <div ref={setContent} style={{ width: SHEET_PAGE_WIDTH_PX }}>
-              {children}
-            </div>,
-            body,
-          )
-        : null}
-    </div>
+    <A4SheetToolbarContext.Provider value={decorative ? null : toolbar}>
+      <div style={{ width: "100%", maxWidth: SHEET_PAGE_WIDTH_PX, marginInline: "auto" }}>
+        {decorative ? null : <div ref={setToolbar} className="a4-sheet__toolbar" />}
+        <div
+          ref={hostRef}
+          className={className}
+          style={{
+            position: "relative",
+            width: "100%",
+            height: scale > 0 ? sheetHeight * scale : undefined,
+            aspectRatio: scale > 0 ? undefined : "210 / 297",
+            overflow: "hidden",
+          }}
+        >
+          <iframe
+            ref={attach}
+            title={title}
+            srcDoc={SHEET_SRC_DOC}
+            onLoad={(event) => attach(event.currentTarget)}
+            tabIndex={decorative ? -1 : undefined}
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: SHEET_VIEWPORT_PX,
+              height: sheetHeight,
+              border: 0,
+              transform: `scale(${scale})`,
+              transformOrigin: "0 0",
+              background: "transparent",
+              visibility: scale > 0 && body ? "visible" : "hidden",
+            }}
+          />
+          {body
+            ? createPortal(
+                <div ref={setContent} style={{ width: SHEET_PAGE_WIDTH_PX }}>
+                  {children}
+                </div>,
+                body,
+              )
+            : null}
+        </div>
+      </div>
+    </A4SheetToolbarContext.Provider>
   );
 }

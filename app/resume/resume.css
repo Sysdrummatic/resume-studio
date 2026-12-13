@@ -123,6 +123,33 @@
   padding-top: 0;
 }
 
+/* An A4 sheet's controls live in the app document, above the scaled sheet (A4Sheet), at their
+   normal size and sticky while a long CV scrolls. */
+.a4-sheet__toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.a4-sheet__toolbar:empty {
+  display: none;
+}
+
+.resume-view-page.resume-renderer--toolbar {
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-xs, 8px) 0;
+  background: var(--ocv-surface, var(--card-bg, #ffffff));
+}
+
+.resume-view-page.resume-renderer--toolbar .hero__actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+}
+
 @media (min-width: 480px), print {
   .resume-view-page {
     --font-size-xl: 36px;

@@ -1,5 +1,25 @@
 # Tech debt
 
+## Podgląd arkusza A4 łamie tekst nieco inaczej niż PDF
+
+**Status (2026-12-13):** otwarte.
+
+### Opis
+
+`A4Sheet` (podglądy CV w aplikacji, #328) układa CV na stronie o szerokości PDF
+(`A4_WIDTH_PT / PX_TO_PT`), a szerokość treści wychodzi 860-864 px przy 862 px w PDF.
+Mimo to linie nie łamią się identycznie: w Terminal Stack podsumowanie ma 5 wierszy w
+podglądzie i 6 w PDF, w Signal Grid i Atelier Noir część słów trafia do innego wiersza.
+
+Przyczyna to krój i szerokości kolumn, a nie rozmiar kartki: PDF nie ma serif (Atelier
+Noir) ani monospace (Terminal Stack), a kolumny PDF mają własne proporcje. Podgląd
+odwzorowuje strony i układ, nie dokładne łamanie wierszy.
+
+### Do zrobienia
+
+Wspólne kroje (statyczne TTF z Latin Extended, decyzja o licencji) i wspólne szerokości
+kolumn dla ekranu i PDF. Dopiero wtedy test porównujący liczbę wierszy ma sens.
+
 ## Osierocona migracja `auth_signup_policy_and_staff_mfa` (tylko na `test`)
 
 **Status (2026-10-03):** otwarte. Prod nie jest w pełni zgodny z test.

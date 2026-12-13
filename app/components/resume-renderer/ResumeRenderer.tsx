@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useContext, useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, Download, FileText } from "lucide-react";
 import { StatusToast, useStatusToast } from "../status-toast";
 import ResumeBadges from "../resume-badges";
@@ -8,6 +9,7 @@ import ResumeLanguageSwitcher from "../resume-language-switcher";
 import type { ResumeLanguageOption } from "../resume-language-switcher";
 import type { ResumeDocument, ResumeLocale } from "../../lib/resume-schema";
 import { getDefaultSummary, normalizeResumeDocument, resumeFullName } from "../../lib/resume-schema";
+import { A4SheetToolbarContext } from "./a4-sheet-context";
 import BulletText from "./BulletText";
 import QrCodeSvg, { QrCodeLink } from "./QrCodeSvg";
 import { sanitizeExternalHref } from "../../lib/safe-url";
@@ -238,6 +240,7 @@ export default function ResumeRenderer({
       actions,
     },
   });
+  const sheetToolbar = useContext(A4SheetToolbarContext);
   const { toast, showToast, closeToast } = useStatusToast();
   const [heroDocked, setHeroDocked] = useState(false);
   const [busyAction, setBusyAction] = useState<"pdf" | "ats" | null>(null);
@@ -247,7 +250,8 @@ export default function ResumeRenderer({
   const visibleLanguages = config.chrome.languages || [];
   const isEmbedded = Boolean(scrollContainerRef) || embedded;
   const NameHeading = mode === "public" && !isEmbedded ? "h1" : "h2";
-  const allowStickyHero = (config.mode === "public" || Boolean(scrollContainerRef)) && config.chrome.visible;
+  // With a sheet toolbar the controls leave the hero, so there is nothing to keep stuck to the top.
+  const allowStickyHero = (config.mode === "public" || Boolean(scrollContainerRef)) && config.chrome.visible && !sheetToolbar;
   const selectedTemplate = template || cvStyle.template;
   const templateClassName = selectedTemplate === "sample-two-column" ? "resume-template--sample-two-column" : `resume-template--${selectedTemplate}`;
   const rootClassName = [
@@ -325,6 +329,58 @@ export default function ResumeRenderer({
     }
   }
 
+  const actionsBar = (
+    <div className="hero__actions">
+      <div className="hero__language">
+        <ResumeLanguageSwitcher
+          languages={visibleLanguages}
+          activeLocale={config.chrome.activeLocale}
+          ariaLabel={rendererLabels.languageSwitcher}
+          isBusy={Boolean(config.chrome.isBusy)}
+          onSelect={onLanguageSelect}
+        />
+      </div>
+
+      <ResumeBadges
+        status={config.chrome.status || "draft"}
+        aiGenerated={Boolean(config.chrome.aiGenerated)}
+        labels={{
+          public: rendererLabels.publicBadge,
+          draft: rendererLabels.draftBadge,
+          aiGenerated: rendererLabels.aiGeneratedBadge,
+        }}
+      />
+
+      {config.chrome.actions?.pdf || config.chrome.actions?.ats ? (
+        <div className="hero__export-group">
+          <div className="hero__export-actions" aria-label="Resume export actions">
+            {config.chrome.actions?.pdf ? (
+              <ResumeActionButton
+                action={config.chrome.actions.pdf}
+                kind="pdf"
+                isBusy={busyAction === "pdf"}
+                onRun={() => runAction("pdf")}
+              />
+            ) : null}
+            {config.chrome.actions?.atsMenu?.length ? (
+              <AtsExportDropdown
+                label={config.chrome.actions.ats?.label || rendererLabels.atsAction}
+                items={config.chrome.actions.atsMenu}
+              />
+            ) : config.chrome.actions?.ats ? (
+              <ResumeActionButton
+                action={config.chrome.actions.ats}
+                kind="ats"
+                isBusy={busyAction === "ats"}
+                onRun={() => runAction("ats")}
+              />
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+
   return (
     <div className={rootClassName} ref={rootRef} style={resumeStyleCssVariables(cvStyle) as CSSProperties}>
       <StatusToast toast={toast} onClose={closeToast} />
@@ -333,6 +389,15 @@ export default function ResumeRenderer({
           They must sit on a descendant: `--x: calc(var(--x) * k)` on the same
           element is a cycle, on a child it reads the inherited value. That keeps
           resume.css's base block the single value the PDF parity test reads. */}
+      {config.chrome.visible && sheetToolbar
+        ? createPortal(
+            <div className={`${rootClassName} resume-renderer--toolbar`} style={resumeStyleCssVariables(cvStyle) as CSSProperties}>
+              {actionsBar}
+            </div>,
+            sheetToolbar,
+          )
+        : null}
+
       <div className="resume" {...resumeStyleDataAttributes(cvStyle)}>
         <header className={`hero ${heroDocked ? "hero--scrolled" : ""}`}>
           <div className="hero__title">
@@ -343,57 +408,7 @@ export default function ResumeRenderer({
             </div>
           </div>
 
-          {config.chrome.visible ? (
-            <div className="hero__actions">
-              <div className="hero__language">
-                <ResumeLanguageSwitcher
-                  languages={visibleLanguages}
-                  activeLocale={config.chrome.activeLocale}
-                  ariaLabel={rendererLabels.languageSwitcher}
-                  isBusy={Boolean(config.chrome.isBusy)}
-                  onSelect={onLanguageSelect}
-                />
-              </div>
-
-              <ResumeBadges
-                status={config.chrome.status || "draft"}
-                aiGenerated={Boolean(config.chrome.aiGenerated)}
-                labels={{
-                  public: rendererLabels.publicBadge,
-                  draft: rendererLabels.draftBadge,
-                  aiGenerated: rendererLabels.aiGeneratedBadge,
-                }}
-              />
-
-              {config.chrome.actions?.pdf || config.chrome.actions?.ats ? (
-                <div className="hero__export-group">
-                  <div className="hero__export-actions" aria-label="Resume export actions">
-                    {config.chrome.actions?.pdf ? (
-                      <ResumeActionButton
-                        action={config.chrome.actions.pdf}
-                        kind="pdf"
-                        isBusy={busyAction === "pdf"}
-                        onRun={() => runAction("pdf")}
-                      />
-                    ) : null}
-                    {config.chrome.actions?.atsMenu?.length ? (
-                      <AtsExportDropdown
-                        label={config.chrome.actions.ats?.label || rendererLabels.atsAction}
-                        items={config.chrome.actions.atsMenu}
-                      />
-                    ) : config.chrome.actions?.ats ? (
-                      <ResumeActionButton
-                        action={config.chrome.actions.ats}
-                        kind="ats"
-                        isBusy={busyAction === "ats"}
-                        onRun={() => runAction("ats")}
-                      />
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+          {config.chrome.visible && !sheetToolbar ? actionsBar : null}
         </header>
 
         <main className="layout">
