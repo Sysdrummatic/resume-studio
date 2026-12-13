@@ -21,21 +21,28 @@ export const ResumePreviewFrame: React.FC<ResumePreviewFrameProps> = ({
   languages,
   activeLocale,
   onLanguageSelect,
-}) => (
-  <div className="resume-preview-frame">
-    <div className="resume-preview-frame__scroller">
-      <A4Sheet mode="flow">
-        <BasicResumeDocument
-          resume={resume}
-          locale={(activeLocale as ResumeLocale) || locale}
-          status="public"
-          mode="public"
-          showChrome={true}
-          languages={languages}
-          onLanguageSelect={onLanguageSelect}
-          embedded
-        />
-      </A4Sheet>
+}) => {
+  const [toolbarHost, setToolbarHost] = React.useState<HTMLDivElement | null>(null);
+
+  return (
+    <div>
+      <div ref={setToolbarHost} data-resume-toolbar />
+      <div className="resume-preview-frame">
+        <div className="resume-preview-frame__scroller">
+          <A4Sheet mode="flow" toolbarHost={toolbarHost}>
+            <BasicResumeDocument
+              resume={resume}
+              locale={(activeLocale as ResumeLocale) || locale}
+              status="public"
+              mode="public"
+              showChrome={true}
+              languages={languages}
+              onLanguageSelect={onLanguageSelect}
+              embedded
+            />
+          </A4Sheet>
+        </div>
+      </div>
     </div>
-  </div>
-);
+  );
+};

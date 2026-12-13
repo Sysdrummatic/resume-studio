@@ -35,6 +35,8 @@ type A4SheetProps = {
   title?: string;
   /** Thumbnails nobody interacts with leave the tab order; interactive previews keep their controls reachable. */
   decorative?: boolean;
+  /** An element of the surrounding frame that receives the CV controls, so they sit outside the sheet. */
+  toolbarHost?: HTMLElement | null;
 };
 
 function syncHost(target: Document) {
@@ -58,9 +60,8 @@ function cloneStyles(target: Document) {
  * Lays its children out as one A4 sheet whatever the window is, then scales the sheet to the width
  * it is given. Previews use this; public CV pages stay responsive.
  */
-export function A4Sheet({ children, mode = "first-page", className, title = "CV preview", decorative = false }: A4SheetProps) {
+export function A4Sheet({ children, mode = "first-page", className, title = "CV preview", decorative = false, toolbarHost = null }: A4SheetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   const [body, setBody] = useState<HTMLElement | null>(null);
   const [content, setContent] = useState<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(0);
@@ -111,9 +112,8 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
   const sheetHeight = mode === "first-page" ? SHEET_PAGE_HEIGHT_PX : Math.max(contentHeight, SHEET_PAGE_HEIGHT_PX);
 
   return (
-    <A4SheetToolbarContext.Provider value={decorative ? null : toolbar}>
+    <A4SheetToolbarContext.Provider value={toolbarHost}>
       <div style={{ width: "100%", maxWidth: SHEET_PAGE_WIDTH_PX, marginInline: "auto" }}>
-        {decorative ? null : <div ref={setToolbar} className="a4-sheet__toolbar" />}
         <div
           ref={hostRef}
           className={className}

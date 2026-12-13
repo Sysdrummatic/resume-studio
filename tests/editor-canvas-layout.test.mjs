@@ -111,9 +111,11 @@ test("CV previews render on a fixed A4 sheet, not at the window width", () => {
   assert.match(sheet, /ref=\{attach\}/);
   // Controls are not scaled with the sheet: the renderer portals them into a toolbar in the app
   // document, which is also the document their outside-click and Escape listeners watch.
-  assert.match(sheet, /a4-sheet__toolbar/);
+  assert.match(sheet, /value=\{toolbarHost\}/);
   assert.match(read("app/components/resume-renderer/ResumeRenderer.tsx"), /createPortal\([\s\S]*?sheetToolbar/);
   assert.match(sheet, /min-height:0!important/);
+  // The controls sit outside the template root, so CV templates cannot style them.
+  assert.match(read("app/components/resume-renderer/ResumeRenderer.tsx"), /className="resume-toolbar"[\s\S]*?className=\{rootClassName\}/);
 
   assert.equal(preview.includes("<A4Sheet"), true);
   assert.equal(preview.includes("zoom:"), false);

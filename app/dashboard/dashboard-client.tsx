@@ -525,6 +525,7 @@ export function PresetPreviewModal({
     : masterResume.locale;
   const [activeLocale, setActiveLocale] = useState<ResumeLocale>(initialLocale);
   const previewContainerRef = useRef<HTMLDivElement>(null);
+  const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null);
   const activeDocument =
     availableDocuments.find((document) => document.locale === activeLocale) ||
     availableDocuments.find((document) => document.locale === masterResume.locale) ||
@@ -601,8 +602,10 @@ export function PresetPreviewModal({
           <p className={previewResult.status === "empty" ? "ocv-meta" : "dashboard-error"}>{fallbackMessage}</p>
         </div>
       ) : (
+        <>
+        <div ref={setToolbarHost} data-resume-toolbar />
         <div className="dashboard-preset-preview">
-          <A4Sheet mode="flow" title={preset.title}>
+          <A4Sheet mode="flow" title={preset.title} toolbarHost={toolbarHost}>
             <BasicResumeDocument
               locale={activeDocument.locale}
               resume={previewResult.resume}
@@ -619,6 +622,7 @@ export function PresetPreviewModal({
             />
           </A4Sheet>
         </div>
+        </>
       )}
     </Modal>
   );

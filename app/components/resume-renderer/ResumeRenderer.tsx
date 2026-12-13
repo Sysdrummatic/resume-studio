@@ -242,16 +242,13 @@ export default function ResumeRenderer({
   });
   const sheetToolbar = useContext(A4SheetToolbarContext);
   const { toast, showToast, closeToast } = useStatusToast();
-  const [heroDocked, setHeroDocked] = useState(false);
   const [busyAction, setBusyAction] = useState<"pdf" | "ats" | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
   const defaultSummary = getDefaultSummary(resume.summary);
   const role = getResumeHeroRole(resume, roleOverride);
   const visibleLanguages = config.chrome.languages || [];
   const isEmbedded = Boolean(scrollContainerRef) || embedded;
-  const NameHeading = mode === "public" && !isEmbedded ? "h1" : "h2";
-  // With a sheet toolbar the controls leave the hero, so there is nothing to keep stuck to the top.
-  const allowStickyHero = (config.mode === "public" || Boolean(scrollContainerRef)) && config.chrome.visible && !sheetToolbar;
+  const isPublicPage = mode === "public" && !isEmbedded;
+  const NameHeading = isPublicPage ? "h1" : "h2";
   const selectedTemplate = template || cvStyle.template;
   const templateClassName = selectedTemplate === "sample-two-column" ? "resume-template--sample-two-column" : `resume-template--${selectedTemplate}`;
   const rootClassName = [
@@ -267,50 +264,6 @@ export default function ResumeRenderer({
   ]
     .filter(Boolean)
     .join(" ");
-
-  useEffect(() => {
-    if (!allowStickyHero) {
-      setHeroDocked(false);
-      return;
-    }
-
-    const container = scrollContainerRef?.current ?? null;
-
-    const updateHeroShadow = () => {
-      const hero = rootRef.current?.querySelector<HTMLElement>(".hero");
-      if (!hero) return;
-
-      let isDocked: boolean;
-      if (container) {
-        const containerTop = container.getBoundingClientRect().top;
-        const heroTop = hero.getBoundingClientRect().top;
-        isDocked = container.scrollTop > 0 && heroTop <= containerTop + 1;
-      } else {
-        const appHeaderHeight =
-          parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--app-header-height")) || 0;
-        isDocked = window.scrollY > 0 && hero.getBoundingClientRect().top <= appHeaderHeight + 1;
-      }
-      setHeroDocked(isDocked);
-    };
-
-    updateHeroShadow();
-
-    if (container) {
-      container.addEventListener("scroll", updateHeroShadow, { passive: true });
-    } else {
-      window.addEventListener("scroll", updateHeroShadow, { passive: true });
-      window.addEventListener("resize", updateHeroShadow);
-    }
-
-    return () => {
-      if (container) {
-        container.removeEventListener("scroll", updateHeroShadow);
-      } else {
-        window.removeEventListener("scroll", updateHeroShadow);
-        window.removeEventListener("resize", updateHeroShadow);
-      }
-    };
-  }, [allowStickyHero, scrollContainerRef]);
 
   async function runAction(kind: "pdf" | "ats") {
     const action = config.chrome.actions?.[kind];
@@ -342,7 +295,8 @@ export default function ResumeRenderer({
       </div>
 
       <ResumeBadges
-        status={config.chrome.status || "draft"}
+        // A visitor of the LiveCV link needs no "Public" badge; the owner's previews keep it.
+        status={isPublicPage && status === "public" ? null : status}
         aiGenerated={Boolean(config.chrome.aiGenerated)}
         labels={{
           public: rendererLabels.publicBadge,
@@ -381,25 +335,22 @@ export default function ResumeRenderer({
     </div>
   );
 
+  // The controls are portal chrome, not part of the CV: they sit outside the template root, so no
+  // template styles them. Inside an A4 sheet they also leave the scaled document.
+  const toolbar = config.chrome.visible ? <div className="resume-toolbar">{actionsBar}</div> : null;
+
   return (
-    <div className={rootClassName} ref={rootRef} style={resumeStyleCssVariables(cvStyle) as CSSProperties}>
+    <>
+      {toolbar && sheetToolbar ? createPortal(toolbar, sheetToolbar) : toolbar}
+      <div className={rootClassName} style={resumeStyleCssVariables(cvStyle) as CSSProperties}>
       <StatusToast toast={toast} onClose={closeToast} />
 
       {/* Style variants scale the token values inherited from the root above.
           They must sit on a descendant: `--x: calc(var(--x) * k)` on the same
           element is a cycle, on a child it reads the inherited value. That keeps
           resume.css's base block the single value the PDF parity test reads. */}
-      {config.chrome.visible && sheetToolbar
-        ? createPortal(
-            <div className={`${rootClassName} resume-renderer--toolbar`} style={resumeStyleCssVariables(cvStyle) as CSSProperties}>
-              {actionsBar}
-            </div>,
-            sheetToolbar,
-          )
-        : null}
-
       <div className="resume" {...resumeStyleDataAttributes(cvStyle)}>
-        <header className={`hero ${heroDocked ? "hero--scrolled" : ""}`}>
+        <header className="hero">
           <div className="hero__title">
             <div className="logo-circle">{resume.brand_initials || "CV"}</div>
             <div className="hero__identity">
@@ -407,8 +358,6 @@ export default function ResumeRenderer({
               {role ? <p>{role}</p> : null}
             </div>
           </div>
-
-          {config.chrome.visible && !sheetToolbar ? actionsBar : null}
         </header>
 
         <main className="layout">
@@ -621,6 +570,7 @@ export default function ResumeRenderer({
 
         {resume.gdpr_clause ? <p className="gdpr-clause">{resume.gdpr_clause}</p> : null}
       </div>
-    </div>
+      </div>
+    </>
   );
 }

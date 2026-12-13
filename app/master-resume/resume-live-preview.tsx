@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import type { ResumeDocument, ResumeLocale } from "../lib/resume-schema";
 import type { ResumeLanguageOption } from "../components/resume-language-switcher";
 import { A4Sheet } from "../components/resume-renderer/A4Sheet";
@@ -44,6 +44,7 @@ export default function ResumeLivePreview({
   onClose,
 }: Props) {
   const { dictionary } = useAppI18n();
+  const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null);
   const text = dictionary.editor.text;
   const visibleResume = translation ? omitBlankLinkedTranslationSlots(resume) : resume;
 
@@ -94,7 +95,8 @@ export default function ResumeLivePreview({
             <button type="button" className="ocv-btn ocv-btn--small resume-editor-preview-modal__close" onClick={onClose}>
               {text["Close"]}
             </button>
-            <A4Sheet mode="flow" title={text["Enlarged CV preview"]}>
+            <div ref={setToolbarHost} data-resume-toolbar />
+            <A4Sheet mode="flow" title={text["Enlarged CV preview"]} toolbarHost={toolbarHost}>
               <BasicResumeDocument
                 locale={locale}
                 resume={visibleResume}
