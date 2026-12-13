@@ -119,6 +119,7 @@ export default async function CvTemplatesPage() {
                   showChrome={false}
                   status="public"
                   template={template.id}
+                  embedded
                 />
               </A4Sheet>
             </div>

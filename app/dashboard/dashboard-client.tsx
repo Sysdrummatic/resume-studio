@@ -558,7 +558,7 @@ export function PresetPreviewModal({
         ) : (
           <div className="dashboard-thumb">
             {/* The real renderer on an A4 sheet at the desktop width, scaled down; inert, so the button is the only target */}
-            <A4Sheet title={preset.title}>
+            <A4Sheet title={preset.title} decorative>
               <div ref={previewContainerRef} className="dashboard-thumb__page" inert aria-hidden="true">
                 <BasicResumeDocument
                   locale={activeDocument.locale}

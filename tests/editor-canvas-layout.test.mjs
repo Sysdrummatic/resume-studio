@@ -101,6 +101,15 @@ test("CV previews render on a fixed A4 sheet, not at the window width", () => {
   assert.match(sheet, /Math\.abs\(current - next\) < 0\.001/);
   assert.match(sheet, /<iframe/);
 
+  // Same geometry as the PDF export, so text wraps where the PDF wraps.
+  assert.match(sheet, /A4_WIDTH_PT \/ PX_TO_PT/);
+  // Height follows the content wrapper (the iframe document is never shorter than the iframe),
+  // init is a ref callback (not setState in an effect), and only decorative sheets leave the tab order.
+  assert.equal(sheet.includes("documentElement.scrollHeight"), false);
+  assert.match(sheet, /content\.offsetHeight/);
+  assert.match(sheet, /tabIndex=\{decorative \? -1 : undefined\}/);
+  assert.match(sheet, /ref=\{attach\}/);
+
   assert.equal(preview.includes("<A4Sheet"), true);
   assert.equal(preview.includes("zoom:"), false);
 });

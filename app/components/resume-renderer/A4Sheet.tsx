@@ -2,18 +2,25 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { A4_WIDTH_PT, PX_TO_PT } from "../../lib/pdf/theme";
 
-/** An A4 page at 96 dpi: 210 x 297 mm. The CV renderer is 210mm wide on its own at this size. */
-export const SHEET_PAGE_WIDTH_PX = 793.7;
-export const SHEET_PAGE_HEIGHT_PX = 1122.5;
+/**
+ * An A4 page in the design's own pixels: the PDF is this layout multiplied by PX_TO_PT, so the sheet
+ * has the PDF's geometry and the text wraps where the export wraps. The templates' 44-46px page
+ * padding stands in for the PDF's 1cm margin.
+ */
+export const SHEET_PAGE_WIDTH_PX = A4_WIDTH_PT / PX_TO_PT;
+export const SHEET_PAGE_HEIGHT_PX = (SHEET_PAGE_WIDTH_PX * 297) / 210;
 /**
  * The iframe's viewport. The CV stylesheet's breakpoints read the viewport, not the element, so
  * the sheet gets a viewport of its own at the desktop breakpoint (1024px) and never sees the
- * window. The sheet is the left 210mm of it; the rest is cropped.
+ * window. The sheet is the left A4 width of it; the rest is cropped.
  */
 const SHEET_VIEWPORT_PX = 1024;
 /** The marker tells our document from the initial about:blank one, which srcDoc replaces. */
-const SHEET_SRC_DOC = "<!doctype html><html><head></head><body data-a4-sheet></body></html>";
+/** The chrome-less ("plain") CV fixes itself at 210mm; the sheet sets the width, so it fills it. */
+const SHEET_SRC_DOC =
+  "<!doctype html><html><head><style>.resume-editor-basic--plain,.resume-editor-basic--plain.resume-view-page,.resume-editor-basic--plain .resume{width:100%!important}</style></head><body data-a4-sheet></body></html>";
 
 type A4SheetProps = {
   children: React.ReactNode;
@@ -21,6 +28,8 @@ type A4SheetProps = {
   mode?: "first-page" | "flow";
   className?: string;
   title?: string;
+  /** Thumbnails nobody interacts with leave the tab order; interactive previews keep their controls reachable. */
+  decorative?: boolean;
 };
 
 function syncHost(target: Document) {
@@ -44,15 +53,16 @@ function cloneStyles(target: Document) {
  * Lays its children out as one A4 sheet whatever the window is, then scales the sheet to the width
  * it is given. Previews use this; public CV pages stay responsive.
  */
-export function A4Sheet({ children, mode = "first-page", className, title = "CV preview" }: A4SheetProps) {
+export function A4Sheet({ children, mode = "first-page", className, title = "CV preview", decorative = false }: A4SheetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const frameRef = useRef<HTMLIFrameElement>(null);
   const [body, setBody] = useState<HTMLElement | null>(null);
+  const [content, setContent] = useState<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(0);
   const [contentHeight, setContentHeight] = useState(SHEET_PAGE_HEIGHT_PX);
 
-  const attach = useCallback(() => {
-    const doc = frameRef.current?.contentDocument;
+  // A ref callback, not an effect: it also covers an iframe that loaded before hydration.
+  const attach = useCallback((frame: HTMLIFrameElement | null) => {
+    const doc = frame?.contentDocument;
     if (!doc?.body?.hasAttribute("data-a4-sheet")) return;
     syncHost(doc);
     cloneStyles(doc);
@@ -63,11 +73,6 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
     doc.body.style.setProperty("--app-header-height", "0px");
     setBody(doc.body);
   }, []);
-
-  // SSR'd frames can finish loading before hydration attaches onLoad.
-  useEffect(() => {
-    attach();
-  }, [attach]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -81,18 +86,21 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
   }, []);
 
   useEffect(() => {
-    const doc = frameRef.current?.contentDocument;
-    if (!body || !doc) return;
+    if (!body) return;
+    const doc = body.ownerDocument;
     // Theme switches change attributes on <html> of the host; the sheet follows.
     const themeObserver = new MutationObserver(() => syncHost(doc));
     themeObserver.observe(document.documentElement, { attributes: true });
-    const heightObserver = new ResizeObserver(() => setContentHeight(doc.documentElement.scrollHeight));
-    heightObserver.observe(body);
-    return () => {
-      themeObserver.disconnect();
-      heightObserver.disconnect();
-    };
+    return () => themeObserver.disconnect();
   }, [body]);
+
+  useEffect(() => {
+    if (!content) return;
+    // The content's own height: the iframe's document is never shorter than the iframe.
+    const heightObserver = new ResizeObserver(() => setContentHeight(content.offsetHeight));
+    heightObserver.observe(content);
+    return () => heightObserver.disconnect();
+  }, [content]);
 
   const sheetHeight = mode === "first-page" ? SHEET_PAGE_HEIGHT_PX : Math.max(contentHeight, SHEET_PAGE_HEIGHT_PX);
 
@@ -111,11 +119,11 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
       }}
     >
       <iframe
-        ref={frameRef}
+        ref={attach}
         title={title}
         srcDoc={SHEET_SRC_DOC}
-        onLoad={attach}
-        tabIndex={-1}
+        onLoad={(event) => attach(event.currentTarget)}
+        tabIndex={decorative ? -1 : undefined}
         style={{
           position: "absolute",
           top: 0,
@@ -129,7 +137,14 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
           visibility: scale > 0 && body ? "visible" : "hidden",
         }}
       />
-      {body ? createPortal(<div style={{ width: SHEET_PAGE_WIDTH_PX }}>{children}</div>, body) : null}
+      {body
+        ? createPortal(
+            <div ref={setContent} style={{ width: SHEET_PAGE_WIDTH_PX }}>
+              {children}
+            </div>,
+            body,
+          )
+        : null}
     </div>
   );
 }
