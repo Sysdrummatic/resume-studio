@@ -56,3 +56,22 @@ test("a double click on Remove cannot apply the same removal twice", () => {
   assert.match(fn, /finally \{\s*removingRef\.current = false;/);
   assert.match(css, /\.is-removing \{[^}]*pointer-events: none/);
 });
+
+test("live preview behaviour crosses into the A4 sheet's document", () => {
+  const editor = read("app/master-resume/editor-canvas-client.tsx");
+  const css = read("app/master-resume/editor-redesign.css");
+  const sheet = read("app/components/resume-renderer/A4Sheet.tsx");
+
+  assert.match(editor, /"\.resume-editor-preview-frame iframe"\)\?\.contentDocument/);
+  assert.match(css, /body\[data-a4-sheet\][^{]*\.is-changed/);
+  assert.match(sheet, /doc\.onmousedown = \(\) => document\.dispatchEvent\(new MouseEvent\("mousedown"\)\)/);
+});
+
+test("enlarged preview scrolls the sheet, not its controls", () => {
+  const preview = read("app/master-resume/resume-live-preview.tsx");
+  const css = read("app/globals.css");
+
+  assert.match(preview, /data-resume-toolbar \/>\s*<div className="resume-editor-preview-modal__sheet">\s*<A4Sheet/);
+  assert.match(css, /\.resume-editor-preview-modal__sheet\s*\{[^}]*overflow:\s*auto/);
+  assert.match(css, /\.resume-editor-preview-modal__body\s*\{[^}]*overflow:\s*hidden/);
+});

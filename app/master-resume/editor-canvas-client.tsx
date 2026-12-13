@@ -610,7 +610,8 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
     previewedResume.current = resume;
     if (editorTab !== "human" || sidePanelTab !== "preview") return;
     const timer = window.setTimeout(() => {
-      const block = document.querySelector<HTMLElement>(`.resume-editor-preview .resume-section--${activeSectionId}`);
+      const sheet = document.querySelector<HTMLIFrameElement>(".resume-editor-preview-frame iframe")?.contentDocument;
+      const block = sheet?.querySelector<HTMLElement>(`.resume-section--${activeSectionId}`);
       if (!block) return;
       block.classList.remove("is-changed");
       void block.offsetWidth;

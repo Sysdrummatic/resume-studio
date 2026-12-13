@@ -96,23 +96,25 @@ export default function ResumeLivePreview({
               {text["Close"]}
             </button>
             <div ref={setToolbarHost} data-resume-toolbar />
-            <A4Sheet mode="flow" title={text["Enlarged CV preview"]} toolbarHost={toolbarHost}>
-              <BasicResumeDocument
-                locale={locale}
-                resume={visibleResume}
-                languages={languages}
-                onLanguageSelect={onLanguageSelect}
-                status="draft"
-                aiGenerated={aiGenerated}
-                showChrome
-                labels={{ draftBadge: text["Preview, not published"] }}
-                mode="public"
-                draftPdfEnabled={draftPdfEnabled}
-                cvStyle={cvStyle}
-                template={styleCode}
-                embedded
-              />
-            </A4Sheet>
+            <div className="resume-editor-preview-modal__sheet">
+              <A4Sheet mode="flow" title={text["Enlarged CV preview"]} toolbarHost={toolbarHost}>
+                <BasicResumeDocument
+                  locale={locale}
+                  resume={visibleResume}
+                  languages={languages}
+                  onLanguageSelect={onLanguageSelect}
+                  status="draft"
+                  aiGenerated={aiGenerated}
+                  showChrome
+                  labels={{ draftBadge: text["Preview, not published"] }}
+                  mode="public"
+                  draftPdfEnabled={draftPdfEnabled}
+                  cvStyle={cvStyle}
+                  template={styleCode}
+                  embedded
+                />
+              </A4Sheet>
+            </div>
           </div>
         </div>
       ) : null}

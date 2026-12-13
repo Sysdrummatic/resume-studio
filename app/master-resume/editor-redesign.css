@@ -170,16 +170,17 @@ section.resume-editor-shell .resume-editor-nav__status[data-status="ok"] {
 }
 
 /* Live preview: the block being edited lights up briefly */
-.resume-editor-preview .is-changed {
+body[data-a4-sheet] .is-changed {
+  /* The sheet is scaled down to the side panel, so the ring is drawn thicker to stay visible. */
   animation: resume-editor-preview-flash 900ms var(--ease-out) both;
 }
 
 @keyframes resume-editor-preview-flash {
   from {
-    box-shadow: 0 0 0 3px var(--ocv-amber);
+    box-shadow: 0 0 0 7px var(--ocv-amber);
   }
   to {
-    box-shadow: 0 0 0 3px transparent;
+    box-shadow: 0 0 0 7px transparent;
   }
 }
 
@@ -193,7 +194,7 @@ section.resume-editor-shell .resume-editor-nav__status[data-status="ok"] {
   .resume-human-editor,
   .resume-human-editor__card--collapsible[open] > .resume-human-editor__card-body,
   .resume-human-editor__section > .is-fresh,
-  .resume-editor-preview .is-changed {
+  body[data-a4-sheet] .is-changed {
     animation: none;
   }
 

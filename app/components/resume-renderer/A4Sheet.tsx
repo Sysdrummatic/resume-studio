@@ -78,6 +78,8 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
     // No scrollbar: it would take width from the viewport and the sheet is sized, not scrolled.
     doc.documentElement.style.overflow = "hidden";
     doc.body.style.setProperty("--app-header-height", "0px");
+    // Menus outside the sheet close on an outside click; the sheet's clicks never reach their document.
+    doc.onmousedown = () => document.dispatchEvent(new MouseEvent("mousedown"));
     setBody(doc.body);
   }, []);
 
