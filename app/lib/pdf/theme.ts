@@ -15,6 +15,8 @@ export interface PdfThemeVariant {
   timeline?: "rail" | "stacked";
   /** `none` lists the names only; the level stays in the text exports. */
   meter?: "dots" | "bars" | "none";
+  /** `column`: one skill or language per line; a wrapping row when absent. */
+  meterList?: "row" | "column";
   headerAlign?: "left" | "center";
 }
 
@@ -52,6 +54,13 @@ export interface PdfTheme {
       lgSidebar: number;
       logo: number;
       xl: number;
+      /** Set only by templates that size these apart from their neighbours. */
+      summary?: number;
+      subheading?: number;
+      period?: number;
+      contactLabel?: number;
+      meterLabel?: number;
+      pill?: number;
     };
     weights: {
       regular: number;
@@ -127,6 +136,11 @@ export interface PdfTheme {
     pillUnderline?: boolean;
     pillBorderColor?: string;
     pillTextColor?: string;
+    /** Space under a section title; `spacing.spaceSm` when absent. */
+    sectionTitleSpacing?: number;
+    /** Hairline under every entry but the last, with the padding above it. */
+    timelineDividerWidth?: number;
+    timelineContentPaddingBottom?: number;
   };
   header?: {
     backgroundColor?: string;
@@ -142,6 +156,7 @@ export interface PdfTheme {
     paddingBottom?: number;
     borderBottomColor?: string;
     borderBottomWidth?: number;
+    marginBottom?: number;
   };
 }
 

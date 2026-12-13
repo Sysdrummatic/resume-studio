@@ -24,6 +24,7 @@ function summaryText(description: string): string {
 
 export function PdfSummary({ summary, title, theme }: PdfSummaryProps) {
   const text = summaryText(summary.description);
+  const fontSize = theme.typography.sizes.summary ?? theme.typography.sizes.md;
 
   // Nothing caps a summary's length, and a card that cannot split draws
   // everything past the page edge off the sheet. planCard leaves the printed
@@ -32,7 +33,7 @@ export function PdfSummary({ summary, title, theme }: PdfSummaryProps) {
     theme,
     estimateTextHeight(
       text,
-      theme.typography.sizes.md,
+      fontSize,
       theme.typography.lineHeight,
       mainColumnWidth(theme) - 2 * theme.layout.cardPadding,
     ),
@@ -42,7 +43,7 @@ export function PdfSummary({ summary, title, theme }: PdfSummaryProps) {
     <PdfSectionCard title={title} theme={theme} {...pagination}>
       <Text
         style={{
-          fontSize: theme.typography.sizes.md,
+          fontSize,
           color: theme.colors.text,
           lineHeight: theme.typography.lineHeight,
           textAlign: "justify",

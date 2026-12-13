@@ -24,7 +24,7 @@ export function experienceBlocks(exp: ResumeExperience, theme: PdfTheme): PdfTim
     { text: exp.company, fontSize: typography.sizes.md, fontWeight: typography.weights.bold },
     {
       text: exp.role,
-      fontSize: typography.sizes.sm,
+      fontSize: typography.sizes.subheading ?? typography.sizes.sm,
       fontWeight: typography.weights.medium,
       color: colors.accentDark,
       marginTop: components.timelineItemGap,

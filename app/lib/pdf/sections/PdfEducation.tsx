@@ -21,7 +21,7 @@ function educationBlocks(entry: ResumeEducation, theme: PdfTheme): PdfTimelineBl
     { text: entry.school, fontSize: typography.sizes.md, fontWeight: typography.weights.bold },
     {
       text: entry.degree ?? "",
-      fontSize: typography.sizes.sm,
+      fontSize: typography.sizes.subheading ?? typography.sizes.sm,
       fontWeight: typography.weights.medium,
       color: colors.accentDark,
       marginTop: components.timelineItemGap,

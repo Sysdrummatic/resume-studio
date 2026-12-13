@@ -26,7 +26,9 @@ export function PdfHeader({ resume, heroRole, theme }: PdfHeaderProps) {
         flexDirection: centred ? "column" : "row",
         alignItems: "center",
         gap: spacing.spaceMd,
-        marginBottom: spacing.spaceXl,
+        marginBottom: header?.marginBottom ?? spacing.spaceXl,
+        // The web band touches the top of the sheet, not the print margin.
+        marginTop: bleed ? -theme.layout.pageMargin : undefined,
         backgroundColor: header?.backgroundColor,
         color: header?.textColor,
         paddingTop: header?.paddingTop,

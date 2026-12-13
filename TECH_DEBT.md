@@ -365,8 +365,9 @@ nie dało się zrobić bez decyzji albo co wykracza poza zakres.
 
 ## PDF szablonów Signal Grid, Atelier Noir, Terminal Stack nie jest identyczny z ekranem
 
-**Status (2026-12-11):** otwarte, #312. Struktura (sekcje bez kart, okres nad wpisem, kreskowe
-miary, chipsy, nagłówek) jest zgodna; pozostałe różnice:
+**Status (2026-12-13):** otwarte, #312. Struktura (sekcje bez kart, okres nad wpisem, kreskowe
+miary, chipsy, nagłówek) i skala (rozmiary tekstu, odstępy, linie między wpisami) są zgodne;
+pozostałe różnice:
 
 - **Kroje pisma.** Atelier Noir używa na ekranie serifu (nagłówki, imię, streszczenie), Terminal
   Stack monospace w treści. PDF ma wszędzie Space Grotesk. Potrzebny osadzony statyczny TTF z
@@ -376,6 +377,7 @@ miary, chipsy, nagłówek) jest zgodna; pozostałe różnice:
 - **Nagłówek.** Brak siatki w tle (Terminal Stack) i paska akcentu pod nagłówkiem (Signal Grid);
   react-pdf nie ma gradientów powtarzalnych.
 - **Pionowa linia** przed boczną kolumną i przezroczyste tło kodów QR (w PDF białe).
-- **Ikona z inicjałami** w Atelier Noir to zaokrąglony kwadrat, nie koło (promień niezgodny z `logoSize`).
+- **Proporcje kolumn** są z Basic (2,5:1), nie z CSS szablonów (ok. 2,25–2,4:1), a grubości,
+  interlinie i odstępy liter nagłówków nie są przeniesione.
 - Szablony wychodzą poza „reference box” 861,74 px (ADR 0027, pkt 7), więc
   `tests/pdf-web-style-parity.test.mjs` ich nie obejmuje.

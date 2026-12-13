@@ -33,7 +33,7 @@ function rowHeight(theme: PdfTheme, label: string, wrappedValue: string): number
   const width = sidebarTextWidth(theme);
 
   return (
-    estimateTextHeight(label, typography.sizes.base, typography.lineHeightTight, width) +
+    estimateTextHeight(label, typography.sizes.contactLabel ?? typography.sizes.base, typography.lineHeightTight, width) +
     components.contactLabelGap +
     wrappedValue.split("\n").length * typography.sizes.contactValue * typography.lineHeightTight +
     components.contactRowGap
@@ -84,7 +84,7 @@ export function PdfPersonalInfo({ contact, title, theme }: PdfPersonalInfoProps)
         >
           <Text
             style={{
-              fontSize: typography.sizes.base,
+              fontSize: typography.sizes.contactLabel ?? typography.sizes.base,
               lineHeight: typography.lineHeightTight,
               fontWeight: typography.weights.bold,
               color: theme.colors.muted,

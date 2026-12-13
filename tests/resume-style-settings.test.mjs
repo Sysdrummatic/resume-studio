@@ -246,7 +246,7 @@ test("Signal Grid's PDF follows its web design: flat ruled sections, stacked per
   const theme = applyResumeStyleToTheme(cvBasicDotTheme, { template: "signal-grid" });
   // Web: two columns, no card surface, hairline under each section title, period above the
   // entry, 12x3 square meter dashes, 12x4 square section marker (signal-grid.css).
-  assert.deepEqual(theme.variant, { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" });
+  assert.deepEqual(theme.variant, { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" });
   assert.equal(theme.layout.cardPadding, 0, "a flat section has no card padding");
   assert.equal(theme.components.timelineRailWidth, 0, "a stacked timeline has no rail");
   assert.equal(theme.components.timelineContentPaddingX, 0);
@@ -278,7 +278,7 @@ test("Atelier Noir's PDF follows its web design: ruled sections, diamond marker,
   const theme = applyResumeStyleToTheme(cvBasicDotTheme, { template: "atelier-noir" });
   // atelier-noir.css: two columns, no card surface, hairline under titles, 7x7 accent diamond,
   // period above the entry, 13x3 meter dashes, chips that are only an underline.
-  assert.deepEqual(theme.variant, { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" });
+  assert.deepEqual(theme.variant, { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" });
   assert.equal(theme.layout.cardPadding, 0);
   assert.equal(theme.components.timelineRailWidth, 0);
   assert.equal(theme.components.timelineContentPaddingX, 0);
@@ -305,7 +305,7 @@ test("Terminal Stack's PDF follows its web design: ruled sections, dash marker, 
   const theme = applyResumeStyleToTheme(cvBasicDotTheme, { template: "terminal-stack" });
   // terminal-stack.css: two columns, no card surface, hairline under titles, 14x3 accent dash,
   // period above the entry, 12x3 meter dashes, square 1px-bordered chips.
-  assert.deepEqual(theme.variant, { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" });
+  assert.deepEqual(theme.variant, { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" });
   assert.equal(theme.layout.cardPadding, 0);
   assert.equal(theme.components.timelineRailWidth, 0);
   assert.equal(theme.components.timelineContentPaddingX, 0);

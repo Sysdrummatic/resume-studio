@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "@react-pdf/renderer";
 import { centeringPadding, opticalCentringMargin, type PdfTheme } from "./theme";
-import { BULLET, type PdfTimelineBlock } from "./pagination";
+import { BULLET, PILL_BORDER_PT, type PdfTimelineBlock } from "./pagination";
 
 type PdfCircleProps = {
   size: number;
@@ -91,7 +91,7 @@ export function PdfSectionCard({
         flexDirection: "row",
         alignItems: "center",
         gap: theme.components.sectionTitleGap,
-        marginBottom: theme.spacing.spaceSm,
+        marginBottom: theme.components.sectionTitleSpacing ?? theme.spacing.spaceSm,
         ...(ruled
           ? {
               paddingBottom: theme.components.sectionRuleGap ?? 0,
@@ -184,8 +184,10 @@ export function PdfTimelineItem({
   // .timeline-item__period is min-height 28px with the dot at top: 50%.
   const periodLineHeight = Math.max(
     components.timelinePeriodMinHeight,
-    typography.sizes.base * typography.lineHeight,
+    (typography.sizes.period ?? typography.sizes.base) * typography.lineHeight,
   );
+  const periodSize = typography.sizes.period ?? typography.sizes.base;
+  const divider = isLast ? 0 : (components.timelineDividerWidth ?? 0);
   const dotOuterSize = components.timelineDotSize + components.timelineDotRing * 2;
   // `stacked` draws neither the rail nor the entry surface; its theme sets the
   // rail width and content padding to 0, which is what ./pagination measures.
@@ -228,7 +230,7 @@ export function PdfTimelineItem({
       <View style={{ flex: 1, paddingBottom: isLast ? 0 : components.timelineGap }}>
         <Text
           style={{
-            fontSize: typography.sizes.base,
+            fontSize: periodSize,
             fontWeight: typography.weights.bold,
             color: stacked ? theme.colors.accentDark : theme.colors.muted,
             // The dot above is centred on periodLineHeight, so the period's
@@ -236,7 +238,7 @@ export function PdfTimelineItem({
             // explicit height, so the box is periodLineHeight tall without
             // depending on how react-pdf resolves height against padding.
             lineHeight: typography.lineHeightNatural,
-            paddingVertical: centeringPadding(typography.sizes.base, periodLineHeight),
+            paddingVertical: centeringPadding(periodSize, periodLineHeight),
             marginBottom: components.timelineItemGap,
           }}
         >
@@ -245,10 +247,18 @@ export function PdfTimelineItem({
         <View
           style={{
             backgroundColor: theme.colors.pageBg,
-            ...(stacked ? { backgroundColor: undefined } : null),
             borderRadius: theme.radii.md,
+            // A rounded box would curl the ends of the divider below.
+            ...(stacked ? { backgroundColor: undefined, borderRadius: 0 } : null),
             paddingVertical: components.timelineContentPaddingY,
             paddingHorizontal: components.timelineContentPaddingX,
+            ...(divider
+              ? {
+                  paddingBottom: components.timelineContentPaddingBottom ?? 0,
+                  borderBottomWidth: divider,
+                  borderBottomColor: theme.colors.border,
+                }
+              : null),
           }}
         >
           {children}
@@ -374,13 +384,13 @@ export function PdfPillList({ items, theme }: PdfPillListProps) {
             paddingHorizontal: theme.components.pillPaddingX,
             borderRadius: theme.components.pillRadius ?? theme.radii.full,
             ...(theme.components.pillUnderline
-              ? { borderBottomColor: theme.components.pillBorderColor, borderBottomWidth: theme.components.pillBorderColor ? 0.625 : undefined }
-              : { borderColor: theme.components.pillBorderColor, borderWidth: theme.components.pillBorderColor ? 0.625 : undefined }),
+              ? { borderBottomColor: theme.components.pillBorderColor, borderBottomWidth: theme.components.pillBorderColor ? PILL_BORDER_PT : undefined }
+              : { borderColor: theme.components.pillBorderColor, borderWidth: theme.components.pillBorderColor ? PILL_BORDER_PT : undefined }),
           }}
         >
           <Text
             style={{
-              fontSize: theme.typography.sizes.base,
+              fontSize: theme.typography.sizes.pill ?? theme.typography.sizes.base,
               fontWeight: theme.typography.weights.medium,
               lineHeight: theme.typography.lineHeight,
               color: theme.components.pillTextColor ?? theme.colors.accentDark,
@@ -417,7 +427,7 @@ export function PdfMeterItem({
       <View style={{ flexDirection: "column" }}>
         <Text
           style={{
-            fontSize: theme.typography.sizes.base,
+            fontSize: theme.typography.sizes.meterLabel ?? theme.typography.sizes.base,
             fontWeight: nameWeight,
             color: theme.colors.text,
             lineHeight: theme.typography.lineHeightTight,
@@ -448,13 +458,15 @@ type PdfMeterListProps = {
   children: React.ReactNode;
 };
 
-// Mirrors .meter-list: a wrapping row with asymmetric row/column gaps.
+// Mirrors .meter-list: a wrapping row with asymmetric row/column gaps, or the
+// one-per-line grid some templates set.
 export function PdfMeterList({ theme, children }: PdfMeterListProps) {
   return (
     <View
       style={{
-        flexDirection: "row",
-        flexWrap: "wrap",
+        ...(theme.variant?.meterList === "column"
+          ? { flexDirection: "column" as const }
+          : { flexDirection: "row" as const, flexWrap: "wrap" as const }),
         rowGap: theme.components.meterListRowGap,
         columnGap: theme.components.meterListColumnGap,
       }}

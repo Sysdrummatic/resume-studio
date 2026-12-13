@@ -124,10 +124,11 @@ export function sectionTitleHeight(theme: PdfTheme, sidebar = false): number {
   const size = sidebar ? typography.sizes.lgSidebar : typography.sizes.lg;
   const textBox =
     size * typography.lineHeightHeading + opticalCentringMargin(size, typography.lineHeightHeading);
+  const spacingBelow = components.sectionTitleSpacing ?? spacing.spaceSm;
 
   const marker = components.sectionDotHeight ?? components.sectionDotSize;
 
-  return Math.max(marker, textBox) + spacing.spaceSm + sectionRuleHeight(theme);
+  return Math.max(marker, textBox) + spacingBelow + sectionRuleHeight(theme);
 }
 
 /** What a `rule` section adds under its title: the hairline and the gap above it. */
@@ -156,7 +157,7 @@ export function estimateTimelineEntryHeight(theme: PdfTheme, blocks: PdfTimeline
 
   const period = Math.max(
     components.timelinePeriodMinHeight,
-    typography.sizes.base * typography.lineHeight,
+    (typography.sizes.period ?? typography.sizes.base) * typography.lineHeight,
   );
   // Optional fields arrive as empty strings; PdfTimelineBlocks skips them, and
   // counting them as a line each would push a whole section onto a new page for
@@ -181,6 +182,8 @@ export function estimateTimelineEntryHeight(theme: PdfTheme, blocks: PdfTimeline
     period +
     components.timelineItemGap +
     2 * components.timelineContentPaddingY +
+    (components.timelineContentPaddingBottom ?? 0) +
+    (components.timelineDividerWidth ?? 0) +
     content +
     components.timelineGap
   );
@@ -226,10 +229,11 @@ export function estimateMeterListHeight(
 ): number {
   const { components, typography } = theme;
   const width = sidebarTextWidth(theme);
+  const nameSize = typography.sizes.meterLabel ?? typography.sizes.base;
 
   return items.reduce((total, item) => {
     const label =
-      estimateTextHeight(item.name, typography.sizes.base, typography.lineHeightTight, width) +
+      estimateTextHeight(item.name, nameSize, typography.lineHeightTight, width) +
       (item.note
         ? estimateTextHeight(item.note, typography.sizes.note, typography.lineHeightTight, width)
         : 0);
@@ -244,15 +248,23 @@ export function estimateMeterListHeight(
   }, 0);
 }
 
+/** Width of a chip's border, box or underline: .pill-list li is 1px on the web. */
+export const PILL_BORDER_PT = 0.625;
+
 /** The same, for a sidebar .pill-list (tech stack, interests). */
 export function estimatePillListHeight(theme: PdfTheme, items: string[]): number {
   const { components, typography } = theme;
-  const width = sidebarTextWidth(theme) - 2 * components.pillPaddingX;
+  // react-pdf counts a border in the box, so it takes height and width too.
+  const border = components.pillBorderColor ? PILL_BORDER_PT : 0;
+  const sides = components.pillUnderline ? 0 : 2 * border;
+  const width = sidebarTextWidth(theme) - 2 * components.pillPaddingX - sides;
+  const borderHeight = components.pillUnderline ? border : sides;
 
   return items.reduce(
     (total, item) =>
       total +
-      estimateTextHeight(item, typography.sizes.base, typography.lineHeight, width) +
+      estimateTextHeight(item, typography.sizes.pill ?? typography.sizes.base, typography.lineHeight, width) +
+      borderHeight +
       2 * components.pillPaddingY +
       components.pillGap,
     0,
