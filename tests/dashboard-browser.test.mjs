@@ -198,6 +198,22 @@ test(
           saved = { ...saved, title: body.title, selection: body.selection, style_settings: body.styleSettings };
         await route.fulfill({ json: { ok: true, preset: saved } });
       });
+      const visibilityFilters = page.getByRole("group", { name: "Filter LiveCV versions" });
+      await visibilityFilters.getByRole("button", { name: "Public", exact: true }).click();
+      assert.equal(await page.locator(".dashboard-library-item").count(), 1);
+      assert.equal(
+        await actionBar.count(),
+        0,
+        "Filtering out the selected private CV must not silently retarget actions to another CV"
+      );
+      await visibilityFilters.getByRole("button", { name: "All", exact: true }).click();
+      await preview.getByRole("heading", { name: "Private designer" }).waitFor();
+      await search.fill("Published designer");
+      await page.getByText("No LiveCV selected", { exact: true }).waitFor();
+      await search.clear();
+      await preview.getByRole("heading", { name: "Private designer" }).waitFor();
+      assert.deepEqual(requests, [], "Filtering and searching never persist a change");
+
       await editSelectionFromSettings();
       const edit = page.locator('.dashboard-modal[role="dialog"]').filter({ has: page.locator("input:not([type])") }).first();
       await edit.locator("input:not([type])").first().fill("Updated designer");
