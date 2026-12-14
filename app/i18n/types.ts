@@ -135,6 +135,7 @@ export type AppDictionary = {
     messages: Record<string, string>;
   };
   dashboard: {
+    ats: Record<string, string>;
     option_labels: Record<string, string>;
     preset_editor: Record<string, string>;
     preview: Record<string, string>;
