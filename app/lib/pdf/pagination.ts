@@ -151,8 +151,15 @@ export function pageContentHeight(theme: PdfTheme): number {
  * block carries. Those margins are small individually (a bullet's is 2.5pt) and
  * decisive in bulk: 37 of them are 90pt, which is most of the 38pt by which the
  * old estimate came in under a real entry that then overflowed its page.
+ *
+ * `isLast` follows PdfTimelineItem: the last entry has no divider under it and
+ * no gap after it.
  */
-export function estimateTimelineEntryHeight(theme: PdfTheme, blocks: PdfTimelineBlock[]): number {
+export function estimateTimelineEntryHeight(
+  theme: PdfTheme,
+  blocks: PdfTimelineBlock[],
+  isLast = false,
+): number {
   const { components, typography } = theme;
 
   const period = Math.max(
@@ -178,14 +185,20 @@ export function estimateTimelineEntryHeight(theme: PdfTheme, blocks: PdfTimeline
       0,
     );
 
+  const divider = isLast ? 0 : (components.timelineDividerWidth ?? 0);
+  // Under a divider the bottom padding replaces the vertical one, not adds to it.
+  const paddingBottom = divider
+    ? (components.timelineContentPaddingBottom ?? 0)
+    : components.timelineContentPaddingY;
+
   return (
     period +
     components.timelineItemGap +
-    2 * components.timelineContentPaddingY +
-    (components.timelineContentPaddingBottom ?? 0) +
-    (components.timelineDividerWidth ?? 0) +
+    components.timelineContentPaddingY +
+    paddingBottom +
+    divider +
     content +
-    components.timelineGap
+    (isLast ? 0 : components.timelineGap)
   );
 }
 
@@ -316,7 +329,9 @@ export function planTimelineSection(
   sidebar = false,
 ): TimelinePagination {
   const limit = pageContentHeight(theme);
-  const heights = entries.map((blocks) => estimateTimelineEntryHeight(theme, blocks));
+  const heights = entries.map((blocks, index) =>
+    estimateTimelineEntryHeight(theme, blocks, index === entries.length - 1),
+  );
 
   return {
     allowSplit: heights.map((height) => height > limit),
