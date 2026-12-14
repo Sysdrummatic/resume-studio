@@ -11,6 +11,7 @@
   --radius-lg: 0;
   --font-size-xl: 48px;
   --heading-letter-spacing: -0.035em;
+  --hero-bleed-x: 0px;
   font-family: var(--font-geist-sans), "Avenir Next", "Segoe UI", sans-serif;
   background: #e5ebe7;
 }
@@ -27,8 +28,9 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 28px;
-  margin: 0 0 44px;
-  padding: 46px 0 30px;
+  inline-size: calc(100% + 2 * var(--hero-bleed-x));
+  margin: 0 calc(-1 * var(--hero-bleed-x)) 44px;
+  padding: 46px var(--hero-bleed-x) 30px;
   border-bottom: 1px solid var(--text);
   background: #fefefe;
 }
