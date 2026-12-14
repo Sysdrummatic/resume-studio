@@ -48,18 +48,19 @@ export function estimateTextHeight(
   fontSize: number,
   lineHeight: number,
   width: number,
+  family?: string,
 ): number {
   const lines = text.split("\n").reduce((total, logical) => {
     const longestWord = logical
       .split(/\s+/)
-      .reduce((widest, word) => Math.max(widest, measureText(word, fontSize, true)), 0);
+      .reduce((widest, word) => Math.max(widest, measureText(word, fontSize, true, family)), 0);
 
     // A word wider than the column cannot be broken with hyphenation off, so it
     // overflows sideways rather than adding lines; half the column is a floor
     // that keeps the division meaningful instead of exploding.
     const usable = Math.max(width - longestWord, width / 2);
 
-    return total + Math.max(1, Math.ceil(measureText(logical, fontSize, true) / usable));
+    return total + Math.max(1, Math.ceil(measureText(logical, fontSize, true, family) / usable));
   }, 0);
 
   return lines * fontSize * lineHeight;
@@ -79,6 +80,8 @@ export function estimateTextHeight(
 export type PdfTimelineBlock = {
   text: string;
   fontSize: number;
+  fontFamily?: string;
+  letterSpacing?: number;
   fontWeight?: number;
   color?: string;
   marginTop?: number;
@@ -90,6 +93,13 @@ export type PdfTimelineBlock = {
 /** The marker PdfTimelineBlocks draws in front of a bullet row. */
 export const BULLET = "•";
 
+/** The period's own column and the gap after it; 0 when it sits above the entry. */
+function periodColumnWidth(theme: PdfTheme): number {
+  const { timelinePeriodWidth, timelinePeriodGap } = theme.components;
+
+  return timelinePeriodWidth ? timelinePeriodWidth + (timelinePeriodGap ?? 0) : 0;
+}
+
 /** The width text actually gets inside a main-column timeline entry. */
 function entryContentWidth(theme: PdfTheme): number {
   const { components } = theme;
@@ -98,6 +108,7 @@ function entryContentWidth(theme: PdfTheme): number {
     mainColumnWidth(theme) -
     2 * theme.layout.cardPadding -
     components.timelineRailWidth -
+    periodColumnWidth(theme) -
     2 * components.timelineContentPaddingX
   );
 }
@@ -110,7 +121,7 @@ function blockTextWidth(theme: PdfTheme, block: PdfTimelineBlock): number {
   return (
     entryContentWidth(theme) -
     components.listIndent -
-    measureText(BULLET, block.fontSize) -
+    measureText(BULLET, block.fontSize, false, block.fontFamily ?? theme.typography.fontFamily) -
     components.listItemGap
   );
 }
@@ -181,6 +192,7 @@ export function estimateTimelineEntryHeight(
           block.fontSize,
           typography.lineHeight,
           blockTextWidth(theme, block),
+          block.fontFamily ?? typography.fontFamily,
         ),
       0,
     );
@@ -191,15 +203,13 @@ export function estimateTimelineEntryHeight(
     ? (components.timelineContentPaddingBottom ?? 0)
     : components.timelineContentPaddingY;
 
-  return (
-    period +
-    components.timelineItemGap +
-    components.timelineContentPaddingY +
-    paddingBottom +
-    divider +
-    content +
-    (isLast ? 0 : components.timelineGap)
-  );
+  const box = components.timelineContentPaddingY + paddingBottom + divider + content;
+  const gap = isLast ? 0 : components.timelineGap;
+  // Beside the entry the period adds height only when it is the taller of the
+  // two; a date range wraps to two lines in its column.
+  if (components.timelinePeriodWidth) return Math.max(2 * period, box) + gap;
+
+  return period + components.timelineItemGap + box + gap;
 }
 
 export type CardPagination = {
@@ -243,12 +253,13 @@ export function estimateMeterListHeight(
   const { components, typography } = theme;
   const width = sidebarTextWidth(theme);
   const nameSize = typography.sizes.meterLabel ?? typography.sizes.base;
+  const family = typography.fontFamily;
 
   return items.reduce((total, item) => {
     const label =
-      estimateTextHeight(item.name, nameSize, typography.lineHeightTight, width) +
+      estimateTextHeight(item.name, nameSize, typography.lineHeightTight, width, family) +
       (item.note
-        ? estimateTextHeight(item.note, typography.sizes.note, typography.lineHeightTight, width)
+        ? estimateTextHeight(item.note, typography.sizes.note, typography.lineHeightTight, width, family)
         : 0);
 
     return (
@@ -276,7 +287,7 @@ export function estimatePillListHeight(theme: PdfTheme, items: string[]): number
   return items.reduce(
     (total, item) =>
       total +
-      estimateTextHeight(item, typography.sizes.pill ?? typography.sizes.base, typography.lineHeight, width) +
+      estimateTextHeight(item, typography.sizes.pill ?? typography.sizes.base, typography.lineHeight, width, typography.fontFamily) +
       borderHeight +
       2 * components.pillPaddingY +
       components.pillGap,
@@ -299,7 +310,7 @@ export function estimateQrListHeight(
 
   return items.reduce((total, item) => {
     const caption = item.label
-      ? spacing.spaceXs + estimateTextHeight(item.label, typography.sizes.note, typography.lineHeightTight, width)
+      ? spacing.spaceXs + estimateTextHeight(item.label, typography.sizes.note, typography.lineHeightTight, width, typography.fontFamily)
       : 0;
 
     return total + item.qrSize + 2 * spacing.spaceSm + caption + spacing.spaceSm;

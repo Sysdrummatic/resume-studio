@@ -47,7 +47,7 @@ export function PdfQrCodes({ qrCodes, title, theme }: PdfQrCodesProps) {
               backgroundColor: theme.colors.qrCardBg,
               borderWidth: 1,
               borderColor: theme.colors.border,
-              borderRadius: theme.radii.md,
+              borderRadius: theme.components.qrRadius ?? theme.radii.md,
               padding: theme.spacing.spaceSm,
             }}
           >

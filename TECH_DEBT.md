@@ -363,21 +363,13 @@ nie dało się zrobić bez decyzji albo co wykracza poza zakres.
 - **Ikony i kolory w CV:** biały tekst na domyślnym turkusie (3,4:1) — patrz sekcja „Design review
   całego portalu” wyżej.
 
-## PDF szablonów Signal Grid, Atelier Noir, Terminal Stack nie jest identyczny z ekranem
+## PDF szablonów: pozostałe różnice względem ekranu
 
-**Status (2026-12-13):** otwarte, #312. Struktura (sekcje bez kart, okres nad wpisem, kreskowe
-miary, chipsy, nagłówek) i skala (rozmiary tekstu, odstępy, linie między wpisami) są zgodne;
-pozostałe różnice:
+**Status (2026-12-14):** otwarte, #312.
 
-- **Kroje pisma.** Atelier Noir używa na ekranie serifu (nagłówki, imię, streszczenie), Terminal
-  Stack monospace w treści. PDF ma wszędzie Space Grotesk. Potrzebny osadzony statyczny TTF z
-  Latin Extended (wbudowane Times/Courier nie mają polskich znaków) i decyzja o licencji.
-- **Okres w osobnej kolumnie.** Na ekranie okres stoi po lewej od wpisu (88–118 px), w PDF nad
-  wpisem (`timeline: "stacked"`).
-- **Nagłówek.** Brak siatki w tle (Terminal Stack) i paska akcentu pod nagłówkiem (Signal Grid);
-  react-pdf nie ma gradientów powtarzalnych.
-- **Pionowa linia** przed boczną kolumną i przezroczyste tło kodów QR (w PDF białe).
-- **Proporcje kolumn** są z Basic (2,5:1), nie z CSS szablonów (ok. 2,25–2,4:1), a grubości,
-  interlinie i odstępy liter nagłówków nie są przeniesione.
-- Szablony wychodzą poza „reference box” 861,74 px (ADR 0027, pkt 7), więc
-  `tests/pdf-web-style-parity.test.mjs` ich nie obejmuje.
+- **Serif w Atelier Noir.** Ekran ustawia imię, tytuły sekcji, streszczenie i nazwy firm serifem
+  systemowym (Iowan Old Style, Palatino, Georgia), którego nie wolno osadzić w PDF; PDF używa tam
+  Geist. Potrzebny statyczny TTF z Latin Extended (np. otwarty odpowiednik Palatino) i decyzja,
+  czy ekran ma przejść na ten sam krój.
+- **Punktor oddzielony od tekstu.** Gdy wpis dzieli się między strony, sam znak punktora może
+  zostać na dole strony, a jego tekst przejść na następną.

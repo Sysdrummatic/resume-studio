@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { register } from "node:module";
 import React from "react";
 import { renderToBuffer } from "@react-pdf/renderer";
@@ -10,7 +11,8 @@ const { defaultResumeDocument } = await import("../app/lib/resume-schema.ts");
 const { CvPdfDocument } = await import("../app/lib/pdf/CvPdfDocument.tsx");
 const { loadPdfFonts } = await import("../app/lib/pdf/engine-react-pdf.ts");
 const { applyResumeStyleToTheme } = await import("../app/lib/resume-style.ts");
-const { cvBasicDotTheme } = await import("../app/lib/pdf/theme.ts");
+const { cvBasicDotTheme, REFERENCE_LAYOUT_PX } = await import("../app/lib/pdf/theme.ts");
+const { measureText, sidebarTextWidth } = await import("../app/lib/pdf/metrics.ts");
 const { estimatePillListHeight, planCard } = await import("../app/lib/pdf/pagination.ts");
 
 await loadPdfFonts();
@@ -76,3 +78,73 @@ for (const template of TEMPLATES) {
     }
   });
 }
+
+test("each template is set in its screen typefaces, embedded from public/fonts", () => {
+  assert.equal(themeFor("signal-grid").typography.fontFamily, "Geist");
+  assert.equal(themeFor("atelier-noir").typography.fontFamily, "Geist");
+  assert.equal(themeFor("terminal-stack").typography.fontFamily, "GeistMono");
+  assert.equal(themeFor("terminal-stack").typography.families.summary, "Geist");
+  for (const template of ["signal-grid", "atelier-noir"]) assert.equal(themeFor(template).typography.families.mono, "GeistMono");
+});
+
+// A monospace measured with Space Grotesk's widths is judged shorter than it is,
+// and a card kept whole on that estimate is drawn off the sheet.
+test("text is measured with the face it is drawn in", () => {
+  const prose = "iiiiiiiiii ".repeat(20);
+  assert.ok(measureText(prose, 10, false, "GeistMono") > measureText(prose, 10, false, "SpaceGrotesk") * 1.3);
+});
+
+test("columns, the period column and the sidebar rule follow the template CSS", () => {
+  const css = { "signal-grid": [48, 30, 1.68, 0.7, 98], "atelier-noir": [46, 28, 1.62, 0.72, 88], "terminal-stack": [44, 28, 1.7, 0.7, 116] };
+  for (const [template, [gap, inset, main, side, period]] of Object.entries(css)) {
+    const theme = themeFor(template);
+    const free = REFERENCE_LAYOUT_PX - gap;
+    const track = (free * side) / (main + side);
+    assert.ok(Math.abs(sidebarTextWidth(theme) - (track - inset) * 0.625) < 0.5, `${template}: sidebar width`);
+    assert.equal(theme.components.timelinePeriodWidth, period * 0.625);
+    assert.equal(theme.layout.sidebarRule, inset * 0.625);
+  }
+});
+
+// The templates are sized for their own stylesheets, not the parity test's reference box.
+test("every text size matches its rule in the template stylesheet", async () => {
+  const selectors = {
+    summary: ".summary-text", md: ".timeline-item__content h3", subheading: ".timeline-item__subheading",
+    period: ".timeline-item__period", meterLabel: ".meter-item__label", pill: ".pill-list li",
+    lg: ".section-title h2", logo: ".logo-circle",
+  };
+  for (const template of TEMPLATES) {
+    const css = await readFile(`app/resume/templates/${template}.css`, "utf8");
+    for (const [token, selector] of Object.entries(selectors)) {
+      const rule = css.match(new RegExp(`\\.resume-template--${template} ${selector.replace(/\./g, "\\.")} \\{([^}]*)\\}`));
+      const size = Number(rule?.[1].match(/font-size:\s*(\d+)px/)?.[1]);
+      assert.equal(themeFor(template).typography.sizes[token], size * 0.625, `${template} ${selector}`);
+    }
+  }
+});
+
+test("Basic keeps its own face, columns and stacked order", () => {
+  const theme = themeFor("sample-two-column");
+  assert.equal(theme.typography.fontFamily, "SpaceGrotesk");
+  assert.equal(theme.components.timelinePeriodWidth, undefined);
+  assert.equal(theme.layout.sidebarRule, undefined);
+});
+
+test("gaps and box sizes match the template stylesheet too", async () => {
+  const declarations = [
+    [".logo-circle", "width", (t) => t.components.logoSize],
+    [".timeline", "gap", (t) => t.components.timelineGap],
+    [".pill-list", "gap", (t) => t.components.pillGap],
+    [".meter-list", "gap", (t) => t.components.meterListRowGap],
+    [".contact-list", "gap", (t) => t.components.contactRowGap],
+    [".meter__dot", "width", (t) => t.components.meterDotSize],
+  ];
+  for (const template of TEMPLATES) {
+    const css = await readFile(`app/resume/templates/${template}.css`, "utf8");
+    for (const [selector, property, token] of declarations) {
+      const rule = css.match(new RegExp(`\\.resume-template--${template} ${selector.replace(/\./g, "\\.")} \\{([^}]*)\\}`));
+      const value = Number(rule?.[1].match(new RegExp(`(?:^|\\s)${property}:\\s*(\\d+)px`))?.[1]);
+      assert.equal(token(themeFor(template)), value * 0.625, `${template} ${selector} ${property}`);
+    }
+  }
+});

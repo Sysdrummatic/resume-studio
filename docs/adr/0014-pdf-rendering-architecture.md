@@ -69,7 +69,7 @@ page-break control, and hardcoded styles disconnected from the design token syst
    cost ~1.9s of blocked event loop for a 64k-character field before rendering even began —
    on a public route whose only other protection is a per-process rate limiter.
 
-5. **Font embedding**: Space Grotesk **static** instances from `public/fonts/`
+5. **Font embedding** (templates other than Basic also use static Geist and Geist Mono, ADR 0027): Space Grotesk **static** instances from `public/fonts/`
    (`SpaceGrotesk-{Regular,Medium,Bold}.ttf`, OFL) registered for 400/500/700 in
    `engine-react-pdf.ts`. Not the variable font: `Font.register` picks a file per weight and
    does not instance a variation axis, so every weight embedded the variable file's default

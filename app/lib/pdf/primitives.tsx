@@ -114,15 +114,16 @@ export function PdfSectionCard({
       <Text
         style={{
           fontSize: titleSize,
-          fontWeight: typography.weights.bold,
-          letterSpacing: titleSize * 0.01,
+          fontFamily: typography.families?.title,
+          fontWeight: typography.headingWeight ?? typography.weights.bold,
+          letterSpacing: titleSize * (typography.letterSpacing?.title ?? 0.01),
           // The literal --line-height-heading, because it also sets the gap
           // between the lines of a heading that wraps. The row is
           // alignItems: center, so the margin below re-centres the glyphs on
           // the dot — react-pdf leaves them off-centre at any line height.
           lineHeight: typography.lineHeightHeading,
           marginBottom: opticalCentringMargin(titleSize, typography.lineHeightHeading),
-          color: theme.colors.text,
+          color: theme.components.titleColor ?? theme.colors.text,
         }}
       >
         {title}
@@ -192,9 +193,26 @@ export function PdfTimelineItem({
   // `stacked` draws neither the rail nor the entry surface; its theme sets the
   // rail width and content padding to 0, which is what ./pagination measures.
   const stacked = theme.variant?.timeline === "stacked";
+  const periodWidth = components.timelinePeriodWidth;
 
   return (
     <View wrap={allowSplit} style={{ flexDirection: "row" }}>
+      {periodWidth ? (
+        <Text
+          style={{
+            width: periodWidth,
+            marginRight: components.timelinePeriodGap,
+            paddingTop: 1.5,
+            fontSize: periodSize,
+            fontFamily: typography.families?.mono,
+            fontWeight: typography.weights.bold,
+            color: theme.colors.accentDark,
+            lineHeight: typography.lineHeightNatural,
+          }}
+        >
+          {period}
+        </Text>
+      ) : null}
       <View style={{ width: components.timelineRailWidth, position: "relative", ...(stacked ? { display: "none" as const } : null) }}>
         <View
           style={{
@@ -228,6 +246,7 @@ export function PdfTimelineItem({
         </PdfCircle>
       </View>
       <View style={{ flex: 1, paddingBottom: isLast ? 0 : components.timelineGap }}>
+        {periodWidth ? null : (
         <Text
           style={{
             fontSize: periodSize,
@@ -244,6 +263,7 @@ export function PdfTimelineItem({
         >
           {period}
         </Text>
+        )}
         <View
           style={{
             backgroundColor: theme.colors.pageBg,
@@ -295,6 +315,8 @@ export function PdfTimelineBlocks({ blocks, theme }: PdfTimelineBlocksProps) {
           <Text
             style={{
               fontSize: block.fontSize,
+              fontFamily: block.fontFamily,
+              letterSpacing: block.letterSpacing,
               fontWeight: block.fontWeight ?? typography.weights.regular,
               color: block.color ?? theme.colors.text,
               lineHeight: typography.lineHeight,
@@ -322,7 +344,8 @@ export function PdfTimelineBlocks({ blocks, theme }: PdfTimelineBlocksProps) {
             <Text
               style={{
                 fontSize: block.fontSize,
-                color: block.color ?? theme.colors.text,
+                fontFamily: block.fontFamily,
+                color: theme.components.listMarkerAccent ? theme.colors.accent : (block.color ?? theme.colors.text),
                 lineHeight: typography.lineHeight,
                 marginRight: theme.components.listItemGap,
               }}

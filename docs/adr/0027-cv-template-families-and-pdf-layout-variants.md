@@ -49,7 +49,9 @@ surface.
 
 5. **An absent variant is the original design.** `cvBasicDotTheme` declares none, so Basic keeps
    its PDF output. `signal-grid`, `atelier-noir` and `terminal-stack` declare a variant and
-   override sizes and spacing with their CSS values × `PX_TO_PT` (#312).
+   override sizes, spacing and column widths with their CSS values × `PX_TO_PT` (#312). They are set
+   in Geist and Geist Mono (static TTFs in `public/fonts/`, copied from the `geist` package), so
+   every text measurement takes the face it is drawn in.
 
 6. **Text on an accent is computed.** The accent is an arbitrary user hex, so
    `readableTextOn()` picks pure white or pure black by WCAG contrast; one of the two always
@@ -58,7 +60,7 @@ surface.
 7. **New templates stay inside the reference box.** Every template added from here on keeps
    `--resume-max-width`, so ADR 0014's rule (web length × `PX_TO_PT` = PDF length) applies
    to it. The three older templates keep their web CSS, outside the box; their PDF follows
-   it (#312) and the remaining deviations are recorded in `TECH_DEBT.md`.
+   it (#312), `tests/pdf-template-design.test.mjs` compares the two, and the remaining deviations are recorded in `TECH_DEBT.md`.
 
 ## Consequences
 

@@ -43,6 +43,22 @@ export interface PdfTheme {
   };
   typography: {
     fontFamily: string;
+    /** Faces that differ from `fontFamily`, by role. */
+    families?: {
+      display?: string;
+      title?: string;
+      summary?: string;
+      entryTitle?: string;
+      list?: string;
+      /** Periods and contact labels. */
+      mono?: string;
+    };
+    /** In em, as the CSS states it. */
+    letterSpacing?: { display?: number; title?: number; entryTitle?: number; label?: number };
+    headingWeight?: number;
+    subheadingWeight?: number;
+    summaryLineHeight?: number;
+    nameLineHeight?: number;
     sizes: {
       note: number;
       role: number;
@@ -95,6 +111,10 @@ export interface PdfTheme {
     /** Inset of a tinted sidebar column; comes out of its text width. */
     sidebarPadding?: number;
     sidebarBg?: string;
+    /** Hairline this far left of the side column's text: .sidebar border-left. */
+    sidebarRule?: number;
+    /** QR codes lead the side column, as on screen. */
+    qrFirst?: boolean;
   };
   components: {
     logoSize: number;
@@ -141,6 +161,16 @@ export interface PdfTheme {
     /** Hairline under every entry but the last, with the padding above it. */
     timelineDividerWidth?: number;
     timelineContentPaddingBottom?: number;
+    /** Period in its own column left of the entry, instead of above it. */
+    timelinePeriodWidth?: number;
+    timelinePeriodGap?: number;
+    /** Summary and GDPR clause ragged right, not justified/centred. */
+    proseLeft?: boolean;
+    contactLinkAsText?: boolean;
+    contactLabelUppercase?: boolean;
+    listMarkerAccent?: boolean;
+    titleColor?: string;
+    qrRadius?: number;
   };
   header?: {
     backgroundColor?: string;
@@ -157,6 +187,12 @@ export interface PdfTheme {
     borderBottomColor?: string;
     borderBottomWidth?: number;
     marginBottom?: number;
+    /** Offset of the accent square behind the logo. */
+    logoShadow?: number;
+    /** Inner ring of the logo: its inset and colour. */
+    logoRing?: { inset: number; color: string };
+    accentBar?: { width: number; height: number };
+    grid?: { size: number; color: string };
   };
 }
 

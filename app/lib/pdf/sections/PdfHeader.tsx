@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "@react-pdf/renderer";
 import { resumeFullName, type ResumeDocument } from "../../resume-schema";
-import type { PdfTheme } from "../theme";
+import { A4_WIDTH_PT, type PdfTheme } from "../theme";
 import { PdfCircle } from "../primitives";
 
 type PdfHeaderProps = {
@@ -9,6 +9,11 @@ type PdfHeaderProps = {
   heroRole: string;
   theme: PdfTheme;
 };
+
+/** Enough 24px grid rows for the tallest header; the rest is clipped. */
+const GRID_ROWS = 14;
+/** (ascender + descender) / unitsPerEm of Geist, which the styled templates set names in. */
+const GEIST_LINE_HEIGHT = 1.3;
 
 // Mirrors .hero / .hero__title / .logo-circle / .hero__identity. The export
 // chrome (.hero__actions) has no PDF counterpart, as in @media print.
@@ -39,8 +44,46 @@ export function PdfHeader({ resume, heroRole, theme }: PdfHeaderProps) {
         marginRight: bleed ? -theme.layout.pageMargin : undefined,
         borderBottomColor: header?.borderBottomColor,
         borderBottomWidth: header?.borderBottomWidth,
+        position: "relative",
+        overflow: header?.grid ? "hidden" : undefined,
       }}
     >
+      {/* Terminal Stack's background grid: react-pdf has no repeating gradient. */}
+      {header?.grid
+        ? Array.from({ length: Math.ceil(A4_WIDTH_PT / header.grid.size) }, (_, index) => (
+            <View
+              key={`column-${index}`}
+              style={{ position: "absolute", top: 0, bottom: 0, left: index * header.grid!.size, width: 0.625, backgroundColor: header.grid!.color }}
+            />
+          ))
+        : null}
+      {header?.grid
+        ? Array.from({ length: GRID_ROWS }, (_, index) => (
+            <View
+              key={`row-${index}`}
+              style={{ position: "absolute", left: 0, right: 0, top: index * header.grid!.size, height: 0.625, backgroundColor: header.grid!.color }}
+            />
+          ))
+        : null}
+      {header?.accentBar ? (
+        <View
+          style={{ position: "absolute", left: 0, bottom: -header.accentBar.height / 2, ...header.accentBar, backgroundColor: theme.colors.accent }}
+        />
+      ) : null}
+      <View style={{ position: "relative" }}>
+      {header?.logoShadow ? (
+        <View
+          style={{
+            position: "absolute",
+            left: header.logoShadow,
+            top: header.logoShadow,
+            width: components.logoSize,
+            height: components.logoSize,
+            borderRadius: header.logoBorderRadius,
+            backgroundColor: theme.colors.accent,
+          }}
+        />
+      ) : null}
       <PdfCircle
         size={components.logoSize}
         color={header?.logoBackgroundColor || theme.colors.accent}
@@ -56,6 +99,20 @@ export function PdfHeader({ resume, heroRole, theme }: PdfHeaderProps) {
         {/* .logo-circle asks for 'Homemade Apple' first, but that family has no
             @font-face and is not vendored, so the web already falls back to
             Space Grotesk. The PDF matches by using the same fallback. */}
+        {header?.logoRing ? (
+          <View
+            style={{
+              position: "absolute",
+              top: header.logoRing.inset,
+              left: header.logoRing.inset,
+              width: components.logoSize - 2 * header.logoRing.inset - 2 * (header.logoBorderWidth ?? 0),
+              height: components.logoSize - 2 * header.logoRing.inset - 2 * (header.logoBorderWidth ?? 0),
+              borderRadius: Math.max(0, (header.logoBorderRadius ?? 0) - header.logoRing.inset),
+              borderWidth: 0.625,
+              borderColor: header.logoRing.color,
+            }}
+          />
+        ) : null}
         <Text
           style={{
             color: header?.logoTextColor || theme.colors.onAccent || theme.colors.white,
@@ -72,6 +129,7 @@ export function PdfHeader({ resume, heroRole, theme }: PdfHeaderProps) {
           {resume.brand_initials || "CV"}
         </Text>
       </PdfCircle>
+      </View>
       {/* flex + minWidth, or a long name and role run past the right margin —
           a flex item defaults to min-width: auto and refuses to shrink below
           its longest line. .hero__identity carries `min-width: 0` for the same
@@ -80,10 +138,17 @@ export function PdfHeader({ resume, heroRole, theme }: PdfHeaderProps) {
         <Text
           style={{
             fontSize: typography.sizes.xl,
+            fontFamily: typography.families?.display,
+            letterSpacing: (typography.letterSpacing?.display ?? 0) * typography.sizes.xl,
             // .hero__title h1 — the heading leading, which is what closed the
             // gap to the role below.
-            lineHeight: typography.lineHeightHeading,
-            fontWeight: typography.weights.bold,
+            lineHeight: typography.nameLineHeight ?? typography.lineHeightHeading,
+            // react-pdf hangs all leading below the glyphs, so a box tighter
+            // than the face would let its descenders reach the role.
+            marginBottom: typography.nameLineHeight
+              ? (GEIST_LINE_HEIGHT - typography.nameLineHeight) * typography.sizes.xl
+              : undefined,
+            fontWeight: typography.headingWeight ?? typography.weights.bold,
             textAlign: centred ? "center" : undefined,
             color: header?.textColor || theme.colors.text,
           }}

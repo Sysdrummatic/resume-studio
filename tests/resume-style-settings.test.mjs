@@ -133,15 +133,16 @@ test("the primary color is an independent, validated style setting", () => {
   assert.equal(themedTemplate.header?.logoTextColor, "#123456");
 });
 
-test("visual templates change PDF tokens without changing pagination geometry", () => {
+test("visual templates keep the print margin and take their columns from their own CSS", () => {
   const themed = applyResumeStyleToTheme(cvBasicDotTheme, { ...DEFAULT_RESUME_STYLE, template: "atelier-noir", accentColor: "#d7a24a" });
 
   assert.equal(themed.id, "cv-atelier-noir");
   assert.equal(themed.header?.backgroundColor, "#25232b");
   assert.equal(themed.colors.accent, "#d7a24a");
   assert.equal(themed.layout.pageMargin, cvBasicDotTheme.layout.pageMargin);
-  assert.equal(themed.layout.mainColumnFlex, cvBasicDotTheme.layout.mainColumnFlex);
-  assert.equal(themed.layout.sideColumnFlex, cvBasicDotTheme.layout.sideColumnFlex);
+  // atelier-noir.css: minmax(0, 1.62fr) minmax(205px, 0.72fr). Exact widths are
+  // pinned in pdf-template-design.test.mjs.
+  assert.ok(themed.layout.mainColumnFlex / themed.layout.sideColumnFlex > 2.25);
 });
 
 test("the renderer puts the style attributes on a descendant of the token root", () => {

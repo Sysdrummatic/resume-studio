@@ -48,7 +48,13 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
     ) : null,
   ];
 
+  const qrSection =
+    resume.qr_codes.length > 0 ? (
+      <PdfQrCodes key="qr" qrCodes={resume.qr_codes} title={labels.qrCodes} theme={theme} />
+    ) : null;
+
   const sideSections = [
+    theme.layout.qrFirst ? qrSection : null,
     resume.skills.length > 0 ? (
       <PdfSkills key="skills" skills={resume.skills} title={labels.skills} theme={theme} />
     ) : null,
@@ -61,10 +67,17 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
     resume.interests.length > 0 ? (
       <PdfInterests key="interests" interests={resume.interests} title={labels.interests} theme={theme} />
     ) : null,
-    resume.qr_codes.length > 0 ? (
-      <PdfQrCodes key="qr" qrCodes={resume.qr_codes} title={labels.qrCodes} theme={theme} />
-    ) : null,
+    theme.layout.qrFirst ? null : qrSection,
   ];
+
+  // .sidebar border-left, drawn as a border so it follows the column onto every
+  // page. The margin takes back what border and padding add, so the text keeps
+  // the width ../metrics measures.
+  const offset = theme.layout.sidebarRule;
+  const sidebarRule =
+    offset && layout === "two-column"
+      ? { marginLeft: -offset, paddingLeft: offset - 0.625, borderLeftWidth: 0.625, borderLeftColor: theme.colors.border }
+      : null;
 
   const mainColumn = (
     <View key="main" style={{ flex: theme.layout.mainColumnFlex, flexDirection: "column", gap: theme.layout.sectionGap }}>
@@ -80,6 +93,7 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
         gap: theme.layout.sectionGap,
         backgroundColor: theme.layout.sidebarBg,
         padding: theme.layout.sidebarPadding,
+        ...sidebarRule,
       }}
     >
       {contactSection}
@@ -122,7 +136,7 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
         <Text
           style={{
             marginTop: theme.layout.sectionGap,
-            textAlign: "center",
+            textAlign: theme.components.proseLeft ? "left" : "center",
             fontSize: theme.typography.sizes.note,
             lineHeight: theme.typography.lineHeightTight,
             color: theme.colors.muted,

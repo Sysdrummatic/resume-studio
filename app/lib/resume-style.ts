@@ -2,9 +2,26 @@
 type PdfThemeShape = {
   id: string;
   colors: Record<string, string>;
-  typography: { sizes: Record<string, number> };
+  typography: {
+    sizes: Record<string, number>;
+    fontFamily?: string;
+    families?: Record<string, string>;
+    letterSpacing?: Record<string, number>;
+    headingWeight?: number;
+    subheadingWeight?: number;
+    summaryLineHeight?: number;
+    nameLineHeight?: number;
+  };
   spacing: Record<string, number>;
-  layout: { columnGap: number; cardPadding: number; sectionGap: number };
+  layout: {
+    columnGap: number;
+    cardPadding: number;
+    sectionGap: number;
+    mainColumnFlex?: number;
+    sideColumnFlex?: number;
+    sidebarRule?: number;
+    qrFirst?: boolean;
+  };
   components: Record<string, number | string | boolean | undefined>;
   variant?: {
     layout?: ResumePdfLayout;
@@ -29,6 +46,10 @@ type PdfThemeShape = {
     borderBottomColor?: string;
     borderBottomWidth?: number;
     marginBottom?: number;
+    logoShadow?: number;
+    logoRing?: { inset: number; color: string };
+    accentBar?: { width: number; height: number };
+    grid?: { size: number; color: string };
   };
 };
 
@@ -328,11 +349,30 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
     components?: PdfThemeShape["components"];
     cardPadding?: number;
     sizes?: Record<string, number>;
-    /** `columnGap` is the web grid gap plus the sidebar's padding-left. */
-    layout?: { columnGap: number; sectionGap: number };
+    /** See `columns()`. */
+    layout?: ReturnType<typeof columns>;
+    typography?: Omit<PdfThemeShape["typography"], "sizes">;
   };
   /** Web CSS px to PDF points; PX_TO_PT in pdf/theme.ts, which this file cannot import. */
   const px = (value: number) => value * 0.625;
+  /**
+   * The template's CSS grid: `main fr, side fr` with `gap`, and the sidebar's
+   * padding-left (`inset`) behind its rule. The flex weights are the two text
+   * widths in CSS px on the 861.7px the A4 sheet holds.
+   */
+  const columns = (gap: number, inset: number, main: number, side: number, sectionGap: number) => {
+    const free = 861.74 - gap;
+    return {
+      columnGap: px(gap + inset),
+      sectionGap: px(sectionGap),
+      mainColumnFlex: (free * main) / (main + side),
+      sideColumnFlex: (free * side) / (main + side) - inset,
+      sidebarRule: px(inset),
+      qrFirst: true,
+    };
+  };
+  /** Shared by the three: ragged prose, dark contact links, square QR card, uppercase labels. */
+  const screen = { proseLeft: true, contactLinkAsText: true, contactLabelUppercase: true, qrRadius: 0, timelinePeriodGap: px(20) };
   const themes: Record<Exclude<ResumeVisualTemplate, "sample-two-column">, TemplateTheme> = {
     "signal-grid": {
       id: "cv-signal-grid",
@@ -344,18 +384,24 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
       header: {
         logoBackgroundColor: "#d7ef66", logoTextColor: "#15201c", logoBorderColor: "#15201c", logoBorderWidth: 0.625, logoBorderRadius: 0,
         paddingBottom: 18.75, borderBottomColor: "#15201c", borderBottomWidth: 0.625, marginBottom: px(44),
+        logoShadow: px(4), accentBar: { width: px(118), height: px(4) },
+      },
+      typography: {
+        fontFamily: "Geist", families: { mono: "GeistMono" }, letterSpacing: { display: -0.055, title: -0.02, entryTitle: -0.025, label: 0.08 },
+        subheadingWeight: 700, summaryLineHeight: 1.56, nameLineHeight: 0.98,
       },
       // signal-grid.css: two columns, no card surface, hairline under section titles, period above
       // the entry, square 12x4 section marker and 12x3 meter dashes. Every value is the web pixel
       // value times PX_TO_PT (0.625).
       variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" },
       cardPadding: 0,
-      layout: { columnGap: px(48 + 30), sectionGap: px(38) },
+      layout: columns(48, 30, 1.68, 0.7, 38),
       sizes: {
         xl: px(48), role: px(15), logo: px(23), lg: px(16), lgSidebar: px(15), md: px(19), summary: px(18), subheading: px(13),
         period: px(10), contactLabel: px(10), contactValue: px(14), meterLabel: px(14), pill: px(12),
       },
       components: {
+        ...screen, timelinePeriodWidth: px(98), listMarkerAccent: true,
         logoSize: px(72), sectionTitleGap: px(12), sectionTitleSpacing: px(20), timelineGap: px(26),
         timelineDividerWidth: px(1), timelineContentPaddingBottom: px(22), timelinePeriodMinHeight: px(16),
         contactRowGap: px(14), meterListRowGap: px(14), meterItemGap: px(7), pillGap: px(7), pillPaddingY: px(5), pillPaddingX: px(9),
@@ -377,17 +423,23 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
         backgroundColor: "#25232b", textColor: "#ffffff", roleColor: "#d9d3c8", logoBackgroundColor: "#2c2933", logoTextColor: "#d7a24a",
         logoBorderColor: "#d7a24a", logoBorderWidth: 0.625, logoBorderRadius: 24.375, bleed: true, paddingTop: 31.25, paddingBottom: 21.25,
         borderBottomColor: "#d7a24a", borderBottomWidth: 1.875, marginBottom: px(46),
+        logoRing: { inset: px(5), color: "#5c4b39" },
       },
-      // atelier-noir.css (values are web px x 0.625). The serif face is not part of this: it needs an
-      // embedded TTF with Latin Extended coverage, see #312.
+      // The serif of the screen is a system font that cannot be embedded; see TECH_DEBT.md.
+      typography: {
+        fontFamily: "Geist", families: { mono: "GeistMono" }, letterSpacing: { display: -0.045, title: -0.02, label: 0.08 },
+        headingWeight: 500, subheadingWeight: 700, summaryLineHeight: 1.58, nameLineHeight: 0.96,
+      },
+      // atelier-noir.css (values are web px x 0.625).
       variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" },
       cardPadding: 0,
-      layout: { columnGap: px(46 + 28), sectionGap: px(34) },
+      layout: columns(46, 28, 1.62, 0.72, 34),
       sizes: {
         xl: px(50), role: px(14), logo: px(25), lg: px(21), lgSidebar: px(18), md: px(20), summary: px(18), subheading: px(14),
         period: px(10), contactLabel: px(10), contactValue: px(14), meterLabel: px(14), pill: px(12),
       },
       components: {
+        ...screen, timelinePeriodWidth: px(88),
         logoSize: px(78), sectionTitleGap: px(10), sectionTitleSpacing: px(18), timelineGap: px(24),
         timelineDividerWidth: px(1), timelineContentPaddingBottom: px(22), timelinePeriodMinHeight: px(16),
         contactRowGap: px(14), meterListRowGap: px(14), meterItemGap: px(7), pillGap: px(7),
@@ -409,17 +461,24 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
         backgroundColor: "#10252d", textColor: "#ffffff", roleColor: "#82e4da", logoBackgroundColor: "#163a44", logoTextColor: "#82e4da",
         logoBorderColor: "#48bbb8", logoBorderWidth: 0.625, logoBorderRadius: 0, bleed: true, paddingTop: 28.75, paddingBottom: 18.75,
         borderBottomColor: "#00a3a3", borderBottomWidth: 1.875, marginBottom: px(44),
+        logoRing: { inset: px(5), color: "#1c464c" }, grid: { size: px(24), color: "#162f36" },
       },
-      // terminal-stack.css (values are web px x 0.625). Its monospace body type and the grid pattern
-      // in the header are not part of this: they need an embedded TTF and a flat colour, see #312.
+      typography: {
+        fontFamily: "GeistMono",
+        families: { display: "Geist", summary: "Geist", entryTitle: "Geist", list: "Geist", title: "GeistMono", mono: "GeistMono" },
+        letterSpacing: { display: -0.055, title: 0.025, entryTitle: -0.02, label: 0.07 },
+        subheadingWeight: 700, summaryLineHeight: 1.58, nameLineHeight: 0.98,
+      },
+      // terminal-stack.css (values are web px x 0.625).
       variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" },
       cardPadding: 0,
-      layout: { columnGap: px(44 + 28), sectionGap: px(34) },
+      layout: columns(44, 28, 1.7, 0.7, 34),
       sizes: {
         xl: px(46), role: px(14), logo: px(22), lg: px(13), lgSidebar: px(12), md: px(19), summary: px(17), subheading: px(12),
         period: px(10), contactLabel: px(9), contactValue: px(12), meterLabel: px(12), pill: px(11),
       },
       components: {
+        ...screen, timelinePeriodWidth: px(116), listMarkerAccent: true, titleColor: "#18343d",
         logoSize: px(72), sectionTitleGap: px(10), sectionTitleSpacing: px(18), timelineGap: px(24),
         timelineDividerWidth: px(1), timelineContentPaddingBottom: px(22), timelinePeriodMinHeight: px(16),
         contactRowGap: px(14), meterListRowGap: px(13), meterItemGap: px(7), pillGap: px(6),
@@ -441,7 +500,7 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
     header: selected.header,
     ...(selected.variant ? { variant: selected.variant } : null),
     ...(selected.components ? { components: { ...theme.components, ...selected.components } } : null),
-    ...(selected.sizes ? { typography: { ...theme.typography, sizes: { ...theme.typography.sizes, ...selected.sizes } } } : null),
+    typography: { ...theme.typography, ...selected.typography, sizes: { ...theme.typography.sizes, ...selected.sizes } },
     layout: { ...theme.layout, ...selected.layout, ...(selected.cardPadding !== undefined ? { cardPadding: selected.cardPadding } : null) },
   };
 }
