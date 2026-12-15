@@ -235,3 +235,68 @@ test("sheet and export respect disabled header initials, QR codes and section ru
   assert.ok(pages.flatMap(page => page.items).every(item => item.kind !== "qr" && item.text !== "JŻ"));
   assert.equal(theme.components.sectionRuleWidth, 0);
 });
+
+function longEntryResume() {
+  const resume = defaultResumeDocument("Jan Test");
+  resume.education = resume.courses = resume.tech_stack = resume.languages = resume.interests = [];
+  resume.contact = resume.skills = resume.summary = [];
+  resume.experience = [{
+    company: "Employer", role: "Developer", period: "2020",
+    highlights: Array.from({ length: 67 }, (_, i) => "Line" + i + "\nsecond\nthird"),
+  }];
+  return resume;
+}
+
+async function printedPages(resume, template) {
+  const buffer = await renderToBuffer(React.createElement(CvPdfDocument, {
+    resume, locale: "en", theme: themeFor(template)
+  }));
+  return (await textItems(buffer)).map(page => page.map(item => item.text.trim()));
+}
+
+test("a split entry carries each short bullet with its text, including across several page breaks", async () => {
+  for (const template of ["sample-two-column", ...TEMPLATES]) {
+    const pages = await printedPages(longEntryResume(), template);
+    assert.ok(pages.length > 2);
+    for (const page of pages) {
+      assert.equal(page.filter(t => t === "•").length, page.filter(t => /^Line\d+/.test(t)).length, template);
+    }
+    assert.equal(pages.flat().filter(t => t === "•").length, 67);
+    assert.equal(pages.flat().filter(t => t === "third").length, 67);
+  }
+});
+
+test("a section title follows the start of an oversized first job", async () => {
+  for (const [template, lines] of [["sample-two-column", 32], ["signal-grid", 33], ["terminal-stack", 35], ["atelier-noir", 32]]) {
+    const resume = longEntryResume();
+    resume.summary = [{ position: "x", description: "Fill\n".repeat(lines - 1) + "End", default: true }];
+    const pages = await printedPages(resume, template);
+    const headingPage = pages.find(page => page.includes("Experience"));
+    assert.ok(headingPage?.includes("Employer") && headingPage.includes("Developer"), template);
+    assert.equal(pages.flat().filter(t => t === "Employer").length, 1);
+    assert.ok(pages.flat().includes("Line66"));
+  }
+});
+
+test("a long single-file skill list uses available sidebar space without losing or duplicating entries", async () => {
+  for (const template of TEMPLATES) {
+    const resume = longEntryResume();
+    resume.experience = [];
+    resume.contact = Array.from({ length: 13 }, (_, i) => ({ label: "C" + i, value: "mail" }));
+    resume.skills = Array.from({ length: 17 }, (_, i) => ({ name: "Skill" + i, level: 4 }));
+    const pages = await printedPages(resume, template);
+    assert.ok(pages[0].includes("Skills") && pages[0].includes("Skill1"), template);
+    assert.ok(pages[1]?.includes("Skill16"), template);
+    assert.deepEqual(pages.flat().filter(t => /^Skill\d+$/.test(t)), resume.skills.map(item => item.name));
+  }
+});
+
+test("a bullet longer than a sheet can still span several pages", async () => {
+  const resume = longEntryResume();
+  resume.experience[0].highlights = ["Beginning\n" + "middle\n".repeat(115) + "End"];
+  const pages = await printedPages(resume, "sample-two-column");
+  assert.ok(pages.length >= 3);
+  assert.ok(pages.find(page => page.includes("•"))?.includes("Beginning"));
+  assert.equal(pages.flat().filter(t => t === "middle").length, 115);
+  assert.ok(pages.at(-1).includes("End"));
+});

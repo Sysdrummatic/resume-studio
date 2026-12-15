@@ -229,8 +229,8 @@ export type CardPagination = {
 /**
  * How a card holding one indivisible-looking run of content should paginate.
  *
- * The schema caps neither the length of a summary nor the number of skills,
- * languages, tech-stack entries or interests, so any of those cards can exceed a
+ * The schema caps neither the length of a summary nor the number of
+ * tech-stack entries or interests, so any of those cards can exceed a
  * page. Passing the estimated content height here keeps the printed result
  * unchanged for every CV that fits — the case that is not a bug — and only
  * unlocks splitting for the one that cannot.
@@ -324,9 +324,8 @@ export type TimelinePagination = {
   /**
    * Whether the title may be bound to the first entry. False when that entry is
    * itself allowed to split — binding it would put an oversized node inside a
-   * `wrap={false}` one, which is the case that draws content off the sheet. A
-   * section whose very first entry is longer than a page can still strand its
-   * heading; losing the entry's tail is the worse of the two.
+   * `wrap={false}` one, which is the case that draws content off the sheet. The
+   * heading reserves introductory lines separately for a splittable first entry.
    */
   keepTitleWithFirstEntry: boolean;
 };
@@ -353,4 +352,35 @@ export function planTimelineSection(
     keepTitleWithFirstEntry:
       heights.length === 0 || heights[0] + sectionTitleHeight(theme, sidebar) <= limit,
   };
+}
+
+/** Keep ordinary bullet rows together. An unbounded highlight must still be able to split. */
+export function canSplitBullet(theme: PdfTheme, block: PdfTimelineBlock): boolean {
+  const height = estimateTextHeight(
+    block.text, block.fontSize, theme.typography.lineHeight, blockTextWidth(theme, block),
+    block.fontFamily ?? theme.typography.fontFamily,
+  );
+  return height + (block.marginTop ?? 0) + (block.marginBottom ?? 0) > pageContentHeight(theme);
+}
+
+/** For unbound titles reserve the beginning of the entry, never its entire unbounded text. */
+export function sectionLeadHeight(theme: PdfTheme, sidebar: boolean): number {
+  const { typography, components } = theme;
+  if (sidebar) return 2 * (typography.sizes.base * typography.lineHeight + components.meterItemGap +
+    (components.meterDotHeight ?? components.meterDotSize) + components.meterListRowGap);
+  return components.timelinePeriodMinHeight + components.timelineContentPaddingY +
+    2 * components.timelineItemGap + (typography.sizes.md + typography.sizes.base) * typography.lineHeight;
+}
+
+/** In stacked sidebars, use spare space for long lists. The Basic grid flows in rows. */
+export function planMeterList(theme: PdfTheme, items: { name: string; note?: string }[]) {
+  const heights = items.map(item => estimateMeterListHeight(theme, [item]));
+  const total = heights.reduce((sum, height) => sum + height, 0);
+  const limit = pageContentHeight(theme) / 3;
+  const groupRows = theme.variant?.meterList === "column" && items.length >= 4 &&
+    total > limit && heights.every(height => height < limit);
+  const pagination = groupRows
+    ? { wrap: true, keepTitleWithFirstChild: false, leadHeight: heights[0] + heights[1] }
+    : planCard(theme, total, true);
+  return { groupRows, pagination };
 }

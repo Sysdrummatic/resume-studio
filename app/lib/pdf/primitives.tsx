@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "@react-pdf/renderer";
 import { centeringPadding, opticalCentringMargin, type PdfTheme } from "./theme";
-import { BULLET, PILL_BORDER_PT, type PdfTimelineBlock } from "./pagination";
+import { BULLET, canSplitBullet, sectionLeadHeight, PILL_BORDER_PT, type PdfTimelineBlock } from "./pagination";
 
 type PdfCircleProps = {
   size: number;
@@ -50,6 +50,7 @@ type PdfSectionCardProps = {
    * that `wrap={false}` draws off the sheet. See ./pagination.
    */
   keepTitleWithFirstChild?: boolean;
+  leadHeight?: number;
   children: React.ReactNode;
 };
 
@@ -63,6 +64,7 @@ export function PdfSectionCard({
   sidebar = false,
   wrap = false,
   keepTitleWithFirstChild = true,
+  leadHeight = sectionLeadHeight(theme, sidebar),
   children,
 }: PdfSectionCardProps) {
   const { typography } = theme;
@@ -146,7 +148,11 @@ export function PdfSectionCard({
           {firstChild}
         </View>
       ) : (
-        titleRow
+        // Reserve room for the first lines in the break decision only. Negative
+        // margin gives it back to the content without changing the visible gap.
+        <View wrap={false} style={{ paddingBottom: leadHeight, marginBottom: -leadHeight }}>
+          {titleRow}
+        </View>
       )}
       {keepTitleWithFirstChild ? restChildren : children}
     </View>
@@ -289,6 +295,7 @@ export function PdfTimelineItem({
 }
 
 type PdfTimelineBlocksProps = {
+  allowSplit?: boolean;
   blocks: PdfTimelineBlock[];
   theme: PdfTheme;
 };
@@ -303,7 +310,7 @@ type PdfTimelineBlocksProps = {
  * that render nothing are dropped rather than drawn empty, which is what
  * Education's optional degree and detail relied on.
  */
-export function PdfTimelineBlocks({ blocks, theme }: PdfTimelineBlocksProps) {
+export function PdfTimelineBlocks({ blocks, theme, allowSplit = false }: PdfTimelineBlocksProps) {
   const { typography } = theme;
 
   return (
@@ -311,8 +318,10 @@ export function PdfTimelineBlocks({ blocks, theme }: PdfTimelineBlocksProps) {
       {blocks.map((block, index) => {
         if (!block.text) return null;
 
+        const split = allowSplit && block.bullet && canSplitBullet(theme, block);
         const text = (
           <Text
+            orphans={split ? 1 : undefined}
             style={{
               fontSize: block.fontSize,
               fontFamily: block.fontFamily,
@@ -334,6 +343,7 @@ export function PdfTimelineBlocks({ blocks, theme }: PdfTimelineBlocksProps) {
         return (
           <View
             key={index}
+            wrap={split}
             style={{
               flexDirection: "row",
               paddingLeft: theme.components.listMarkerInIndent ? 0 : theme.components.listIndent,
@@ -479,13 +489,26 @@ export function PdfMeterItem({
 }
 
 type PdfMeterListProps = {
+  groupRows?: boolean;
   theme: PdfTheme;
   children: React.ReactNode;
 };
 
 // Mirrors .meter-list: a wrapping row with asymmetric row/column gaps, or the
 // one-per-line grid some templates set.
-export function PdfMeterList({ theme, children }: PdfMeterListProps) {
+export function PdfMeterList({ theme, groupRows, children }: PdfMeterListProps) {
+  if (groupRows) {
+    const rows = React.Children.toArray(children);
+    const gap = theme.components.meterListRowGap;
+    return (
+      <View style={{ rowGap: gap }}>
+        <View wrap={false} style={{ rowGap: gap }}>{rows.slice(0, 2)}</View>
+        {rows.slice(2, -2).map((row, i) => <View key={i} wrap={false}>{row}</View>)}
+        <View wrap={false} style={{ rowGap: gap }}>{rows.slice(-2)}</View>
+      </View>
+    );
+  }
+
   return (
     <View
       style={{

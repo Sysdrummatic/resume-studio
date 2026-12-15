@@ -384,9 +384,8 @@ nie dało się zrobić bez decyzji albo co wykracza poza zakres.
 - **Ikony i kolory w CV:** biały tekst na domyślnym turkusie (3,4:1) — patrz sekcja „Design review
   całego portalu” wyżej.
 
-## PDF szablonów: pozostałe różnice względem ekranu
+## Punktory na granicy stron PDF
 
-**Status (2026-12-14):** otwarte, #312.
-
-- **Punktor oddzielony od tekstu.** Gdy wpis dzieli się między strony, sam znak punktora może
-  zostać na dole strony, a jego tekst przejść na następną.
+**Rozwiązane 2026-12-15 w #312.** Krótkie punkty przechodzą na kolejną stronę
+wraz z tekstem. Testy w `tests/pdf-template-design.test.mjs` obejmują także
+pojedynczy punkt zajmujący kilka stron.

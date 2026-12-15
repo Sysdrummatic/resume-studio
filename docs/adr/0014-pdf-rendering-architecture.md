@@ -57,12 +57,17 @@ page-break control, and hardcoded styles disconnected from the design token syst
 
    **Cards with no schema bound.** Nothing caps the length of a summary or the number of
    contacts, skills, languages, tech-stack entries or interests, so any of those cards can
-   exceed a page on its own. Each calls `planCard()` with an estimated content height:
-   content that fits keeps `wrap={false}` and moves whole to the next page exactly as before —
-   the printed result for an ordinary CV is unchanged — and only content that cannot fit any
-   page unlocks splitting and drops the heading binding. `PdfPersonalInfo` additionally drops
-   the binding for a single over-long contact value, which was the one node that could still
-   land inside an unsplittable wrapper.
+   exceed a page on its own. The default `planCard()` keeps a card whole when it fits. A stacked
+   list of at least four skills or languages can break between rows when its estimated
+   height exceeds one third of the usable page and each row is shorter than that limit.
+   Keep the first two and last two rows together. The Basic grid keeps its wrapping rows.
+   Contact details keep the first row with the heading unless it is oversized.
+
+   **Oversized entries (2026-12-15).** If binding a complete first entry would overflow,
+   reserve space for introductory lines in the heading's unbreakable box and return it
+   via a negative bottom margin. Within a splittable job or degree keep the bullet
+   with its entire item when it fits on a sheet. A longer highlight can break after
+   its first line. Keep the final line visible and preserve text extraction.
 
    **Measurement is linear.** `characterWidths()` shapes a string once and sums glyph
    advances. Measuring a growing prefix per character, as breaking a long token used to,

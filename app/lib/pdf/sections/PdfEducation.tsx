@@ -79,7 +79,7 @@ export function PdfEducation({ education, title, theme }: PdfEducationProps) {
           theme={theme}
           allowSplit={pagination.allowSplit[index]}
         >
-          <PdfTimelineBlocks blocks={entries[index]} theme={theme} />
+          <PdfTimelineBlocks blocks={entries[index]} theme={theme} allowSplit={pagination.allowSplit[index]} />
         </PdfTimelineItem>
       ))}
     </PdfSectionCard>
