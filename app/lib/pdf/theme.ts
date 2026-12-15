@@ -45,6 +45,7 @@ export interface PdfTheme {
     fontFamily: string;
     /** Faces that differ from `fontFamily`, by role. */
     families?: {
+      logo?: string;
       display?: string;
       title?: string;
       summary?: string;

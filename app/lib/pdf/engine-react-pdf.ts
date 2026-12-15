@@ -22,6 +22,7 @@ const FONT_DIR = path.join(process.cwd(), "public/fonts");
 const FONT_FILES: Record<string, string[]> = {
   SpaceGrotesk: ["SpaceGrotesk-Regular.ttf", "SpaceGrotesk-Medium.ttf", "SpaceGrotesk-Bold.ttf"],
   Geist: ["Geist-Regular.ttf", "Geist-Medium.ttf", "Geist-Bold.ttf"],
+  Fraunces: ["Fraunces-Regular.ttf", "Fraunces-Medium.ttf", "Fraunces-Bold.ttf"],
   GeistMono: ["GeistMono-Regular.ttf", "GeistMono-Medium.ttf", "GeistMono-Bold.ttf"],
 };
 /** In the order of each family's files. */

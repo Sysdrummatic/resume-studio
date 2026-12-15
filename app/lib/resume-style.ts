@@ -426,9 +426,10 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
         borderBottomColor: "#d7a24a", borderBottomWidth: 1.875, marginBottom: px(46),
         logoRing: { inset: px(5), color: "#5c4b39" }, roleSpacing: 0.035,
       },
-      // The serif of the screen is a system font that cannot be embedded; see TECH_DEBT.md.
       typography: {
-        fontFamily: "Geist", families: { mono: "GeistMono" }, letterSpacing: { display: -0.045, title: -0.02, label: 0.08 },
+        fontFamily: "Geist",
+        families: { logo: "Fraunces", display: "Fraunces", title: "Fraunces", entryTitle: "Fraunces", summary: "Fraunces", mono: "GeistMono" },
+        letterSpacing: { display: -0.045, title: -0.02, label: 0.08 },
         headingWeight: 500, subheadingWeight: 700, summaryLineHeight: 1.58, nameLineHeight: 0.96,
       },
       // atelier-noir.css (values are web px x 0.625).
@@ -463,7 +464,6 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
         logoBorderColor: "#48bbb8", logoBorderWidth: 0.625, logoBorderRadius: 0, bleed: true, paddingTop: 28.75, paddingBottom: 18.75,
         borderBottomColor: "#00a3a3", borderBottomWidth: 1.875, marginBottom: px(44),
         logoRing: { inset: px(5), color: "#1c464c" }, grid: { size: px(24), color: "#162f36" },
-        // 600 on screen; the embedded faces stop at 500 and 700.
         roleWeight: 700, roleSpacing: 0.015,
       },
       typography: {

@@ -1,3 +1,24 @@
+@font-face {
+  font-family: "CV Fraunces";
+  src: url("/fonts/Fraunces-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CV Fraunces";
+  src: url("/fonts/Fraunces-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CV Fraunces";
+  src: url("/fonts/Fraunces-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
 .resume-template--atelier-noir {
   --accent: #d7a24a;
   --accent-dark: #93651f;
@@ -48,7 +69,7 @@
   border-radius: 50%;
   background: #2c2933;
   color: var(--accent);
-  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-family: "CV Fraunces", Georgia, serif;
   font-size: 25px;
   box-shadow: inset 0 0 0 5px #2c2933, inset 0 0 0 6px rgba(215, 162, 74, 0.28);
 }
@@ -59,7 +80,7 @@
 
 .resume-template--atelier-noir .hero__title :is(h1, h2) {
   color: #ffffff;
-  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-family: "CV Fraunces", Georgia, serif;
   font-size: var(--font-size-xl);
   font-weight: 500;
   line-height: 0.96;
@@ -120,7 +141,7 @@
 }
 
 .resume-template--atelier-noir .section-title h2 {
-  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-family: "CV Fraunces", Georgia, serif;
   font-size: 21px;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -142,7 +163,7 @@
 .resume-template--atelier-noir .summary-text {
   max-width: 64ch;
   text-align: left;
-  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-family: "CV Fraunces", Georgia, serif;
   font-size: 18px;
   line-height: 1.58;
 }
@@ -191,7 +212,7 @@
 }
 
 .resume-template--atelier-noir .timeline-item__content h3 {
-  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-family: "CV Fraunces", Georgia, serif;
   font-size: 20px;
   font-weight: 500;
 }
@@ -200,7 +221,7 @@
   margin: 3px 0 12px;
   color: var(--accent-dark);
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .resume-template--atelier-noir .contact-list {

@@ -184,3 +184,16 @@ test("every template lists the QR codes right after the contact details, as the 
     assert.ok(qr.y > skill.y, template);
   }
 });
+
+test("Atelier Noir uses the same embeddable serif for Polish headings, entries and prose", async () => {
+  const theme = themeFor("atelier-noir");
+  const resume = defaultResumeDocument("Łucja Żółć");
+  resume.summary = [{ position: "Redaktor", description: "Zażółć gęślą jaźń", default: true }];
+  for (const role of ["display", "title", "summary", "entryTitle"]) {
+    assert.equal(theme.typography.families[role], "Fraunces");
+  }
+  const bytes = await renderToBuffer(React.createElement(CvPdfDocument, { resume, theme }));
+  assert.match(bytes.toString("latin1"), /Fraunces/);
+  const pages = await textItems(bytes);
+  assert.match(pages.flat().map(item => item.text).join(" "), /Zażółć gęślą jaźń/);
+});

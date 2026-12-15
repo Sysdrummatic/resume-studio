@@ -50,7 +50,7 @@ surface.
 5. **An absent variant is the original design.** `cvBasicDotTheme` declares none, so Basic keeps
    its PDF output. `signal-grid`, `atelier-noir` and `terminal-stack` declare a variant and
    override sizes, spacing and column widths with their CSS values × `PX_TO_PT` (#312). They are set
-   in Geist and Geist Mono (static TTFs in `public/fonts/`, copied from the `geist` package), so
+   in Geist and Geist Mono, with Fraunces for Atelier Noir’s serif text (static TTFs in `public/fonts/`), so
    every text measurement takes the face it is drawn in.
 
 6. **Text on an accent is computed.** The accent is an arbitrary user hex, so

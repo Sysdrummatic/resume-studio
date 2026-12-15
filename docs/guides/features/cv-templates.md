@@ -29,7 +29,7 @@ is the cascade order.
 - `pdfMode: "generated"`: the react-pdf file (ADR 0014). It does not read CSS.
   It follows the template's structure through `PdfTheme.variant` plus numeric
   tokens set per template in `applyResumeTemplateToTheme` (`app/lib/resume-style.ts`,
-  ADR 0027). Every value is the CSS pixel value times 0.625. Done for Signal Grid, Atelier Noir and Terminal Stack (structure, columns and the Geist / Geist Mono faces; the Atelier Noir serif is not in the PDF yet, see TECH_DEBT.md) (#312).
+  ADR 0027). Every value is the CSS pixel value times 0.625. Done for Signal Grid, Atelier Noir and Terminal Stack (structure, columns and the Geist, Geist Mono and Fraunces faces) (#312).
 
 The PDF is always A4 and does not depend on the reader's screen: print takes the
 desktop layout and scales it to the page (`zoom: 0.625`, the factor the generated
@@ -51,3 +51,10 @@ the PDF. Check the print preview before merging.
 From 768 px the public page shows the CV on the scaled A4 sheet (`PublicResumeSheet` → `A4Sheet`),
 the layout the previews use. Below that the CV reflows into one column, and printing and visitors
 without JavaScript get the reflowing copy too. A template needs no extra work for this.
+
+## Atelier Noir typography
+
+Both renderers use the same static Fraunces TTFs in `public/fonts/` (see Fraunces-OFL.txt).
+The 400, 500 and 700 instances were built from this repository's Fraunces-Latin and
+Fraunces-LatinExt WOFF2 subsets with fontTools (instantiate each at optical size 16,
+then merge the two subsets per weight). Keep the Latin Extended glyphs when updating.

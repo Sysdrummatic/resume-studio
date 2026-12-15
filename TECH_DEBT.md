@@ -13,12 +13,11 @@ Klasy Tailwind nic nie stylują; `CLAUDE.md` każe ich używać. Do czasu decyzj
 
 `A4Sheet` (podglądy CV w aplikacji i publiczny LiveCV na szerokim ekranie) ma geometrię strony
 PDF, ale przeglądarka i react-pdf łamią linie niezależnie, więc pojedyncze słowa trafiają do
-innych wierszy. W Atelier Noir dochodzi serif z ekranu, którego PDF nie ma. Arkusz pokazuje
+innych wierszy. Arkusz pokazuje
 też CV jako jedną ciągłą stronę, a PDF dzieli je na strony.
 
 ### Do zrobienia
 
-Serif możliwy do osadzenia (Latin Extended, decyzja o licencji), ten sam na ekranie i w PDF.
 Podział arkusza na strony tylko, jeśli ciągły widok okaże się mylący.
 
 ## Publiczny LiveCV renderuje CV dwa razy na szerokim ekranie
@@ -397,9 +396,5 @@ nie dało się zrobić bez decyzji albo co wykracza poza zakres.
 
 **Status (2026-12-14):** otwarte, #312.
 
-- **Serif w Atelier Noir.** Ekran ustawia imię, tytuły sekcji, streszczenie i nazwy firm serifem
-  systemowym (Iowan Old Style, Palatino, Georgia), którego nie wolno osadzić w PDF; PDF używa tam
-  Geist. Potrzebny statyczny TTF z Latin Extended (np. otwarty odpowiednik Palatino) i decyzja,
-  czy ekran ma przejść na ten sam krój.
 - **Punktor oddzielony od tekstu.** Gdy wpis dzieli się między strony, sam znak punktora może
   zostać na dole strony, a jego tekst przejść na następną.

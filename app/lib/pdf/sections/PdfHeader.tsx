@@ -117,6 +117,7 @@ export function PdfHeader({ resume, heroRole, theme }: PdfHeaderProps) {
           style={{
             color: header?.logoTextColor || theme.colors.onAccent || theme.colors.white,
             fontSize: typography.sizes.logo,
+            fontFamily: typography.families?.logo ?? "SpaceGrotesk",
             // Natural, not 1.6: the circle centres this Text, and react-pdf
             // hangs all leading below the glyphs, so a 1.6 box put the initials
             // 3.2pt above the middle. At the natural height the box is the
