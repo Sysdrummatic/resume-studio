@@ -335,13 +335,24 @@ test(
         await page.setViewportSize({ width: 390, height: 844 });
         await page.locator(".dashboard-library__actions").getByRole("button", { name: "Open LiveCV", exact: true }).click();
         const mobilePreview = page.getByRole("dialog", { name: "LiveCV version preview", exact: true });
+        await mobilePreview.waitFor();
+        assert.equal(await mobilePreview.locator("iframe").count(), 0, "A phone gets the reflowing CV");
+        const layout = mobilePreview.locator(".resume .layout");
+        await layout.waitFor();
+        assert.equal(await layout.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length), 1);
+        assert.ok(await mobilePreview.evaluate(el => el.scrollWidth <= el.clientWidth), "No horizontal scrolling");
+        await page.setViewportSize({ width: 768, height: 900 });
+        await mobilePreview.frameLocator("iframe").locator(".resume").waitFor();
+        await page.setViewportSize({ width: 767, height: 900 });
+        await layout.waitFor();
+        await page.setViewportSize({ width: 390, height: 844 });
         await mobilePreview.getByRole("button", { name: "Polski", exact: true }).click();
         const languageButton = await mobilePreview
           .getByRole("button", { name: "Polski", exact: true })
           .boundingBox();
         assert.ok(
           languageButton.height >= 24,
-          "Mobile CV controls stay readable: they sit in a toolbar above the scaled A4 sheet, at their own size"
+          "Mobile CV controls stay readable above the reflowing document"
         );
         await page.keyboard.press("Escape");
         await mobilePreview.waitFor({ state: "hidden" });
@@ -457,6 +468,7 @@ test(
         assert.equal(await page.locator("#onboarding-title").innerText(), polish ? "Klauzula RODO" : "GDPR clause");
         for (const theme of ["dark", "light"]) {
           await page.evaluate((value) => document.documentElement.dataset.appTheme = value, theme);
+          await page.locator(".onboarding__card").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
           await page.screenshot({ path: path.join(output, `onboarding-${polish ? "pl-mobile" : "en-desktop"}-${theme}.png`), fullPage: true });
         }

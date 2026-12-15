@@ -91,7 +91,7 @@ test("only one entry card is open at a time", () => {
   assert.match(editor, /setOpenEntryKey\(\(current\) =>/);
 });
 
-test("CV previews render on a fixed A4 sheet, not at the window width", () => {
+test("Desktop CV previews scale a fixed A4 sheet", () => {
   const sheet = read("app/components/resume-renderer/A4Sheet.tsx");
   const preview = read("app/master-resume/resume-live-preview.tsx");
 
@@ -178,10 +178,11 @@ test("a public LiveCV is the A4 sheet on wide screens and reflows on a phone and
   const css = read("app/resume/resume.css");
 
   assert.match(read("app/[personSlug]/[publicId]/page.tsx"), /<PublicResumeSheet>\s*<BasicResumeDocument/);
-  assert.match(sheet, /\(min-width: 768px\)/);
+  const viewport = read("app/components/resume-renderer/a4-sheet-context.ts");
+  assert.match(viewport, /\(min-width: 768px\)/);
   assert.match(sheet, /<A4Sheet mode="flow"[^>]*linksLeaveSheet/);
   // The server render has no window: it must be the reflowing CV, with the text in the document.
-  assert.match(sheet, /useSyncExternalStore\([\s\S]*?\(\) => false\)/);
+  assert.match(viewport, /useSyncExternalStore\([\s\S]*?\(\) => false\)/);
   assert.match(css.slice(css.indexOf('@media print {')), /\.public-cv-sheet,[^{]*\{\s*display:\s*none/);
   assert.match(css, /@media screen\s*\{\s*\.public-cv-reflow--replaced/);
   assert.match(read("app/components/resume-renderer/A4Sheet.tsx"), /<base target="_top">/);

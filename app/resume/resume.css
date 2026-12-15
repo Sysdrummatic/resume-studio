@@ -2042,3 +2042,24 @@ img {
 .public-cv-sheet__toolbar {
   display: contents;
 }
+
+/* Preview dialogs are narrower than the viewport. Keep the document inside them. */
+.cv-phone-preview .resume-view-page,
+.cv-phone-preview .resume-view-page .resume {
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+}
+
+.cv-phone-preview .resume-view-page .hero {
+  position: static;
+}
+
+.resume-view-page .sidebar .card {
+  border: 0;
+  overflow: visible;
+}
+
+.resume-view-page .sidebar .card::before {
+  content: none;
+}

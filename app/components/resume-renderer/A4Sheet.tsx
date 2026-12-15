@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { A4_WIDTH_PT, PX_TO_PT } from "../../lib/pdf/theme";
-import { A4SheetToolbarContext } from "./a4-sheet-context";
+import { A4SheetToolbarContext, useDesktopSheet } from "./a4-sheet-context";
 
 /**
  * An A4 page in the design's own pixels: the PDF is this layout multiplied by PX_TO_PT, so the sheet
@@ -61,7 +61,19 @@ function cloneStyles(target: Document) {
  * Lays its children out as one A4 sheet whatever the window is, then scales the sheet to the width
  * it is given. Previews use this, and so does a public LiveCV wider than a phone (PublicResumeSheet).
  */
-export function A4Sheet({ children, mode = "first-page", className, title = "CV preview", decorative = false, toolbarHost = null, linksLeaveSheet = false }: A4SheetProps) {
+export function A4Sheet(props: A4SheetProps) {
+  const desktop = useDesktopSheet();
+  if (!desktop && props.mode === "flow" && props.toolbarHost !== undefined && !props.linksLeaveSheet) {
+    return (
+      <A4SheetToolbarContext.Provider value={props.toolbarHost ?? null}>
+        <div className="cv-phone-preview">{props.children}</div>
+      </A4SheetToolbarContext.Provider>
+    );
+  }
+  return <DesktopSheet {...props} />;
+}
+
+function DesktopSheet({ children, mode = "first-page", className, title = "CV preview", decorative = false, toolbarHost = null, linksLeaveSheet = false }: A4SheetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [body, setBody] = useState<HTMLElement | null>(null);
   const [content, setContent] = useState<HTMLDivElement | null>(null);
