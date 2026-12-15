@@ -336,7 +336,7 @@ export function PdfTimelineBlocks({ blocks, theme }: PdfTimelineBlocksProps) {
             key={index}
             style={{
               flexDirection: "row",
-              paddingLeft: theme.components.listIndent,
+              paddingLeft: theme.components.listMarkerInIndent ? 0 : theme.components.listIndent,
               marginTop: block.marginTop,
               marginBottom: block.marginBottom,
             }}
@@ -347,7 +347,9 @@ export function PdfTimelineBlocks({ blocks, theme }: PdfTimelineBlocksProps) {
                 fontFamily: block.fontFamily,
                 color: theme.components.listMarkerAccent ? theme.colors.accent : (block.color ?? theme.colors.text),
                 lineHeight: typography.lineHeight,
-                marginRight: theme.components.listItemGap,
+                ...(theme.components.listMarkerInIndent
+                  ? { width: theme.components.listIndent, paddingLeft: theme.components.listItemGap }
+                  : { marginRight: theme.components.listItemGap }),
               }}
             >
               {BULLET}

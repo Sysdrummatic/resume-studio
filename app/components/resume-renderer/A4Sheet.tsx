@@ -36,6 +36,8 @@ type A4SheetProps = {
   decorative?: boolean;
   /** An element of the surrounding frame that receives the CV controls, so they sit outside the sheet. */
   toolbarHost?: HTMLElement | null;
+  /** For a sheet that is the page itself: a link opens in the window, not inside the sheet. */
+  linksLeaveSheet?: boolean;
 };
 
 function syncHost(target: Document) {
@@ -57,9 +59,9 @@ function cloneStyles(target: Document) {
 
 /**
  * Lays its children out as one A4 sheet whatever the window is, then scales the sheet to the width
- * it is given. Previews use this; public CV pages stay responsive.
+ * it is given. Previews use this, and so does a public LiveCV wider than a phone (PublicResumeSheet).
  */
-export function A4Sheet({ children, mode = "first-page", className, title = "CV preview", decorative = false, toolbarHost = null }: A4SheetProps) {
+export function A4Sheet({ children, mode = "first-page", className, title = "CV preview", decorative = false, toolbarHost = null, linksLeaveSheet = false }: A4SheetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [body, setBody] = useState<HTMLElement | null>(null);
   const [content, setContent] = useState<HTMLDivElement | null>(null);
@@ -130,7 +132,7 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
             ref={attach}
             className="a4-sheet__frame"
             title={title}
-            srcDoc={SHEET_SRC_DOC}
+            srcDoc={linksLeaveSheet ? SHEET_SRC_DOC.replace("<head>", '<head><base target="_top">') : SHEET_SRC_DOC}
             onLoad={(event) => attach(event.currentTarget)}
             tabIndex={decorative ? -1 : undefined}
             aria-hidden={decorative || undefined}

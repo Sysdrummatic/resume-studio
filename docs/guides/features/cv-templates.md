@@ -45,3 +45,9 @@ the PDF. Check the print preview before merging.
 - Editing a template's CSS also changes already published CVs that use it. For a
   larger redesign add a new id (`<id>-v2`).
 - No remote `url()` or `@import`; the CSP blocks them.
+
+## Public LiveCV on screen
+
+From 768 px the public page shows the CV on the scaled A4 sheet (`PublicResumeSheet` → `A4Sheet`),
+the layout the previews use. Below that the CV reflows into one column, and printing and visitors
+without JavaScript get the reflowing copy too. A template needs no extra work for this.

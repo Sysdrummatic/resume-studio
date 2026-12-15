@@ -5,25 +5,30 @@
 `tailwind.config.js` istnieje, ale w `package.json` nie ma `tailwindcss`, a w CSS brak dyrektyw `@tailwind`.
 Klasy Tailwind nic nie stylują; `CLAUDE.md` każe ich używać. Do czasu decyzji style trafiają do zwykłych plików CSS.
 
-## Podgląd arkusza A4 łamie tekst nieco inaczej niż PDF
+## Arkusz A4 łamie tekst nieco inaczej niż PDF
 
-**Status (2026-12-13):** otwarte.
+**Status (2026-12-14):** otwarte.
 
 ### Opis
 
-`A4Sheet` (podglądy CV w aplikacji, #328) układa CV na stronie o szerokości PDF
-(`A4_WIDTH_PT / PX_TO_PT`), a szerokość treści wychodzi 860-864 px przy 862 px w PDF.
-Mimo to linie nie łamią się identycznie: w Terminal Stack podsumowanie ma 5 wierszy w
-podglądzie i 6 w PDF, w Signal Grid i Atelier Noir część słów trafia do innego wiersza.
-
-Przyczyna to krój i szerokości kolumn, a nie rozmiar kartki: PDF nie ma serif (Atelier
-Noir) ani monospace (Terminal Stack), a kolumny PDF mają własne proporcje. Podgląd
-odwzorowuje strony i układ, nie dokładne łamanie wierszy.
+`A4Sheet` (podglądy CV w aplikacji i publiczny LiveCV na szerokim ekranie) ma geometrię strony
+PDF, ale przeglądarka i react-pdf łamią linie niezależnie, więc pojedyncze słowa trafiają do
+innych wierszy. W Atelier Noir dochodzi serif z ekranu, którego PDF nie ma. Arkusz pokazuje
+też CV jako jedną ciągłą stronę, a PDF dzieli je na strony.
 
 ### Do zrobienia
 
-Wspólne kroje (statyczne TTF z Latin Extended, decyzja o licencji) i wspólne szerokości
-kolumn dla ekranu i PDF. Dopiero wtedy test porównujący liczbę wierszy ma sens.
+Serif możliwy do osadzenia (Latin Extended, decyzja o licencji), ten sam na ekranie i w PDF.
+Podział arkusza na strony tylko, jeśli ciągły widok okaże się mylący.
+
+## Publiczny LiveCV renderuje CV dwa razy na szerokim ekranie
+
+**Status (2026-12-14):** otwarte, świadomy skrót.
+
+`PublicResumeSheet` trzyma w dokumencie wersję responsywną (render serwerowy, roboty, druk) i
+od 768 px dokłada kopię w arkuszu A4. Arkusz pojawia się dopiero po hydratacji, więc przez
+chwilę widać puste tło. Jedna kopia wymagałaby zapytań kontenerowych w `resume.css` zamiast
+zapytań o szerokość okna.
 
 ## Osierocona migracja `auth_signup_policy_and_staff_mfa` (tylko na `test`)
 

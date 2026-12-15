@@ -117,6 +117,7 @@ function entryContentWidth(theme: PdfTheme): number {
 function blockTextWidth(theme: PdfTheme, block: PdfTimelineBlock): number {
   const { components } = theme;
   if (!block.bullet) return entryContentWidth(theme);
+  if (components.listMarkerInIndent) return entryContentWidth(theme) - components.listIndent;
 
   return (
     entryContentWidth(theme) -

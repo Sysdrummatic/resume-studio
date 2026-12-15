@@ -1701,6 +1701,7 @@ img {
   }
 
   .app-header,
+  .public-cv-sheet,
   .resume-toolbar,
   .hero__actions,
   .hero__export-group,
@@ -2015,4 +2016,29 @@ img {
 
 .a4-sheet__content {
   width: calc(595.28px / 0.625);
+}
+
+/* PublicResumeSheet. `scripting` hides the reflowing copy before hydration, so a desktop never sees
+   it flash; a phone gets it back below, and without JavaScript and on paper it is the CV. */
+@media screen {
+  .public-cv-reflow--replaced {
+    display: none;
+  }
+}
+
+@media screen and (scripting: enabled) {
+  .public-cv-reflow {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 767.98px) {
+  .public-cv-reflow {
+    display: block;
+  }
+}
+
+/* The toolbar stays sticky against the whole sheet, not against its own host element. */
+.public-cv-sheet__toolbar {
+  display: contents;
 }

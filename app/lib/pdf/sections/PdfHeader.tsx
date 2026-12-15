@@ -161,9 +161,10 @@ export function PdfHeader({ resume, heroRole, theme }: PdfHeaderProps) {
               // --role-font-size, which used to happen to equal sizes.base.
               fontSize: typography.sizes.role,
               lineHeight: typography.lineHeight,
-              fontWeight: typography.weights.medium,
+              fontWeight: header?.roleWeight ?? typography.weights.medium,
+              letterSpacing: (header?.roleSpacing ?? 0) * typography.sizes.role,
               textAlign: centred ? "center" : undefined,
-              color: header?.roleColor || theme.colors.muted,
+              color: header?.roleAccent ? theme.colors.accentDark : header?.roleColor || theme.colors.muted,
             }}
           >
             {heroRole}

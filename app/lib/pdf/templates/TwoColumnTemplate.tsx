@@ -53,8 +53,9 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
       <PdfQrCodes key="qr" qrCodes={resume.qr_codes} title={labels.qrCodes} theme={theme} />
     ) : null;
 
+  // The renderer lists the QR codes right after the contact details, and so does the sheet.
   const sideSections = [
-    theme.layout.qrFirst ? qrSection : null,
+    qrSection,
     resume.skills.length > 0 ? (
       <PdfSkills key="skills" skills={resume.skills} title={labels.skills} theme={theme} />
     ) : null,
@@ -67,7 +68,6 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
     resume.interests.length > 0 ? (
       <PdfInterests key="interests" interests={resume.interests} title={labels.interests} theme={theme} />
     ) : null,
-    theme.layout.qrFirst ? null : qrSection,
   ];
 
   // .sidebar border-left, drawn as a border so it follows the column onto every

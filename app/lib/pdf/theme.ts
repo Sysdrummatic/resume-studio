@@ -114,7 +114,6 @@ export interface PdfTheme {
     /** Hairline this far left of the side column's text: .sidebar border-left. */
     sidebarRule?: number;
     /** QR codes lead the side column, as on screen. */
-    qrFirst?: boolean;
   };
   components: {
     logoSize: number;
@@ -132,6 +131,8 @@ export interface PdfTheme {
     timelineContentPaddingX: number;
     listIndent: number;
     listItemGap: number;
+    /** The bullet sits inside `listIndent`, as a CSS marker does inside the list's padding. */
+    listMarkerInIndent?: boolean;
     contactRowGap: number;
     contactLabelGap: number;
     meterListRowGap: number;
@@ -176,6 +177,11 @@ export interface PdfTheme {
     backgroundColor?: string;
     textColor?: string;
     roleColor?: string;
+    /** The role takes the accent the user chose, as `var(--accent-dark)` does on screen. */
+    roleAccent?: boolean;
+    roleWeight?: number;
+    /** In em, like `typography.letterSpacing`. */
+    roleSpacing?: number;
     logoBackgroundColor?: string;
     logoTextColor?: string;
     logoBorderColor?: string;

@@ -20,7 +20,6 @@ type PdfThemeShape = {
     mainColumnFlex?: number;
     sideColumnFlex?: number;
     sidebarRule?: number;
-    qrFirst?: boolean;
   };
   components: Record<string, number | string | boolean | undefined>;
   variant?: {
@@ -35,6 +34,9 @@ type PdfThemeShape = {
     backgroundColor?: string;
     textColor?: string;
     roleColor?: string;
+    roleAccent?: boolean;
+    roleWeight?: number;
+    roleSpacing?: number;
     logoBackgroundColor?: string;
     logoTextColor?: string;
     logoBorderColor?: string;
@@ -368,11 +370,10 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
       mainColumnFlex: (free * main) / (main + side),
       sideColumnFlex: (free * side) / (main + side) - inset,
       sidebarRule: px(inset),
-      qrFirst: true,
     };
   };
   /** Shared by the three: ragged prose, dark contact links, square QR card, uppercase labels. */
-  const screen = { proseLeft: true, contactLinkAsText: true, contactLabelUppercase: true, qrRadius: 0, timelinePeriodGap: px(20) };
+  const screen = { proseLeft: true, contactLinkAsText: true, contactLabelUppercase: true, qrRadius: 0, timelinePeriodGap: px(20), listMarkerInIndent: true };
   const themes: Record<Exclude<ResumeVisualTemplate, "sample-two-column">, TemplateTheme> = {
     "signal-grid": {
       id: "cv-signal-grid",
@@ -384,7 +385,7 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
       header: {
         logoBackgroundColor: "#d7ef66", logoTextColor: "#15201c", logoBorderColor: "#15201c", logoBorderWidth: 0.625, logoBorderRadius: 0,
         paddingBottom: 18.75, borderBottomColor: "#15201c", borderBottomWidth: 0.625, marginBottom: px(44),
-        logoShadow: px(4), accentBar: { width: px(118), height: px(4) },
+        roleAccent: true, roleWeight: 700, roleSpacing: 0.01, logoShadow: px(4), accentBar: { width: px(118), height: px(4) },
       },
       typography: {
         fontFamily: "Geist", families: { mono: "GeistMono" }, letterSpacing: { display: -0.055, title: -0.02, entryTitle: -0.025, label: 0.08 },
@@ -423,7 +424,7 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
         backgroundColor: "#25232b", textColor: "#ffffff", roleColor: "#d9d3c8", logoBackgroundColor: "#2c2933", logoTextColor: "#d7a24a",
         logoBorderColor: "#d7a24a", logoBorderWidth: 0.625, logoBorderRadius: 24.375, bleed: true, paddingTop: 31.25, paddingBottom: 21.25,
         borderBottomColor: "#d7a24a", borderBottomWidth: 1.875, marginBottom: px(46),
-        logoRing: { inset: px(5), color: "#5c4b39" },
+        logoRing: { inset: px(5), color: "#5c4b39" }, roleSpacing: 0.035,
       },
       // The serif of the screen is a system font that cannot be embedded; see TECH_DEBT.md.
       typography: {
@@ -462,6 +463,8 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
         logoBorderColor: "#48bbb8", logoBorderWidth: 0.625, logoBorderRadius: 0, bleed: true, paddingTop: 28.75, paddingBottom: 18.75,
         borderBottomColor: "#00a3a3", borderBottomWidth: 1.875, marginBottom: px(44),
         logoRing: { inset: px(5), color: "#1c464c" }, grid: { size: px(24), color: "#162f36" },
+        // 600 on screen; the embedded faces stop at 500 and 700.
+        roleWeight: 700, roleSpacing: 0.015,
       },
       typography: {
         fontFamily: "GeistMono",

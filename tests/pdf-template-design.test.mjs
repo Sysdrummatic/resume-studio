@@ -148,3 +148,39 @@ test("gaps and box sizes match the template stylesheet too", async () => {
     }
   }
 });
+
+test("the role under the name is coloured, weighted and spaced as the template draws it", async () => {
+  for (const template of TEMPLATES) {
+    const css = await readFile(`app/resume/templates/${template}.css`, "utf8");
+    const rule = css.match(new RegExp(`\\.resume-template--${template} \\.hero__title p \\{([^}]*)\\}`))[1];
+    const theme = themeFor(template, "#123456");
+    const spacing = Number(rule.match(/letter-spacing:\s*([\d.]+)em/)[1]);
+    assert.equal(theme.header.roleSpacing, spacing, `${template} letter spacing`);
+    // 600 has no embedded face; it takes the bold one.
+    const weight = Number(rule.match(/font-weight:\s*(\d+)/)[1]);
+    assert.equal(theme.header.roleWeight ?? 500, weight === 600 ? 700 : weight, `${template} weight`);
+    assert.equal(Boolean(theme.header.roleAccent), rule.includes("var(--accent-dark)"), `${template} colour`);
+  }
+});
+
+test("a template bullet sits inside the list indent, so the text starts where the screen starts it", () => {
+  for (const template of TEMPLATES) {
+    assert.equal(themeFor(template).components.listMarkerInIndent, true, template);
+  }
+  assert.equal(themeFor("sample-two-column").components.listMarkerInIndent, undefined);
+});
+
+test("every template lists the QR codes right after the contact details, as the screen does", async () => {
+  const resume = {
+    ...defaultResumeDocument(),
+    skills: [{ name: "Zzzskill", level: 3 }],
+    qr_codes: [{ label: "Zzzqr", value: "https://example.com", size: 110 }],
+  };
+  for (const template of ["sample-two-column", ...TEMPLATES]) {
+    const pages = await textItems(await renderToBuffer(React.createElement(CvPdfDocument, { resume, theme: themeFor(template) })));
+    const items = pages.flat();
+    const qr = items.find((item) => item.text.includes("Zzzqr"));
+    const skill = items.find((item) => item.text.includes("Zzzskill"));
+    assert.ok(qr.y > skill.y, template);
+  }
+});
