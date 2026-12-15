@@ -1,4 +1,3 @@
-import path from "path";
 import { Font } from "@react-pdf/renderer";
 
 /**
@@ -15,7 +14,7 @@ import { Font } from "@react-pdf/renderer";
  * These are the upstream statics built from the same source as the variable
  * font; their metrics match its 400/500/700 instances to within rounding.
  */
-const FONT_DIR = path.join(process.cwd(), "public/fonts");
+const FONT_DIR = typeof location === "undefined" ? `${process.cwd()}/public/fonts` : `${location.origin}/fonts`;
 
 // Geist and Geist Mono are the screen faces of the Signal Grid, Atelier Noir and
 // Terminal Stack templates; the statics are copied from the `geist` package (OFL).
@@ -37,7 +36,7 @@ export function registerPdfFonts(): void {
   for (const [family, files] of Object.entries(FONT_FILES)) {
     Font.register({
       family,
-      fonts: WEIGHTS.map(({ fontWeight }, index) => ({ src: path.join(FONT_DIR, files[index]), fontWeight })),
+      fonts: WEIGHTS.map(({ fontWeight }, index) => ({ src: `${FONT_DIR}/${files[index]}`, fontWeight })),
     });
   }
 

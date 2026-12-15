@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { A4_WIDTH_PT, PX_TO_PT } from "../../lib/pdf/theme";
-import { A4SheetToolbarContext, useDesktopSheet } from "./a4-sheet-context";
+import { A4SheetToolbarContext, SheetPagesContext, useDesktopSheet } from "./a4-sheet-context";
 
 /**
  * An A4 page in the design's own pixels: the PDF is this layout multiplied by PX_TO_PT, so the sheet
@@ -34,6 +34,8 @@ type A4SheetProps = {
   title?: string;
   /** Thumbnails nobody interacts with leave the tab order; interactive previews keep their controls reachable. */
   decorative?: boolean;
+  /** Inline editor highlights need the fixed HTML frame at every width. */
+  inlineEditor?: boolean;
   /** An element of the surrounding frame that receives the CV controls, so they sit outside the sheet. */
   toolbarHost?: HTMLElement | null;
   /** For a sheet that is the page itself: a link opens in the window, not inside the sheet. */
@@ -63,10 +65,12 @@ function cloneStyles(target: Document) {
  */
 export function A4Sheet(props: A4SheetProps) {
   const desktop = useDesktopSheet();
-  if (!desktop && props.mode === "flow" && props.toolbarHost !== undefined && !props.linksLeaveSheet) {
+  if (!desktop && props.mode === "flow" && !props.inlineEditor && !props.linksLeaveSheet) {
     return (
       <A4SheetToolbarContext.Provider value={props.toolbarHost ?? null}>
-        <div className="cv-phone-preview">{props.children}</div>
+        <SheetPagesContext.Provider value="phone">
+          <div className="cv-phone-preview">{props.children}</div>
+        </SheetPagesContext.Provider>
       </A4SheetToolbarContext.Provider>
     );
   }
@@ -153,7 +157,7 @@ function DesktopSheet({ children, mode = "first-page", className, title = "CV pr
           {body
             ? createPortal(
                 <div ref={setContent} className="a4-sheet__content">
-                  {children}
+                  <SheetPagesContext.Provider value={mode}>{children}</SheetPagesContext.Provider>
                 </div>,
                 body,
               )

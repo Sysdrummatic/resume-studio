@@ -145,6 +145,20 @@ asserts the tokens and the container against `resume.css`, and
 `tests/pdf-render-geometry.test.mjs` renders PDFs and measures the operators in the content
 stream, because token-level tests passed while the output rendered wrong.
 
+## Desktop preview and LiveCV (2026-12-15, #312)
+
+A same-origin worker lays out the selected document locally with the same `CvPdfDocument`,
+theme, font store and `@react-pdf/layout` version as the export. Keep the layout dependency
+in sync with the renderer. The worker sends page dimensions, rectangles, text lines and
+QR paths to `SheetPages`. The client renders scalable SVG with selectable text and sanitized
+links. Extend the drawing code and the real PDF comparison test when adding new primitives.
+Browser and PDF rasterizers may smooth strokes and glyphs differently.
+
+Previewing sends no CV data to an export endpoint. The dashboard renders the current selection.
+LiveCV and published downloads read the immutable snapshot. The existing draft export gate
+still applies. HTML remains available during loading and on worker failure. Full phone views
+use responsive HTML. Screen width never changes the generated PDF.
+
 ## Implementation Checklist
 
 - [x] PdfTheme interface and cvBasicDotTheme defined

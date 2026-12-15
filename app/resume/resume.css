@@ -1976,15 +1976,17 @@ img {
 }
 
 /* Section dividers are drawn by default, so only the opt-out needs a rule. */
+.resume[data-cv-dividers="off"] .section-title,
 .resume[data-cv-dividers="off"] .section__header,
 .resume[data-cv-dividers="off"] .card__header {
-  border-bottom-color: transparent;
+  border-bottom-width: 0;
 }
 
 .resume[data-cv-header-photo="off"] .logo-circle {
   display: none;
 }
 
+.resume[data-cv-live-qr="off"] .resume-section--qr-codes,
 .resume[data-cv-live-qr="off"] .qr-codes,
 .resume[data-cv-live-qr="off"] .qr-code {
   display: none;
@@ -2033,6 +2035,14 @@ img {
 }
 
 @media screen and (max-width: 767.98px) {
+  .resume .logo-circle {
+    flex-shrink: 0;
+  }
+
+  .resume .hero__identity {
+    overflow-wrap: anywhere;
+  }
+
   .public-cv-reflow {
     display: block;
   }
@@ -2062,4 +2072,23 @@ img {
 
 .resume-view-page .sidebar .card::before {
   content: none;
+}
+
+.cv-pages {
+  display: grid;
+  gap: 18px;
+  background: var(--ocv-bg);
+}
+
+.cv-paper {
+  display: block;
+  text-rendering: geometricPrecision;
+  width: 100%;
+  height: auto;
+  background: white;
+}
+
+.cv-paper a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }

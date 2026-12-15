@@ -531,8 +531,15 @@ export function applyResumeStyleToTheme<T extends PdfThemeShape>(theme: T, style
         borderBottomColor: templateTheme.header.borderBottomColor === defaultAccent ? palette.accent : templateTheme.header.borderBottomColor,
       }
     : templateTheme.header;
+  const defaultDetails = normalizedStyle.headerPhoto && normalizedStyle.liveLinkQr && normalizedStyle.sectionDividers;
   const styledTheme = {
     ...templateTheme,
+    components: {
+      ...templateTheme.components,
+      hideInitials: !normalizedStyle.headerPhoto,
+      hideQrCodes: !normalizedStyle.liveLinkQr,
+      ...(!normalizedStyle.sectionDividers ? { sectionRuleWidth: 0 } : null),
+    },
     colors: {
       ...templateTheme.colors,
       accent: palette.accent,
@@ -544,7 +551,7 @@ export function applyResumeStyleToTheme<T extends PdfThemeShape>(theme: T, style
   const text = TEXT_SIZE_SCALE[normalizedStyle.textSize];
   const space = DENSITY_SCALE[normalizedStyle.density];
   if (text === 1 && space === 1) {
-    return (normalizedStyle.accentColor === RESUME_TEMPLATE_PALETTES[normalizedStyle.template].accent ? templateTheme : styledTheme) as T;
+    return (defaultDetails && normalizedStyle.accentColor === defaultAccent ? templateTheme : styledTheme) as T;
   }
 
   const scaleAll = <V extends Record<string, number>>(values: V, factor: number): V =>

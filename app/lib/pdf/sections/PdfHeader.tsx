@@ -70,73 +70,75 @@ export function PdfHeader({ resume, heroRole, theme }: PdfHeaderProps) {
           style={{ position: "absolute", left: 0, bottom: -header.accentBar.height / 2, ...header.accentBar, backgroundColor: theme.colors.accent }}
         />
       ) : null}
-      <View style={{ position: "relative" }}>
-      {header?.logoShadow ? (
-        <View
-          style={{
-            position: "absolute",
-            left: header.logoShadow,
-            top: header.logoShadow,
-            width: components.logoSize,
-            height: components.logoSize,
-            borderRadius: header.logoBorderRadius,
-            backgroundColor: theme.colors.accent,
-          }}
-        />
-      ) : null}
-      <PdfCircle
-        size={components.logoSize}
-        color={header?.logoBackgroundColor || theme.colors.accent}
-        theme={theme}
-        style={{
-          justifyContent: "center",
-          alignItems: "center",
-          borderRadius: header?.logoBorderRadius ?? theme.radii.full,
-          borderColor: header?.logoBorderColor,
-          borderWidth: header?.logoBorderWidth,
-        }}
-      >
-        {/* .logo-circle asks for 'Homemade Apple' first, but that family has no
-            @font-face and is not vendored, so the web already falls back to
-            Space Grotesk. The PDF matches by using the same fallback. */}
-        {header?.logoRing ? (
-          <View
+      {components.hideInitials ? null : (
+        <View style={{ position: "relative" }}>
+          {header?.logoShadow ? (
+            <View
+              style={{
+                position: "absolute",
+                left: header.logoShadow,
+                top: header.logoShadow,
+                width: components.logoSize,
+                height: components.logoSize,
+                borderRadius: header.logoBorderRadius,
+                backgroundColor: theme.colors.accent,
+              }}
+            />
+          ) : null}
+          <PdfCircle
+            size={components.logoSize}
+            color={header?.logoBackgroundColor || theme.colors.accent}
+            theme={theme}
             style={{
-              position: "absolute",
-              top: header.logoRing.inset,
-              left: header.logoRing.inset,
-              width: components.logoSize - 2 * header.logoRing.inset - 2 * (header.logoBorderWidth ?? 0),
-              height: components.logoSize - 2 * header.logoRing.inset - 2 * (header.logoBorderWidth ?? 0),
-              borderRadius: Math.max(0, (header.logoBorderRadius ?? 0) - header.logoRing.inset),
-              borderWidth: 0.625,
-              borderColor: header.logoRing.color,
+              justifyContent: "center",
+              alignItems: "center",
+              borderRadius: header?.logoBorderRadius ?? theme.radii.full,
+              borderColor: header?.logoBorderColor,
+              borderWidth: header?.logoBorderWidth,
             }}
-          />
-        ) : null}
-        <Text
-          style={{
-            color: header?.logoTextColor || theme.colors.onAccent || theme.colors.white,
-            fontSize: typography.sizes.logo,
-            fontFamily: typography.families?.logo ?? "SpaceGrotesk",
-            // Natural, not 1.6: the circle centres this Text, and react-pdf
-            // hangs all leading below the glyphs, so a 1.6 box put the initials
-            // 3.2pt above the middle. At the natural height the box is the
-            // glyphs, and the circle's own centring is correct. No padding is
-            // needed here — nothing depends on this Text's height.
-            lineHeight: typography.lineHeightNatural,
-            fontWeight: typography.weights.bold,
-          }}
-        >
-          {resume.brand_initials || "CV"}
-        </Text>
-      </PdfCircle>
-      </View>
+          >
+            {/* .logo-circle asks for 'Homemade Apple' first, but that family has no
+                @font-face and is not vendored, so the web already falls back to
+                Space Grotesk. The PDF matches by using the same fallback. */}
+            {header?.logoRing ? (
+              <View
+                style={{
+                  position: "absolute",
+                  top: header.logoRing.inset,
+                  left: header.logoRing.inset,
+                  width: components.logoSize - 2 * header.logoRing.inset - 2 * (header.logoBorderWidth ?? 0),
+                  height: components.logoSize - 2 * header.logoRing.inset - 2 * (header.logoBorderWidth ?? 0),
+                  borderRadius: Math.max(0, (header.logoBorderRadius ?? 0) - header.logoRing.inset),
+                  borderWidth: 0.625,
+                  borderColor: header.logoRing.color,
+                }}
+              />
+            ) : null}
+            <Text
+              style={{
+                color: header?.logoTextColor || theme.colors.onAccent || theme.colors.white,
+                fontSize: typography.sizes.logo,
+                fontFamily: typography.families?.logo ?? "SpaceGrotesk",
+                // Natural, not 1.6: the circle centres this Text, and react-pdf
+                // hangs all leading below the glyphs, so a 1.6 box put the initials
+                // 3.2pt above the middle. At the natural height the box is the
+                // glyphs, and the circle's own centring is correct. No padding is
+                // needed here — nothing depends on this Text's height.
+                lineHeight: typography.lineHeightNatural,
+                fontWeight: typography.weights.bold,
+              }}
+            >
+              {resume.brand_initials || "CV"}
+            </Text>
+          </PdfCircle>
+        </View>
+      )}
       {/* flex + minWidth, or a long name and role run past the right margin —
           a flex item defaults to min-width: auto and refuses to shrink below
           its longest line. .hero__identity carries `min-width: 0` for the same
           reason. */}
       <View style={{ flexDirection: "column", gap: spacing.space2xs, flex: 1, minWidth: 0, ...centredIdentity }}>
-        <Text
+        <Text id="heading-name"
           style={{
             fontSize: typography.sizes.xl,
             fontFamily: typography.families?.display,

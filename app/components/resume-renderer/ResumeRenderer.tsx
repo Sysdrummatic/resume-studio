@@ -9,12 +9,13 @@ import ResumeLanguageSwitcher from "../resume-language-switcher";
 import type { ResumeLanguageOption } from "../resume-language-switcher";
 import type { ResumeDocument, ResumeLocale } from "../../lib/resume-schema";
 import { getDefaultSummary, normalizeResumeDocument, resumeFullName } from "../../lib/resume-schema";
-import { A4SheetToolbarContext } from "./a4-sheet-context";
+import { SheetPages } from "./SheetPages";
+import { A4SheetToolbarContext, SheetPagesContext } from "./a4-sheet-context";
 import BulletText from "./BulletText";
 import QrCodeSvg, { QrCodeLink } from "./QrCodeSvg";
 import { sanitizeExternalHref } from "../../lib/safe-url";
 import {
-  DEFAULT_RESUME_STYLE,
+  normalizeResumeStyle,
   resumeStyleCssVariables,
   resumeStyleDataAttributes,
   type ResumeStyleSettings,
@@ -223,7 +224,7 @@ export default function ResumeRenderer({
   actions,
   scrollContainerRef,
   embedded = false,
-  cvStyle = DEFAULT_RESUME_STYLE,
+  cvStyle: suppliedStyle,
   template,
 }: Props) {
   const resume = normalizeResumeDocument(sourceResume, "");
@@ -240,6 +241,7 @@ export default function ResumeRenderer({
       actions,
     },
   });
+  const sheetMode = useContext(SheetPagesContext);
   const sheetToolbar = useContext(A4SheetToolbarContext);
   const { toast, showToast, closeToast } = useStatusToast();
   const [busyAction, setBusyAction] = useState<"pdf" | "ats" | null>(null);
@@ -249,6 +251,7 @@ export default function ResumeRenderer({
   const isEmbedded = Boolean(scrollContainerRef) || embedded;
   const isPublicPage = mode === "public" && !isEmbedded;
   const NameHeading = isPublicPage ? "h1" : "h2";
+  const cvStyle = suppliedStyle ?? normalizeResumeStyle({ template });
   const selectedTemplate = template || cvStyle.template;
   const templateClassName = selectedTemplate === "sample-two-column" ? "resume-template--sample-two-column" : `resume-template--${selectedTemplate}`;
   const rootClassName = [
@@ -258,8 +261,8 @@ export default function ResumeRenderer({
     "resume-theme--cv-basic-dot",
     usesBrowserPrint(selectedTemplate) ? "resume-print-faithful" : "",
     `resume-render-mode--${config.mode}`,
-    config.mode === "editor" || config.mode === "preview" ? "resume-editor-basic" : "",
-    !config.chrome.visible ? "resume-editor-basic--plain resume-renderer--plain" : "",
+    sheetMode !== "phone" && (config.mode === "editor" || config.mode === "preview") ? "resume-editor-basic" : "",
+    sheetMode !== "phone" && !config.chrome.visible ? "resume-editor-basic--plain resume-renderer--plain" : "",
     isEmbedded ? "resume-renderer--embedded" : "",
   ]
     .filter(Boolean)
@@ -339,12 +342,8 @@ export default function ResumeRenderer({
   // template styles them. Inside an A4 sheet they also leave the scaled document.
   const toolbar = config.chrome.visible ? <div className="resume-toolbar">{actionsBar}</div> : null;
 
-  return (
-    <>
-      {toolbar && sheetToolbar ? createPortal(toolbar, sheetToolbar) : toolbar}
-      <div className={rootClassName} style={resumeStyleCssVariables(cvStyle) as CSSProperties}>
-      <StatusToast toast={toast} onClose={closeToast} />
-
+  const documentView = (
+    <div className={rootClassName} style={resumeStyleCssVariables(cvStyle) as CSSProperties}>
       {/* Style variants scale the token values inherited from the root above.
           They must sit on a descendant: `--x: calc(var(--x) * k)` on the same
           element is a cycle, on a child it reads the inherited value. That keeps
@@ -570,7 +569,18 @@ export default function ResumeRenderer({
 
         {resume.gdpr_clause ? <p className="gdpr-clause">{resume.gdpr_clause}</p> : null}
       </div>
-      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {toolbar && sheetToolbar ? createPortal(toolbar, sheetToolbar) : toolbar}
+      <StatusToast toast={toast} onClose={closeToast} />
+      {sheetMode && sheetMode !== "phone" && mode !== "editor" && !usesBrowserPrint(selectedTemplate) ? (
+        <SheetPages firstPageOnly={sheetMode === "first-page"} input={{ resume, locale, style: { ...cvStyle, template: selectedTemplate } }}>
+          {documentView}
+        </SheetPages>
+      ) : documentView}
     </>
   );
 }

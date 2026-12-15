@@ -111,7 +111,7 @@ export function PdfSectionCard({
           ...(theme.components.sectionDotRotation ? { transform: `rotate(${theme.components.sectionDotRotation}deg)` } : null),
         }}
       />
-      <Text
+      <Text id={`heading-section-${title}`}
         style={{
           fontSize: titleSize,
           fontFamily: typography.families?.title,

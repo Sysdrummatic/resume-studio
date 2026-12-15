@@ -104,6 +104,7 @@ export function PdfPersonalInfo({ contact, title, theme }: PdfPersonalInfoProps)
             {item.label}
           </Text>
           <Text
+            id={`contact-${index}`}
             style={{
               fontSize: typography.sizes.contactValue,
               lineHeight: typography.lineHeightTight,

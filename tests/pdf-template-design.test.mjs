@@ -197,3 +197,41 @@ test("Atelier Noir uses the same embeddable serif for Polish headings, entries a
   const pages = await textItems(bytes);
   assert.match(pages.flat().map(item => item.text).join(" "), /Zażółć gęślą jaźń/);
 });
+
+test("desktop sheets follow exported pages and line positions for every template", async () => {
+  const { layoutSheets } = await import("../app/lib/pdf/sheet-layout.ts");
+  const resume = defaultResumeDocument("Jan Żuk");
+  resume.experience = Array.from({ length: 15 }, (_, i) => ({
+    company: "Employer" + i, role: "Developer", period: "2019–2023",
+    highlights: ["Worked with a team of developers on a CV editor.".repeat(3)]
+  }));
+  for (const template of ["sample-two-column", ...TEMPLATES]) {
+    const pages = await layoutSheets({ resume, locale: "pl", style: { template } });
+    const output = await textItems(await renderToBuffer(React.createElement(CvPdfDocument, {
+      resume, locale: "pl", theme: themeFor(template)
+    })));
+    assert.ok(pages.length > 1);
+    assert.equal(pages.length, output.length);
+    for (const entry of resume.experience) {
+      const index = output.findIndex(page => page.some(item => item.text === entry.company));
+      assert.ok(index >= 0);
+      const line = pages[index].items.find(item => item.text === entry.company);
+      const printed = output[index].find(item => item.text === entry.company);
+      assert.ok(line && Math.abs(pages[index].height - line.y - printed.y) < 0.1, template + " " + entry.company);
+    }
+  }
+});
+
+test("sheet and export respect disabled header initials, QR codes and section rules", async () => {
+  const { layoutSheets } = await import("../app/lib/pdf/sheet-layout.ts");
+  const resume = defaultResumeDocument("Jan Żuk");
+  resume.brand_initials = "JŻ";
+  resume.qr_codes = [{ value: "https://example.org", label: "QR link", size: 96 }];
+  const style = { template: "terminal-stack", headerPhoto: false, liveLinkQr: false, sectionDividers: false };
+  const theme = applyResumeStyleToTheme(cvBasicDotTheme, style);
+  const pages = await layoutSheets({ resume, locale: "pl", style });
+  const printed = await textItems(await renderToBuffer(React.createElement(CvPdfDocument, { resume, locale: "pl", theme })));
+  assert.ok(printed.flat().every(item => item.text !== "JŻ" && item.text !== "QR link"));
+  assert.ok(pages.flatMap(page => page.items).every(item => item.kind !== "qr" && item.text !== "JŻ"));
+  assert.equal(theme.components.sectionRuleWidth, 0);
+});

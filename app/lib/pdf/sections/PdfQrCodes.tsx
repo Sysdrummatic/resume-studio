@@ -18,12 +18,12 @@ type PdfQrCodesProps = {
 // payload, same quiet zone, same module coordinates on both surfaces.
 export function PdfQrCodes({ qrCodes, title, theme }: PdfQrCodesProps) {
   const rendered = qrCodes
-    .map((item) => {
+    .map((item, sourceIndex) => {
       const built = buildQrMatrix(item.value);
       if (built.status !== "ok") return null;
-      return { item, sizePt: Math.max(1, item.size) * PX_TO_PT, geometry: buildQrGeometry(built.matrix) };
+      return { item, sourceIndex, sizePt: Math.max(1, item.size) * PX_TO_PT, geometry: buildQrGeometry(built.matrix) };
     })
-    .filter((entry): entry is { item: ResumeQrCode; sizePt: number; geometry: ReturnType<typeof buildQrGeometry> } => entry !== null);
+    .filter((entry): entry is { item: ResumeQrCode; sourceIndex: number; sizePt: number; geometry: ReturnType<typeof buildQrGeometry> } => entry !== null);
 
   const pagination = planCard(
     theme,
@@ -36,7 +36,7 @@ export function PdfQrCodes({ qrCodes, title, theme }: PdfQrCodesProps) {
   return (
     <PdfSectionCard title={title} theme={theme} sidebar {...pagination}>
       <View style={{ flexDirection: "column", gap: theme.spacing.spaceSm }}>
-        {rendered.map(({ item, sizePt, geometry }, index) => (
+        {rendered.map(({ item, sourceIndex, sizePt, geometry }, index) => (
           // wrap={false}: a QR card must never split across a page break —
           // half a symbol on each page cannot be scanned.
           <View
@@ -51,7 +51,7 @@ export function PdfQrCodes({ qrCodes, title, theme }: PdfQrCodesProps) {
               padding: theme.spacing.spaceSm,
             }}
           >
-            <Svg width={sizePt} height={sizePt} viewBox={`0 0 ${geometry.viewBoxSize} ${geometry.viewBoxSize}`}>
+            <Svg id={`qr-${sourceIndex}`} width={sizePt} height={sizePt} viewBox={`0 0 ${geometry.viewBoxSize} ${geometry.viewBoxSize}`}>
               <Path d={`M0,0h${geometry.viewBoxSize}v${geometry.viewBoxSize}h${-geometry.viewBoxSize}Z`} fill={theme.colors.white} />
               <Path d={geometry.path} fill={theme.colors.text} />
             </Svg>

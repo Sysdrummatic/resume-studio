@@ -54,9 +54,9 @@ test(
               dictionary
             })
           );
-        } else if (req.url === "/bundle.js") {
+        } else if (/^\/[\w.-]+\.js$/.test(req.url)) {
           res.setHeader("Content-Type", "text/javascript");
-          res.end(await readFile(path.join(output, "bundle.js")));
+          res.end(await readFile(path.join(output, req.url.slice(1))));
         } else if (req.url === "/test-geist.woff2") {
           res.end(await readFile("node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2"));
         } else if (req.url?.startsWith("/fonts/")) {
@@ -130,6 +130,8 @@ test(
           .count(),
         1
       );
+      await preview.frameLocator("iframe").locator(".cv-paper").first().waitFor();
+      assert.equal(await preview.frameLocator("iframe").locator(".cv-paper").count(), 1);
       assert.doesNotMatch(
         await preview.frameLocator("iframe").locator("body").innerText(),
         /UNSELECTED|PRIVATE COMPANY|PRIVATE SKILL|Private role/
@@ -147,6 +149,10 @@ test(
       const expanded = page.getByRole("dialog", { name: "LiveCV version preview", exact: true });
       await expanded.waitFor();
       assert.equal(await expanded.frameLocator("iframe").locator('[data-cv-density="compact"]').count(), 1);
+      const firstPage = expanded.frameLocator("iframe").locator(".cv-paper").first();
+      await firstPage.waitFor();
+      const bounds = await firstPage.boundingBox();
+      assert.ok(Math.abs(bounds.width / bounds.height - 210 / 297) < 0.002);
       await expanded.getByRole("button", { name: "Polski", exact: true }).click();
       await expanded.frameLocator("iframe").getByText("Projektantka", { exact: true }).waitFor();
       await expanded.getByRole("button", { name: "English", exact: true }).click();
@@ -341,8 +347,12 @@ test(
         await layout.waitFor();
         assert.equal(await layout.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length), 1);
         assert.ok(await mobilePreview.evaluate(el => el.scrollWidth <= el.clientWidth), "No horizontal scrolling");
+        const pdfLink = mobilePreview.getByRole("link", { name: "PDF", exact: true });
+        const phonePdf = await pdfLink.getAttribute("href");
+        assert.ok(phonePdf);
         await page.setViewportSize({ width: 768, height: 900 });
-        await mobilePreview.frameLocator("iframe").locator(".resume").waitFor();
+        await mobilePreview.frameLocator("iframe").locator(".cv-paper").first().waitFor();
+        assert.equal(await pdfLink.getAttribute("href"), phonePdf);
         await page.setViewportSize({ width: 767, height: 900 });
         await layout.waitFor();
         await page.setViewportSize({ width: 390, height: 844 });

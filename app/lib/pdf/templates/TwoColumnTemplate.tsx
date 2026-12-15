@@ -49,7 +49,7 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
   ];
 
   const qrSection =
-    resume.qr_codes.length > 0 ? (
+    !theme.components.hideQrCodes && resume.qr_codes.length > 0 ? (
       <PdfQrCodes key="qr" qrCodes={resume.qr_codes} title={labels.qrCodes} theme={theme} />
     ) : null;
 

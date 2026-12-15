@@ -5,20 +5,12 @@
 `tailwind.config.js` istnieje, ale w `package.json` nie ma `tailwindcss`, a w CSS brak dyrektyw `@tailwind`.
 Klasy Tailwind nic nie stylują; `CLAUDE.md` każe ich używać. Do czasu decyzji style trafiają do zwykłych plików CSS.
 
-## Arkusz A4 łamie tekst nieco inaczej niż PDF
+## Podział arkusza A4 na strony
 
-**Status (2026-12-14):** otwarte.
+**Rozwiązane 2026-12-15 dla czterech szablonów z generowanym PDF (#312).**
 
-### Opis
-
-`A4Sheet` (podglądy CV w aplikacji i publiczny LiveCV na szerokim ekranie) ma geometrię strony
-PDF, ale przeglądarka i react-pdf łamią linie niezależnie, więc pojedyncze słowa trafiają do
-innych wierszy. Arkusz pokazuje
-też CV jako jedną ciągłą stronę, a PDF dzieli je na strony.
-
-### Do zrobienia
-
-Podział arkusza na strony tylko, jeśli ciągły widok okaże się mylący.
+Pełny podgląd i LiveCV na komputerze używają układu stron z react-pdf (ADR 0014).
+Inny podział wierszy pozostaje możliwy w interaktywnym panelu edytora i w awaryjnym widoku HTML.
 
 ## Publiczny LiveCV renderuje CV dwa razy na szerokim ekranie
 

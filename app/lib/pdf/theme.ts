@@ -149,6 +149,8 @@ export interface PdfTheme {
     sectionDotRadius?: number;
     /** Degrees; 45 turns a square marker into a diamond. */
     sectionDotRotation?: number;
+    hideInitials?: boolean;
+    hideQrCodes?: boolean;
     sectionRuleWidth?: number;
     sectionRuleGap?: number;
     meterDotHeight?: number;

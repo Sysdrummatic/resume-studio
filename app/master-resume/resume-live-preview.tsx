@@ -70,7 +70,7 @@ export default function ResumeLivePreview({
         onKeyDown={handleFrameKeyDown}
         aria-label={text["Open enlarged CV preview"]}
       >
-        <A4Sheet mode="flow" title={text["Open enlarged CV preview"]}>
+        <A4Sheet mode="flow" inlineEditor title={text["Open enlarged CV preview"]}>
           <BasicResumeDocument
             locale={locale}
             resume={visibleResume}
