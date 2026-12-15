@@ -136,6 +136,11 @@ test(
           assert.ok(count === 1 ? doc.numPages === 1 : doc.numPages > 1);
           await page.setViewportSize({ width: 1200, height: 1500 });
           await page.goto(base);
+          const fonts = new Set();
+          const onRequest = (req) => {
+            if (req.url.endsWith(".ttf")) fonts.add(req.url);
+          };
+          server.on("request", onRequest);
           let workers = 0;
           const onWorker = () => workers++;
           page.on("worker", onWorker);
@@ -147,7 +152,24 @@ test(
           const firstMs = Date.now() - start;
           await page.evaluate((input) => window.renderCV(input, true), input);
           await page.frameLocator(preview).locator(".cv-paper").first().waitFor();
-          console.log(id, locale, "first render ms", firstMs, "workers", workers);
+          server.off("request", onRequest);
+          console.log(
+            id,
+            locale,
+            "first render ms",
+            firstMs,
+            "workers",
+            workers,
+            "font files",
+            fonts.size
+          );
+          assert.equal(workers, 1, "same document and settings share one layout");
+          if (id === "sample-two-column") {
+            assert.ok(
+              fonts.size > 0 && [...fonts].every((url) => url.includes("SpaceGrotesk")),
+              "Basic needs only Space Grotesk"
+            );
+          }
           for (const selector of [live, preview]) {
             assert.equal(
               await page.frameLocator(selector).locator(".cv-paper").count(),
@@ -214,6 +236,14 @@ test(
             await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
             id
           );
+          if (count === 1 && id === "sample-two-column") {
+            // Both sheets left the desktop. Reopening must use a fresh job, shared even
+            // when the second surface mounts while the first is still laying out.
+            await page.setViewportSize({ width: 768, height: 900 });
+            await page.frameLocator(live).locator(".cv-paper").first().waitFor();
+            await page.frameLocator(preview).locator(".cv-paper").first().waitFor();
+            assert.equal(workers, 2, "dispose unused layouts and share concurrent requests");
+          }
           page.off("worker", onWorker);
         }
       }

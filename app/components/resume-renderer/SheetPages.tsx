@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useSyncExternalStore, type ReactNode } from "react";
 import type { SheetInput, SheetItem, SheetPage } from "../../lib/pdf/sheet-layout";
 import { resumeStyleDataAttributes } from "../../lib/resume-style";
 import { sanitizeExternalHref } from "../../lib/safe-url";
@@ -45,29 +45,60 @@ function drawItem(item: SheetItem, index: number, resume: SheetInput["resume"]) 
   return link ? <a key={index} href={link} target="_blank" rel="noopener noreferrer">{text}</a> : text;
 }
 
-export function SheetPages({ input, children, firstPageOnly }: { input: SheetInput; children: ReactNode; firstPageOnly: boolean }) {
-  // Normalization creates new objects when the toolbar rerenders. Only replace
-  // the layout when its content changes, and never display a previous selection.
-  const key = JSON.stringify(input);
-  const [result, setResult] = useState<{ key: string; pages: SheetPage[] } | null>(null);
-  useEffect(() => {
+type LayoutJob = {
+  worker: Worker;
+  listeners: Set<() => void>;
+  pages?: SheetPage[];
+};
+
+// Only mounted sheets share a layout. The key covers the entire selection,
+// language and style. No document is persisted or shared between tabs.
+const activeLayouts = new Map<string, LayoutJob>();
+
+function subscribeLayout(key: string, notify: () => void) {
+  let job = activeLayouts.get(key);
+  if (!job) {
     let worker: Worker;
     try {
       worker = new Worker(new URL("../../lib/pdf/sheet.worker.ts", import.meta.url), { type: "module" });
     } catch {
-      return;
+      return () => {};
     }
-    worker.onmessage = ({ data }: MessageEvent<SheetPage[] | null>) => {
-      if (data?.length) setResult({ key, pages: data });
+    const created: LayoutJob = { worker, listeners: new Set() };
+    activeLayouts.set(key, created);
+    const finish = (pages?: SheetPage[]) => {
       worker.terminate();
+      if (activeLayouts.get(key) !== created) return;
+      if (pages?.length) created.pages = pages;
+      else activeLayouts.delete(key);
+      for (const listener of created.listeners) listener();
     };
-    worker.onerror = () => worker.terminate();
+    worker.onmessage = ({ data }: MessageEvent<SheetPage[]>) => finish(data);
+    worker.onerror = worker.onmessageerror = () => finish();
     worker.postMessage(JSON.parse(key));
-    return () => worker.terminate();
-  }, [key]);
+    job = created;
+  }
 
-  if (result?.key !== key) return children;
-  const pages = firstPageOnly ? result.pages.slice(0, 1) : result.pages;
+  job.listeners.add(notify);
+  return () => {
+    job.listeners.delete(notify);
+    if (!job.listeners.size && activeLayouts.get(key) === job) {
+      job.worker.terminate();
+      activeLayouts.delete(key);
+    }
+  };
+}
+
+function serverSnapshot() {
+  return undefined;
+}
+
+export function SheetPages({ input, children, firstPageOnly }: { input: SheetInput; children: ReactNode; firstPageOnly: boolean }) {
+  const key = JSON.stringify(input);
+  const subscribe = useCallback((notify: () => void) => subscribeLayout(key, notify), [key]);
+  const result = useSyncExternalStore(subscribe, () => activeLayouts.get(key)?.pages, serverSnapshot);
+  if (!result) return children;
+  const pages = firstPageOnly ? result.slice(0, 1) : result;
   return (
     <div className="cv-pages" {...resumeStyleDataAttributes(input.style)}>
       <style>{fontRules}</style>

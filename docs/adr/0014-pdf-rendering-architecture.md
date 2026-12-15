@@ -159,6 +159,12 @@ QR paths to `SheetPages`. The client renders scalable SVG with selectable text a
 links. Extend the drawing code and the real PDF comparison test when adding new primitives.
 Browser and PDF rasterizers may smooth strokes and glyphs differently.
 
+Mounted sheets with identical normalized content, locale and style share a single layout in
+their browser tab. A thumbnail draws page one and the full preview can reuse all pages.
+The last subscriber releases the result and terminates any unfinished worker. The worker
+preloads the active template's font families for measurement. No document cache is written
+to browser storage. A failed worker leaves HTML visible and allows a subsequent retry.
+
 Previewing sends no CV data to an export endpoint. The dashboard renders the current selection.
 LiveCV and published downloads read the immutable snapshot. The existing draft export gate
 still applies. HTML remains available during loading and on worker failure. Full phone views

@@ -1,4 +1,5 @@
 import { Font } from "@react-pdf/renderer";
+import type { PdfTheme } from "./theme";
 
 /**
  * Static instances, not the variable font the browser uses.
@@ -57,8 +58,6 @@ export function registerPdfFonts(): void {
   fontsRegistered = true;
 }
 
-let fontsLoaded: Promise<void> | null = null;
-
 /**
  * Parses the registered files so their metrics are readable before layout.
  *
@@ -68,16 +67,23 @@ let fontsLoaded: Promise<void> | null = null;
  * pagination decides what may be kept whole — so the export routes await this
  * first. Idempotent, and the underlying store caches.
  */
-export function loadPdfFonts(): Promise<void> {
+export async function loadPdfFonts(typography?: PdfTheme["typography"]): Promise<void> {
   registerPdfFonts();
+  // Each browser worker has a fresh font store. Preload only its template's
+  // families before measuring. The server shares its store across templates.
+  const families = typography
+    ? new Set([
+        typography.fontFamily,
+        typography.families?.logo ?? "SpaceGrotesk",
+        ...Object.values(typography.families ?? {}),
+      ])
+    : new Set(Object.keys(FONT_FILES));
 
-  fontsLoaded ??= Promise.all(
-    Object.keys(FONT_FILES).flatMap((fontFamily) =>
+  await Promise.all(
+    [...families].flatMap((fontFamily) =>
       WEIGHTS.map(({ fontWeight }) => Font.load({ fontFamily, fontWeight, fontStyle: "normal" })),
     ),
-  ).then(() => undefined);
-
-  return fontsLoaded;
+  );
 }
 
 registerPdfFonts();

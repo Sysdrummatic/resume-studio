@@ -21,6 +21,8 @@ test(
       }
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
+      let sheetWorkers = 0;
+      page.on("worker", () => sheetWorkers++);
       await page.goto(base);
       try {
         await page
@@ -80,16 +82,21 @@ test(
         await preview.frameLocator("iframe").locator(".dashboard-thumb__page").evaluate((element) => element.inert),
         true
       );
+      const thumbnailWorkers = sheetWorkers;
+      const previewStart = Date.now();
       await actionBar.getByRole("button", { name: "Open LiveCV", exact: true }).click();
       const expanded = page.getByRole("dialog", { name: "LiveCV version preview", exact: true });
       await expanded.waitFor();
       assert.equal(await expanded.frameLocator("iframe").locator('[data-cv-density="compact"]').count(), 1);
       const firstPage = expanded.frameLocator("iframe").locator(".cv-paper").first();
       await firstPage.waitFor();
+      console.log("Dashboard preview ms", Date.now() - previewStart, "new workers", sheetWorkers - thumbnailWorkers);
+      assert.equal(sheetWorkers, thumbnailWorkers, "reuse the thumbnail layout when expanding the same CV");
       const bounds = await firstPage.boundingBox();
       assert.ok(Math.abs(bounds.width / bounds.height - 210 / 297) < 0.002);
       await expanded.getByRole("button", { name: "Polski", exact: true }).click();
-      await expanded.frameLocator("iframe").getByText("Projektantka", { exact: true }).waitFor();
+      await expanded.frameLocator("iframe").locator(".cv-paper").getByText("Projektantka", { exact: true }).waitFor();
+      assert.ok(sheetWorkers > thumbnailWorkers, "a different language needs its own layout");
       await expanded.getByRole("button", { name: "English", exact: true }).click();
       await expanded.getByRole("button", { name: "Close", exact: true }).last().click();
       await expanded.waitFor({ state: "hidden" });

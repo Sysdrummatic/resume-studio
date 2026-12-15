@@ -76,8 +76,8 @@ function collect(node: SafeNode, origin: Point, items: SheetItem[], clipBottom =
 }
 
 export async function layoutSheets({ resume, locale, style }: SheetInput): Promise<SheetPage[]> {
-  await loadPdfFonts();
   const theme = applyResumeStyleToTheme(cvBasicDotTheme, style);
+  await loadPdfFonts(theme.typography);
   const instance = pdf(createElement(CvPdfDocument, { resume, locale, theme }));
   // @react-pdf/layout 4.6 accepts the font store as its second argument at
   // runtime, just as renderer passes it. Its declaration omits this argument.
