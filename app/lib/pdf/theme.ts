@@ -15,6 +15,8 @@ export interface PdfThemeVariant {
   timeline?: "rail" | "stacked";
   /** `none` lists the names only; the level stays in the text exports. */
   meter?: "dots" | "bars" | "none";
+  /** `column`: one skill or language per line; a wrapping row when absent. */
+  meterList?: "row" | "column";
   headerAlign?: "left" | "center";
 }
 
@@ -41,6 +43,23 @@ export interface PdfTheme {
   };
   typography: {
     fontFamily: string;
+    /** Faces that differ from `fontFamily`, by role. */
+    families?: {
+      logo?: string;
+      display?: string;
+      title?: string;
+      summary?: string;
+      entryTitle?: string;
+      list?: string;
+      /** Periods and contact labels. */
+      mono?: string;
+    };
+    /** In em, as the CSS states it. */
+    letterSpacing?: { display?: number; title?: number; entryTitle?: number; label?: number };
+    headingWeight?: number;
+    subheadingWeight?: number;
+    summaryLineHeight?: number;
+    nameLineHeight?: number;
     sizes: {
       note: number;
       role: number;
@@ -52,6 +71,13 @@ export interface PdfTheme {
       lgSidebar: number;
       logo: number;
       xl: number;
+      /** Set only by templates that size these apart from their neighbours. */
+      summary?: number;
+      subheading?: number;
+      period?: number;
+      contactLabel?: number;
+      meterLabel?: number;
+      pill?: number;
     };
     weights: {
       regular: number;
@@ -86,6 +112,9 @@ export interface PdfTheme {
     /** Inset of a tinted sidebar column; comes out of its text width. */
     sidebarPadding?: number;
     sidebarBg?: string;
+    /** Hairline this far left of the side column's text: .sidebar border-left. */
+    sidebarRule?: number;
+    /** QR codes lead the side column, as on screen. */
   };
   components: {
     logoSize: number;
@@ -103,6 +132,8 @@ export interface PdfTheme {
     timelineContentPaddingX: number;
     listIndent: number;
     listItemGap: number;
+    /** The bullet sits inside `listIndent`, as a CSS marker does inside the list's padding. */
+    listMarkerInIndent?: boolean;
     contactRowGap: number;
     contactLabelGap: number;
     meterListRowGap: number;
@@ -116,18 +147,44 @@ export interface PdfTheme {
     /** Height when the marker is not a circle; `sectionDotSize` stays its width. */
     sectionDotHeight?: number;
     sectionDotRadius?: number;
+    /** Degrees; 45 turns a square marker into a diamond. */
+    sectionDotRotation?: number;
+    hideInitials?: boolean;
+    hideQrCodes?: boolean;
     sectionRuleWidth?: number;
     sectionRuleGap?: number;
     meterDotHeight?: number;
     meterDotRadius?: number;
     pillRadius?: number;
+    /** Chip drawn as a bottom border only (`pillBorderColor`), not a box. */
+    pillUnderline?: boolean;
     pillBorderColor?: string;
     pillTextColor?: string;
+    /** Space under a section title; `spacing.spaceSm` when absent. */
+    sectionTitleSpacing?: number;
+    /** Hairline under every entry but the last, with the padding above it. */
+    timelineDividerWidth?: number;
+    timelineContentPaddingBottom?: number;
+    /** Period in its own column left of the entry, instead of above it. */
+    timelinePeriodWidth?: number;
+    timelinePeriodGap?: number;
+    /** Summary and GDPR clause ragged right, not justified/centred. */
+    proseLeft?: boolean;
+    contactLinkAsText?: boolean;
+    contactLabelUppercase?: boolean;
+    listMarkerAccent?: boolean;
+    titleColor?: string;
+    qrRadius?: number;
   };
   header?: {
     backgroundColor?: string;
     textColor?: string;
     roleColor?: string;
+    /** The role takes the accent the user chose, as `var(--accent-dark)` does on screen. */
+    roleAccent?: boolean;
+    roleWeight?: number;
+    /** In em, like `typography.letterSpacing`. */
+    roleSpacing?: number;
     logoBackgroundColor?: string;
     logoTextColor?: string;
     logoBorderColor?: string;
@@ -138,6 +195,13 @@ export interface PdfTheme {
     paddingBottom?: number;
     borderBottomColor?: string;
     borderBottomWidth?: number;
+    marginBottom?: number;
+    /** Offset of the accent square behind the logo. */
+    logoShadow?: number;
+    /** Inner ring of the logo: its inset and colour. */
+    logoRing?: { inset: number; color: string };
+    accentBar?: { width: number; height: number };
+    grid?: { size: number; color: string };
   };
 }
 

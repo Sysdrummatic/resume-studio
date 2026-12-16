@@ -104,8 +104,8 @@
 }
 
 .canvas :global(.resume-view-page) {
-  width: 210mm;
-  min-width: 210mm;
+  width: 100%;
+  min-width: 0;
   margin: 0 auto;
   box-shadow: 0 22px 54px rgba(24, 36, 31, 0.14);
 }

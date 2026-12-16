@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/": ["./public/data/public/**/*", "./content/landing.yaml"],
     "/resume": ["./public/data/public/**/*"],
+    // engine-react-pdf.ts builds the font paths at runtime, which file tracing cannot follow.
+    "/api/resume/export/pdf": ["./public/fonts/*.ttf"],
+    "/api/resume/export/pdf/preview": ["./public/fonts/*.ttf"],
   },
   async headers() {
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }];

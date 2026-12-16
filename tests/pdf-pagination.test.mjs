@@ -96,7 +96,7 @@ test("the first entry's budget leaves room for the title it is bound to", () => 
     `unbound only because it exceeded the page on its own (${height.toFixed(0)}pt of ${LIMIT.toFixed(0)}pt), ` +
       "so this does not prove the title is accounted for",
   );
-  assert.equal(planTimelineSection(theme, [blocks]).allowSplit[0], false);
+  assert.equal(planTimelineSection(theme, [blocks]).allowSplit[0], true, "the heading needs room beside the first lines");
 });
 
 test("empty optional fields do not add phantom lines", () => {
@@ -309,4 +309,32 @@ test("every layout and paint variant renders the whole CV", async () => {
 
   const textMeters = sum(await renderRuns(withVariant({ meter: "none" })));
   assert.equal(textMeters, baseline, "hiding the meters must not remove any text");
+});
+
+test("the last entry is not charged for the divider and gap that are never drawn under it", async () => {
+  const { applyResumeStyleToTheme } = await import("../app/lib/resume-style.ts");
+  const signal = applyResumeStyleToTheme(cvBasicDotTheme, { template: "signal-grid", textSize: "small" });
+
+  for (const styled of [theme, signal]) {
+    const blocksFor = (count) =>
+      experienceBlocks(
+        { company: "Acme", role: "Engineer", period: "2020", highlights: Array.from({ length: count }, (_, i) => `Item ${i}`) },
+        styled,
+      );
+    const lastHeight = (blocks) =>
+      renderedHeight(
+        React.createElement(
+          PdfTimelineItem,
+          { period: "2020", isLast: true, theme: styled },
+          React.createElement(PdfTimelineBlocks, { blocks, theme: styled }),
+        ),
+        mainColumnWidth(styled) - 2 * styled.layout.cardPadding,
+      );
+
+    let count = 1;
+    while ((await lastHeight(blocksFor(count + 1))) <= pageContentHeight(styled)) count += 1;
+
+    const plan = planTimelineSection(styled, [blocksFor(1), blocksFor(count)]);
+    assert.equal(plan.allowSplit[1], false, `${count} bullets fit a page as the last entry and must not split`);
+  }
 });

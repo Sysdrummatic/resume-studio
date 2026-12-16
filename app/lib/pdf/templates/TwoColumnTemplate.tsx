@@ -3,6 +3,7 @@ import { Page, Text, View } from "@react-pdf/renderer";
 import type { ResumeDocument } from "../../resume-schema";
 import { getDefaultSummary } from "../../resume-schema";
 import type { ResumeRendererLabels } from "../../../components/resume-renderer/build-resume-render-model";
+import { columnGeometry } from "../metrics";
 import type { PdfTheme } from "../theme";
 import { PdfHeader } from "../sections/PdfHeader";
 import { PdfSummary } from "../sections/PdfSummary";
@@ -48,7 +49,14 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
     ) : null,
   ];
 
+  const qrSection =
+    !theme.components.hideQrCodes && resume.qr_codes.length > 0 ? (
+      <PdfQrCodes key="qr" qrCodes={resume.qr_codes} title={labels.qrCodes} theme={theme} />
+    ) : null;
+
+  // The renderer lists the QR codes right after the contact details, and so does the sheet.
   const sideSections = [
+    qrSection,
     resume.skills.length > 0 ? (
       <PdfSkills key="skills" skills={resume.skills} title={labels.skills} theme={theme} />
     ) : null,
@@ -61,13 +69,17 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
     resume.interests.length > 0 ? (
       <PdfInterests key="interests" interests={resume.interests} title={labels.interests} theme={theme} />
     ) : null,
-    resume.qr_codes.length > 0 ? (
-      <PdfQrCodes key="qr" qrCodes={resume.qr_codes} title={labels.qrCodes} theme={theme} />
-    ) : null,
   ];
 
+  const columns = columnGeometry(theme);
+  const sidebarRule = columns.inset ? {
+    paddingLeft: (theme.layout.sidebarPadding ?? 0) + columns.inset - 0.625,
+    borderLeftWidth: 0.625,
+    borderLeftColor: theme.colors.border,
+  } : null;
+
   const mainColumn = (
-    <View key="main" style={{ flex: theme.layout.mainColumnFlex, flexDirection: "column", gap: theme.layout.sectionGap }}>
+    <View key="main" style={{ width: columns.mainWidth, flexDirection: "column", gap: theme.layout.sectionGap }}>
       {mainSections}
     </View>
   );
@@ -75,11 +87,12 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
     <View
       key="side"
       style={{
-        flex: theme.layout.sideColumnFlex,
+        width: columns.sideWidth,
         flexDirection: "column",
         gap: theme.layout.sectionGap,
         backgroundColor: theme.layout.sidebarBg,
         padding: theme.layout.sidebarPadding,
+        ...sidebarRule,
       }}
     >
       {contactSection}
@@ -113,7 +126,7 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
           {sideSections}
         </View>
       ) : (
-        <View style={{ flexDirection: "row", gap: theme.layout.columnGap }}>
+        <View style={{ flexDirection: "row", gap: columns.gap }}>
           {layout === "two-column-left" ? [sideColumn, mainColumn] : [mainColumn, sideColumn]}
         </View>
       )}
@@ -122,7 +135,7 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
         <Text
           style={{
             marginTop: theme.layout.sectionGap,
-            textAlign: "center",
+            textAlign: theme.components.proseLeft ? "left" : "center",
             fontSize: theme.typography.sizes.note,
             lineHeight: theme.typography.lineHeightTight,
             color: theme.colors.muted,

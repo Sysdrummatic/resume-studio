@@ -9,8 +9,9 @@ templates integration branch.
 `app/resume/templates/` holds one CSS file per template, named after its manifest id:
 `signal-grid.css`, `atelier-noir.css`, `terminal-stack.css`, and yours. The default
 template `sample-two-column` is the base design in `app/resume/resume.css` and has no
-file. `_shared-controls.css` carries the responsive and hero-control rules the three
-original templates share; leave it alone. `index.css` lists the imports, and its order
+file. `_shared-controls.css` carries the responsive and hero rules the three
+original templates share; leave it alone. The language switcher and PDF/ATS buttons
+are not part of a template: they sit in a toolbar above the CV, in the portal colours. `index.css` lists the imports, and its order
 is the cascade order.
 
 1. Copy `app/resume/templates/_starter.css` to `app/resume/templates/<id>.css`
@@ -26,6 +27,9 @@ is the cascade order.
   follows the page CSS. Language switcher, badges and the PDF/ATS buttons are
   hidden. The reader chooses "Save as PDF". Available for published CVs only.
 - `pdfMode: "generated"`: the react-pdf file (ADR 0014). It does not read CSS.
+  It follows the template's structure through `PdfTheme.variant` plus numeric
+  tokens set per template in `applyResumeTemplateToTheme` (`app/lib/resume-style.ts`,
+  ADR 0027). Every value is the CSS pixel value times 0.625. Done for Signal Grid, Atelier Noir and Terminal Stack (structure, columns and the Geist, Geist Mono and Fraunces faces) (#312).
 
 The PDF is always A4 and does not depend on the reader's screen: print takes the
 desktop layout and scales it to the page (`zoom: 0.625`, the factor the generated
@@ -41,3 +45,35 @@ the PDF. Check the print preview before merging.
 - Editing a template's CSS also changes already published CVs that use it. For a
   larger redesign add a new id (`<id>-v2`).
 - No remote `url()` or `@import`; the CSP blocks them.
+
+The saved `liveLinkQr` flag controls all QR codes in preview, LiveCV and PDF. Turning
+it off omits the section without changing the saved entries. Treat each requested
+size as a maximum and fit the square, including its quiet zone, inside the card.
+
+## Public LiveCV on screen
+
+At 768 CSS pixels and above, the expanded preview and public LiveCV scale complete A4 pages.
+Generated templates use the same document, font files, line positions and page breaks as the PDF.
+The dashboard thumbnail shows page one. The inline editor keeps its interactive HTML for selection.
+Below 768 px, full previews and LiveCV reflow into a single column. Downloading a generated PDF
+always uses the server's A4 layout, including from a phone. Browser printing, visitors without
+JavaScript and fallback rendering while the sheet loads use HTML. If A4 layout fails, the
+full preview and LiveCV display a status message above the HTML. The host synchronizes
+stylesheet links and style elements with open frames, including changes after initial load.
+
+Concurrent thumbnails share a worker and identical mounted inputs share the result. CSP
+permits same-origin workers. After a production build, run `node scripts/qa/check-pdf-traces.mjs`
+to check that both serverless PDF routes include the static fonts.
+
+For a new generated template, check that the sheet supports all of its drawing operations
+(ADR 0014). Check the same published selection and language in preview, LiveCV and the downloaded
+PDF. Compare initials, headings, bullet positions, rules, accents, QR codes and the start of page
+two. Repeat at 390 px and confirm the downloaded PDF still has the same A4 pages. Check 767 and
+768 px by resizing without reloading.
+
+## Atelier Noir typography
+
+Both renderers use the same static Fraunces TTFs in `public/fonts/` (see Fraunces-OFL.txt).
+The 400, 500 and 700 instances were built from this repository's Fraunces-Latin and
+Fraunces-LatinExt WOFF2 subsets with fontTools (instantiate each at optical size 16,
+then merge the two subsets per weight). Keep the Latin Extended glyphs when updating.

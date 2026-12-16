@@ -37,7 +37,8 @@ surface.
 
 3. **Paint switches, not second components.** `PdfTheme.variant` also carries `section`
    (`card` | `rule`), `timeline` (`rail` | `stacked`), `meter` (`dots` | `bars` | `none`) and
-   `headerAlign` (`left` | `center`). They decide only what is painted.
+   `headerAlign` (`left` | `center`) and `meterList` (`row` | `column`). They decide only what is painted
+   and which way a list runs.
 
 4. **Geometry stays in numeric tokens.** A flat section is `layout.cardPadding: 0`; a
    timeline without a rail is `components.timelineRailWidth: 0`. `metrics.ts` and
@@ -46,8 +47,11 @@ surface.
    depends on a flag is the column width (`mainColumnWidth`, `sidebarTextWidth`) and the
    section-title rule (`sectionRuleHeight`).
 
-5. **An absent variant is the original design.** `cvBasicDotTheme` declares none, and the
-   existing four templates keep their current PDF output.
+5. **An absent variant is the original design.** `cvBasicDotTheme` declares none, so Basic keeps
+   its PDF output. `signal-grid`, `atelier-noir` and `terminal-stack` declare a variant and
+   override sizes, spacing and column widths with their CSS values × `PX_TO_PT` (#312). They are set
+   in Geist and Geist Mono, with Fraunces for Atelier Noir’s serif text (static TTFs in `public/fonts/`), so
+   every text measurement takes the face it is drawn in.
 
 6. **Text on an accent is computed.** The accent is an arbitrary user hex, so
    `readableTextOn()` picks pure white or pure black by WCAG contrast; one of the two always
@@ -55,8 +59,8 @@ surface.
 
 7. **New templates stay inside the reference box.** Every template added from here on keeps
    `--resume-max-width`, so ADR 0014's rule (web length × `PX_TO_PT` = PDF length) applies
-   to it. The three older templates are not changed; their deviations are recorded in
-   `TECH_DEBT.md`.
+   to it. The three older templates keep their web CSS, outside the box; their PDF follows
+   it (#312), `tests/pdf-template-design.test.mjs` compares the two, and the remaining deviations are recorded in `TECH_DEBT.md`.
 
 ## Consequences
 

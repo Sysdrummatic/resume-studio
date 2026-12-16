@@ -16,6 +16,7 @@ import { buildPublishedResumeExportUrls, parseCanonicalPublicPath } from "../lib
 import { StatusToast, useStatusToast } from "../components/status-toast";
 import PublishSavedVersionModal, { type PublishDraft } from "../components/PublishSavedVersionModal";
 import PublicationLanguageFields, { validatePublicationLanguages, type PublicationLanguages } from "../components/PublicationLanguageFields";
+import { A4Sheet } from "../components/resume-renderer/A4Sheet";
 import { BasicResumeDocument } from "../components/resume-renderer/BasicResumeDocument";
 import ResumeLanguageSwitcher, { type ResumeLanguageOption } from "../components/resume-language-switcher";
 import { FileText, Globe, LockKeyhole, Plus, ArrowUpRight } from "lucide-react";
@@ -524,6 +525,7 @@ export function PresetPreviewModal({
     : masterResume.locale;
   const [activeLocale, setActiveLocale] = useState<ResumeLocale>(initialLocale);
   const previewContainerRef = useRef<HTMLDivElement>(null);
+  const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null);
   const activeDocument =
     availableDocuments.find((document) => document.locale === activeLocale) ||
     availableDocuments.find((document) => document.locale === masterResume.locale) ||
@@ -556,19 +558,21 @@ export function PresetPreviewModal({
           <p className={previewResult.status === "empty" ? "ocv-meta" : "dashboard-error"}>{fallbackMessage}</p>
         ) : (
           <div className="dashboard-thumb">
-            {/* ponytail: the real renderer at its natural width, zoomed down; inert, so the button is the only target */}
-            <div ref={previewContainerRef} className="dashboard-thumb__page" inert aria-hidden="true">
-              <BasicResumeDocument
-                locale={activeDocument.locale}
-                resume={previewResult.resume}
-                status={preset.is_public ? "public" : "draft"}
-                aiGenerated={preset.ai_generated}
-                mode="public"
-                showChrome={false}
-                cvStyle={cvStyle}
-                scrollContainerRef={previewContainerRef as React.RefObject<HTMLElement>}
-              />
-            </div>
+            {/* The real renderer on an A4 sheet at the desktop width, scaled down; inert, so the button is the only target */}
+            <A4Sheet title={preset.title} decorative>
+              <div ref={previewContainerRef} className="dashboard-thumb__page" inert aria-hidden="true">
+                <BasicResumeDocument
+                  locale={activeDocument.locale}
+                  resume={previewResult.resume}
+                  status={preset.is_public ? "public" : "draft"}
+                  aiGenerated={preset.ai_generated}
+                  mode="public"
+                  showChrome={false}
+                  cvStyle={cvStyle}
+                  scrollContainerRef={previewContainerRef as React.RefObject<HTMLElement>}
+                />
+              </div>
+            </A4Sheet>
             <button type="button" className="dashboard-thumb__open" aria-label={labels.open_cv} title={labels.open_cv} onClick={onClose} />
           </div>
         )}
@@ -598,22 +602,27 @@ export function PresetPreviewModal({
           <p className={previewResult.status === "empty" ? "ocv-meta" : "dashboard-error"}>{fallbackMessage}</p>
         </div>
       ) : (
-        <div ref={previewContainerRef} className="dashboard-preset-preview">
-          <BasicResumeDocument
-            locale={activeDocument.locale}
-            resume={previewResult.resume}
-            languages={cvLanguages}
-            onLanguageSelect={setActiveLocale}
-            status={preset.is_public ? "public" : "draft"}
-            aiGenerated={preset.ai_generated}
-            mode="public"
-            personSlug={publicLink?.personSlug}
-            publicId={publicLink?.publicId}
-            draftPdfEnabled={draftPdfEnabled}
-            cvStyle={cvStyle}
-            scrollContainerRef={previewContainerRef as React.RefObject<HTMLElement>}
-          />
+        <>
+        <div ref={setToolbarHost} data-resume-toolbar />
+        <div className="dashboard-preset-preview">
+          <A4Sheet mode="flow" title={preset.title} toolbarHost={toolbarHost}>
+            <BasicResumeDocument
+              locale={activeDocument.locale}
+              resume={previewResult.resume}
+              languages={cvLanguages}
+              onLanguageSelect={setActiveLocale}
+              status={preset.is_public ? "public" : "draft"}
+              aiGenerated={preset.ai_generated}
+              mode="public"
+              personSlug={publicLink?.personSlug}
+              publicId={publicLink?.publicId}
+              draftPdfEnabled={draftPdfEnabled}
+              cvStyle={cvStyle}
+              embedded
+            />
+          </A4Sheet>
         </div>
+        </>
       )}
     </Modal>
   );
