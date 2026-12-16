@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { A4_WIDTH_PT, PX_TO_PT } from "../../lib/pdf/theme";
 import { A4SheetToolbarContext, SheetPagesContext, useDesktopSheet } from "./a4-sheet-context";
@@ -50,13 +50,42 @@ function syncHost(target: Document) {
   target.body.className = source.body.className;
 }
 
-function cloneStyles(target: Document) {
-  target.head.querySelectorAll("[data-a4-sheet]").forEach((node) => node.remove());
-  document.head.querySelectorAll('link[rel="stylesheet"], style').forEach((node) => {
-    const copy = node.cloneNode(true) as HTMLElement;
-    copy.setAttribute("data-a4-sheet", "");
-    target.head.appendChild(copy);
-  });
+function observeStyles(target: Document) {
+  const copies = new Map<Element, Element>();
+  function sync() {
+    const styles = document.head.querySelectorAll('link[rel~="stylesheet"], style');
+    const current = new Set(styles);
+    for (const [source, copy] of copies) {
+      if (!current.has(source)) {
+        copy.remove();
+        copies.delete(source);
+      }
+    }
+    // Preserve cascade order without reloading unchanged stylesheets.
+    let previous: Element | undefined;
+    for (const source of styles) {
+      let copy = copies.get(source);
+      if (!copy || !copy.isEqualNode(source)) {
+        const replacement = source.cloneNode(true) as Element;
+        if (copy) copy.replaceWith(replacement);
+        copies.set(source, replacement);
+        copy = replacement;
+      }
+      if (!previous) {
+        if (!copy.parentNode) target.head.append(copy);
+      } else if (previous.nextElementSibling !== copy) {
+        previous.after(copy);
+      }
+      previous = copy;
+    }
+  }
+  const observer = new MutationObserver(sync);
+  observer.observe(document.head, { childList: true, subtree: true, characterData: true, attributes: true });
+  sync();
+  return () => {
+    observer.disconnect();
+    for (const copy of copies.values()) copy.remove();
+  };
 }
 
 /**
@@ -89,7 +118,6 @@ function DesktopSheet({ children, mode = "first-page", className, title = "CV pr
     const doc = frame?.contentDocument;
     if (!doc?.body?.hasAttribute("data-a4-sheet")) return;
     syncHost(doc);
-    cloneStyles(doc);
     doc.body.style.margin = "0";
     doc.body.style.background = "#ffffff";
     doc.body.style.setProperty("--app-header-height", "0px");
@@ -104,6 +132,10 @@ function DesktopSheet({ children, mode = "first-page", className, title = "CV pr
     };
     setBody(doc.body);
   }, []);
+
+  useLayoutEffect(() => {
+    if (body) return observeStyles(body.ownerDocument);
+  }, [body]);
 
   useEffect(() => {
     const host = hostRef.current;

@@ -87,6 +87,33 @@ async function capture(page, selector, index) {
   });
 }
 
+async function checkLateStyles(page) {
+  const expectStyle = async value => {
+    await page.waitForFunction(value => {
+      const frames = Array.from(document.querySelectorAll("iframe"));
+      return frames.length === 2 && frames.every(frame => {
+        const paper = frame.contentDocument.querySelector(".cv-paper");
+        return paper && frame.contentWindow.getComputedStyle(paper).getPropertyValue("--late-test").trim() === value;
+      });
+    }, value);
+  };
+  const style = await page.addStyleTag({ content: ".cv-paper { --late-test: first }" });
+  await expectStyle("first");
+  await style.evaluate(el => { el.firstChild.data = ".cv-paper { --late-test: edited }"; });
+  await expectStyle("edited");
+  await page.route("**/late-theme.css", route =>
+    route.fulfill({ contentType: "text/css", body: ".cv-paper { --late-test: linked }" })
+  );
+  const link = await page.addStyleTag({ url: "/late-theme.css" });
+  await expectStyle("linked");
+  await link.evaluate(el => { el.media = "print"; });
+  await expectStyle("edited");
+  await link.evaluate(el => el.remove());
+  await style.evaluate(el => el.remove());
+  await expectStyle("");
+  await page.unroute("**/late-theme.css");
+}
+
 test(
   "CV templates in Chromium match the generated PDF on every page",
   {
@@ -207,6 +234,7 @@ test(
               assert.ok(drift < 0.6, key + " reference drift " + drift);
             }
           }
+          if (id === "sample-two-column" && count === 1) await checkLateStyles(page);
           await doc.loadingTask.destroy();
           await page.setViewportSize({ width: 390, height: 844 });
           await page.locator("#preview .cv-phone-preview").waitFor();
