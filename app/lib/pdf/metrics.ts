@@ -1,5 +1,5 @@
 import { Font } from "@react-pdf/renderer";
-import { A4_WIDTH_PT, PAGE_MARGIN_PT, type PdfTheme } from "./theme";
+import { A4_WIDTH_PT, type PdfTheme } from "./theme";
 
 /**
  * Text measurement and column geometry, shared by everything that has to know
@@ -16,10 +16,10 @@ import { A4_WIDTH_PT, PAGE_MARGIN_PT, type PdfTheme } from "./theme";
  */
 const WIDEST_GLYPH = 1.026;
 
-function pdfFont(bold: boolean) {
+function pdfFont(bold: boolean, family: string) {
   return (
     Font.getFont({
-      fontFamily: "SpaceGrotesk",
+      fontFamily: family,
       fontWeight: bold ? 700 : 400,
       fontStyle: "normal",
     })?.data ?? null
@@ -27,8 +27,8 @@ function pdfFont(bold: boolean) {
 }
 
 /** Advance width of `text` at `fontSize`, in points. */
-export function measureText(text: string, fontSize: number, bold = false): number {
-  const font = pdfFont(bold);
+export function measureText(text: string, fontSize: number, bold = false, family = "SpaceGrotesk"): number {
+  const font = pdfFont(bold, family);
   if (!font) return text.length * fontSize * WIDEST_GLYPH;
 
   return (font.layout(text).advanceWidth / font.unitsPerEm) * fontSize;
@@ -48,8 +48,8 @@ export function measureText(text: string, fontSize: number, bold = false): numbe
  * zero, so this array stays aligned with `Array.from(text)` and any prefix sum
  * is exact at a cluster boundary — the only place a break may land anyway.
  */
-export function characterWidths(text: string, fontSize: number, bold = false): number[] {
-  const font = pdfFont(bold);
+export function characterWidths(text: string, fontSize: number, bold = false, family = "SpaceGrotesk"): number[] {
+  const font = pdfFont(bold, family);
   if (!font) return Array.from(text, () => fontSize * WIDEST_GLYPH);
 
   const { glyphs, positions } = font.layout(text);
@@ -65,24 +65,27 @@ export function characterWidths(text: string, fontSize: number, bold = false): n
   return widths;
 }
 
-/** Width of the main column's card, inside the page margins. */
-export function mainColumnWidth(theme: PdfTheme): number {
-  const { layout } = theme;
-  const columns = layout.mainColumnFlex + layout.sideColumnFlex;
-
-  return (
-    ((A4_WIDTH_PT - 2 * PAGE_MARGIN_PT - layout.columnGap) * layout.mainColumnFlex) / columns
-  );
+/** The separator and its inset occupy part of the template's column gap. */
+export function columnGeometry(theme: PdfTheme) {
+  const { layout, variant } = theme;
+  const usable = A4_WIDTH_PT - 2 * layout.pageMargin;
+  if (variant?.layout === "single-column") {
+    return { mainWidth: usable, sideWidth: usable, gap: 0, inset: 0 };
+  }
+  const tracks = usable - layout.columnGap;
+  const mainWidth = (tracks * layout.mainColumnFlex) / (layout.mainColumnFlex + layout.sideColumnFlex);
+  const inset = variant?.layout === "two-column-left" ? 0 : layout.sidebarRule ?? 0;
+  return { mainWidth, sideWidth: tracks - mainWidth + inset, gap: layout.columnGap - inset, inset };
 }
 
-/** Text width inside a sidebar card — what a contact value has to fit into. */
-export function sidebarTextWidth(theme: PdfTheme): number {
-  const { layout } = theme;
-  const columns = layout.mainColumnFlex + layout.sideColumnFlex;
-  const column =
-    ((A4_WIDTH_PT - 2 * PAGE_MARGIN_PT - layout.columnGap) * layout.sideColumnFlex) / columns;
+export function mainColumnWidth(theme: PdfTheme): number {
+  return columnGeometry(theme).mainWidth;
+}
 
-  return column - 2 * layout.cardPadding;
+export function sidebarTextWidth(theme: PdfTheme): number {
+  const { sideWidth, inset } = columnGeometry(theme);
+  const padding = theme.variant?.layout === "single-column" ? 0 : theme.layout.sidebarPadding ?? 0;
+  return sideWidth - inset - 2 * (theme.layout.cardPadding + padding);
 }
 
 /**
@@ -107,9 +110,9 @@ export function sidebarTextWidth(theme: PdfTheme): number {
  * and extract as a single token. See tests/pdf-contact-wrapping.test.mjs, which
  * pins the split shape without rejoining the lines.
  */
-export function wrapAtBreakPoints(parts: string[], width: number, fontSize: number): string {
-  return fill(parts, width, fontSize)
-    .flatMap((line) => (measureText(line, fontSize) <= width ? [line] : rescue(line, width, fontSize)))
+export function wrapAtBreakPoints(parts: string[], width: number, fontSize: number, family?: string): string {
+  return fill(parts, width, fontSize, family)
+    .flatMap((line) => (measureText(line, fontSize, false, family) <= width ? [line] : rescue(line, width, fontSize, family)))
     .join("\n");
 }
 
@@ -121,13 +124,13 @@ export function wrapAtBreakPoints(parts: string[], width: number, fontSize: numb
  * boundary, which is never positive, so the running total is at worst a hair
  * wide and the line breaks a hair early. Never the other way round.
  */
-function fill(parts: string[], width: number, fontSize: number): string[] {
+function fill(parts: string[], width: number, fontSize: number, family?: string): string[] {
   const lines: string[] = [];
   let current = "";
   let currentWidth = 0;
 
   for (const part of parts) {
-    const partWidth = measureText(part, fontSize);
+    const partWidth = measureText(part, fontSize, false, family);
 
     if (current && currentWidth + partWidth > width) {
       lines.push(current);
@@ -152,15 +155,15 @@ function fill(parts: string[], width: number, fontSize: number): string[] {
  * resort is a hard cut: no hyphen, which is what `overflow-wrap: break-word`
  * gives the same value on the web.
  */
-function rescue(line: string, width: number, fontSize: number): string[] {
-  return fill(line.split(/(?<=[.\-_])/).filter(Boolean), width, fontSize).flatMap((piece) =>
-    measureText(piece, fontSize) <= width ? [piece] : hardBreak(piece, width, fontSize),
+function rescue(line: string, width: number, fontSize: number, family?: string): string[] {
+  return fill(line.split(/(?<=[.\-_])/).filter(Boolean), width, fontSize, family).flatMap((piece) =>
+    measureText(piece, fontSize, false, family) <= width ? [piece] : hardBreak(piece, width, fontSize, family),
   );
 }
 
-function hardBreak(token: string, width: number, fontSize: number): string[] {
+function hardBreak(token: string, width: number, fontSize: number, family?: string): string[] {
   const characters = Array.from(token);
-  const widths = characterWidths(token, fontSize);
+  const widths = characterWidths(token, fontSize, false, family);
   const pieces: string[] = [];
   let start = 0;
   let used = 0;

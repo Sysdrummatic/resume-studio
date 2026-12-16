@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "../../components/localized-link";
 import { getRequestAppI18n } from "../../i18n/server";
 import { BasicResumeDocument } from "../../components/resume-renderer/BasicResumeDocument";
+import { PublicResumeSheet } from "../../components/resume-renderer/PublicResumeSheet";
 import PrintTrigger from "../../components/print-trigger";
 import { getAppBaseUrl } from "../../lib/env";
 import { fetchPublishedResumePresetByPublicLink } from "../../lib/resume-server";
@@ -10,7 +11,7 @@ import { safeJsonLdScript } from "../../lib/jsonld";
 import { buildPublicPersonJsonLd } from "../../lib/jsonld-schemas";
 import { resumeFullName } from "../../lib/resume-schema";
 import { buildPublicCvDescription, buildPublicCvTitle } from "../../lib/seo-metadata";
-import { StatePill, buttonClassName } from "../../components/design-system/primitives";
+import { buttonClassName } from "../../components/design-system/primitives";
 import "../../components/page-chrome.css";
 import { absoluteOgImageUrl, cvOgImagePath, OG_IMAGE_ALT, OG_IMAGE_SIZE } from "../../lib/og-image";
 
@@ -132,22 +133,19 @@ export default async function PublicResumeByPublicIdPage({ params, searchParams 
         />
       ) : null}
       <PrintTrigger />
-      <p className="public-resume-route__bar">
-        <StatePill state="public">
-          <span className="public-resume-route__url">{`${new URL(canonicalUrl).host}${canonicalPath}`}</span>
-        </StatePill>
-      </p>
-      <BasicResumeDocument
-        locale={published.document.locale}
-        resume={published.resume}
-        languages={published.languages}
-        status="public"
-        aiGenerated={published.preset.ai_generated}
-        personSlug={canonicalPersonSlug}
-        publicId={canonicalPublicId}
-        mode="public"
-        cvStyle={published.cvStyle}
-      />
+      <PublicResumeSheet>
+        <BasicResumeDocument
+          locale={published.document.locale}
+          resume={published.resume}
+          languages={published.languages}
+          status="public"
+          aiGenerated={published.preset.ai_generated}
+          personSlug={canonicalPersonSlug}
+          publicId={canonicalPublicId}
+          mode="public"
+          cvStyle={published.cvStyle}
+        />
+      </PublicResumeSheet>
       <p className="public-resume-route__cta">
         <Link href="/" className={buttonClassName("primary")}>
           {dictionary.landing.cta.primary_action}

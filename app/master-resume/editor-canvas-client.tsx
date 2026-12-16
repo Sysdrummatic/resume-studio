@@ -31,6 +31,7 @@ import { computeResumeCompletion } from "./resume-completion";
 import { buildQrMatrix, clampQrSize, QR_CODE_LIMITS } from "../lib/qr-code";
 import {
   DEFAULT_RESUME_STYLE,
+  RESUME_TEMPLATES,
   type ResumeDensity,
   type ResumeStyleSettings,
   type ResumeTextSize,
@@ -55,7 +56,7 @@ const DENSITY_OPTIONS: Array<{ value: ResumeDensity; label: string }> = [
 const STYLE_DETAIL_TOGGLES: Array<{ key: keyof Pick<ResumeStyleSettings, "sectionDividers" | "headerPhoto" | "liveLinkQr">; label: string }> = [
   { key: "sectionDividers", label: "Section dividers" },
   { key: "headerPhoto", label: "Initials badge in header" },
-  { key: "liveLinkQr", label: "QR code to the live link" },
+  { key: "liveLinkQr", label: "Show all QR codes" },
 ];
 import { KeyedEditorError, useMultiLocaleResumeDocuments } from "./use-multi-locale-resume-documents";
 import type { EditorFailureMessage } from "./locale-save-plan";
@@ -82,10 +83,7 @@ const STANDARD_GDPR_CLAUSE_EN =
   "I hereby give consent for my personal data included in this document to be processed for the purposes of the current recruitment process.";
 
 const EDITOR_STYLES: Array<{ code: ResumeEditorStyle; label: string }> = [
-  { code: "sample-two-column", label: "Basic" },
-  { code: "signal-grid", label: "Signal Grid" },
-  { code: "atelier-noir", label: "Atelier Noir" },
-  { code: "terminal-stack", label: "Terminal Stack" },
+  ...RESUME_TEMPLATES.map((template) => ({ code: template.id, label: template.name })),
   { code: "empty", label: "YAML source" },
 ];
 
@@ -612,7 +610,8 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
     previewedResume.current = resume;
     if (editorTab !== "human" || sidePanelTab !== "preview") return;
     const timer = window.setTimeout(() => {
-      const block = document.querySelector<HTMLElement>(`.resume-editor-preview .resume-section--${activeSectionId}`);
+      const sheet = document.querySelector<HTMLIFrameElement>(".resume-editor-preview-frame iframe")?.contentDocument;
+      const block = sheet?.querySelector<HTMLElement>(`.resume-section--${activeSectionId}`);
       if (!block) return;
       block.classList.remove("is-changed");
       void block.offsetWidth;
@@ -623,6 +622,11 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
 
   // One removal at a time: a double click must not apply the same index twice while the collapse plays.
   const removingRef = useRef(false);
+  // The op runs after an await (confirm, collapse); this render's copy would apply it to stale buffers.
+  const latestApplyStructuralOp = useRef(applyStructuralOp);
+  useLayoutEffect(() => {
+    latestApplyStructuralOp.current = applyStructuralOp;
+  });
   async function removeArrayItem(field: ParallelCollection, index: number, source?: HTMLElement) {
     if (removingRef.current) return;
     removingRef.current = true;
@@ -631,7 +635,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
       const losses = structuralOpLosses(op);
       if (losses.length && !(await confirm(formatAppMessage(editorText("Removing this entry also removes its text in {locales}. Continue?"), { locales: lostIn(losses) })))) return;
       await collapseEntry(source?.closest<HTMLElement>("details") ?? source?.parentElement ?? null);
-      applyStructuralOp(op);
+      latestApplyStructuralOp.current(op);
     } finally {
       removingRef.current = false;
     }

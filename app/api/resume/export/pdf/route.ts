@@ -8,7 +8,7 @@ import { buildPdfFilename } from "../../../../lib/pdf/filename";
 import { loadPdfFonts } from "../../../../lib/pdf/engine-react-pdf";
 import { enforceRateLimit } from "../../../../lib/rate-limit";
 import { getClientIp } from "../../../../lib/client-ip";
-import { applyResumeStyleToTheme } from "../../../../lib/resume-style";
+import { applyResumeStyleToTheme, usesBrowserPrint } from "../../../../lib/resume-style";
 import { cvBasicDotTheme } from "../../../../lib/pdf/theme";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +38,17 @@ export async function GET(req: NextRequest) {
   const exportData = await fetchPublishedResumeExportByPublicLink(personSlug, publicId, lang);
   if (!exportData) {
     return NextResponse.json({ error: "Published CV snapshot not found." }, { status: 404 });
+  }
+
+  // Only UI actions opt in. Direct API clients always receive a generated PDF.
+  if (searchParams.get("mode") === "template" && usesBrowserPrint(exportData.cvStyle.template)) {
+    return new NextResponse(null, {
+      status: 307,
+      headers: {
+        Location: `${exportData.canonicalPath}?lang=${encodeURIComponent(exportData.locale)}&print=true`,
+        "Cache-Control": "private, no-store",
+      },
+    });
   }
 
   try {

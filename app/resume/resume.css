@@ -103,7 +103,7 @@
   margin-block-start: 0;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 480px), print {
   .resume-view-page.resume-renderer--embedded .hero {
     inline-size: calc(100% + 2 * var(--space-md));
     margin-inline: calc(-1 * var(--space-md));
@@ -111,7 +111,7 @@
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px), print {
   .resume-view-page.resume-renderer--embedded .hero {
     inline-size: calc(100% + 2 * var(--space-lg));
     margin-inline: calc(-1 * var(--space-lg));
@@ -123,7 +123,57 @@
   padding-top: 0;
 }
 
-@media (min-width: 480px) {
+/* CV controls are portal chrome, not part of the CV: they render outside `.resume-view-page`, in
+   the navbar's colours, so no CV template styles them. On a public page the bar is a full-width
+   strip under the navbar; `border-image` paints past the container without adding overflow. */
+.resume-toolbar {
+  --card-bg: var(--ocv-bg);
+  --border: var(--ocv-line);
+  --muted: var(--ocv-ink);
+  --accent: var(--ocv-ink);
+  --accent-dark: var(--ocv-ink);
+  --shadow-float: 0 6px 16px rgba(0, 0, 0, 0.24);
+  --chip-font-size: 13px;
+  --chip-padding-y: 6px;
+  --chip-padding-x: 12px;
+  position: sticky;
+  top: var(--app-header-height, 0px);
+  z-index: 950;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-xs) 0;
+  background: var(--ocv-bg);
+  border-image: conic-gradient(var(--ocv-bg) 0 0) fill 0 / / 0 100vw;
+  color: var(--ocv-ink);
+  font-size: var(--font-size-sm);
+}
+
+.resume-toolbar .hero__actions {
+  justify-content: center;
+}
+
+/* The base disabled style is a white gradient, unreadable on the dark portal. */
+.resume-toolbar .hero__export-button:is(:disabled, .hero__export-button--disabled) {
+  background: var(--card-bg);
+}
+
+/* The inverted chip, as the navbar marks its active language. */
+.resume-toolbar .resume-language-switcher__option--active,
+.resume-toolbar .hero__export-button:is(:hover, :focus-visible):not(.hero__export-button--disabled),
+.resume-toolbar .hero__export-menu-item:is(:hover, :focus-visible) {
+  color: var(--ocv-bg);
+}
+
+/* In a dialog or preview frame the controls belong to the frame: no strip of their own. */
+[data-resume-toolbar] .resume-toolbar {
+  position: static;
+  padding: 0 0 var(--space-sm);
+  background: none;
+  /* the longhand: the CSS minifier drops a `border-image: none` shorthand */
+  border-image-source: none;
+}
+
+@media (min-width: 480px), print {
   .resume-view-page {
     --font-size-xl: 36px;
     --logo-size: 80px;
@@ -136,7 +186,7 @@
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px), print {
   .resume-view-page {
     --font-size-xl: 40px;
     --logo-size: 92px;
@@ -149,7 +199,7 @@
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px), print {
   .resume-view-page {
     --font-size-xl: 44px;
     --logo-size: 96px;
@@ -202,22 +252,21 @@ img {
   position: relative;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 480px), print {
   .resume {
     padding: 0 var(--space-md) var(--space-lg);
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px), print {
   .resume {
     padding: 0 var(--space-lg) var(--space-xl);
   }
 }
 
 .hero {
-  position: sticky;
-  top: var(--app-header-height, 0px);
-  z-index: 900;
+  position: relative;
+  z-index: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -230,10 +279,9 @@ img {
   padding: var(--space-md) var(--space-sm);
   margin-bottom: var(--space-lg);
   background: var(--bg);
-  transition: box-shadow 0.15s ease-out;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 480px), print {
   .hero {
     inline-size: calc(100% + (2 * var(--space-md)));
     margin-inline: calc(-1 * var(--space-md));
@@ -241,7 +289,7 @@ img {
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px), print {
   .hero {
     inline-size: calc(100% + (2 * var(--space-lg)));
     margin-inline: calc(-1 * var(--space-lg));
@@ -249,7 +297,7 @@ img {
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px), print {
   .hero {
     margin-bottom: var(--space-xl);
   }
@@ -261,11 +309,6 @@ img {
   inset: 0;
   background: inherit;
   z-index: -1;
-  transition: box-shadow 0.15s ease-out;
-}
-
-.hero--scrolled::before {
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.12);
 }
 
 .hero__title {
@@ -424,7 +467,7 @@ img {
 .hero__export-tooltip {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 12px);
+  top: calc(100% + 12px);
   width: max-content;
   max-width: min(220px, calc(100vw - 32px));
   padding: 10px 12px;
@@ -437,7 +480,7 @@ img {
   text-align: center;
   box-shadow: 0 18px 40px rgba(11, 23, 24, 0.18);
   backdrop-filter: blur(14px);
-  transform: translate(-50%, 8px) scale(0.98);
+  transform: translate(-50%, -8px) scale(0.98);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.18s ease-out, transform 0.18s ease-out;
@@ -447,7 +490,7 @@ img {
 .hero__export-tooltip::after {
   content: "";
   position: absolute;
-  top: 100%;
+  top: 0;
   left: 50%;
   width: 10px;
   height: 10px;
@@ -567,7 +610,7 @@ img {
   color: var(--text);
 }
 
-@media (max-width: 639px) {
+@media screen and (max-width: 639px) {
   .summary-text {
     text-align: start;
   }
@@ -607,7 +650,7 @@ img {
 /* Sidebar headings shrink only where the column is narrow. Below 1024px the
    layout is a single full-width column and every heading gets --font-size-lg,
    so the two layouts never show two different heading scales at once. */
-@media (min-width: 1024px) {
+@media (min-width: 1024px), print {
 
   .sidebar .section-title h2,
   .sidebar .section-title h3 {
@@ -632,7 +675,7 @@ img {
   min-width: 0;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px), print {
   .layout {
     /* minmax(0, 1fr), not minmax(260px, 1fr): at the derived shell width the
        sidebar resolves to 240.5px, so a 260px floor would win and silently bend
@@ -683,7 +726,7 @@ img {
   min-width: 0;
 }
 
-@media (max-width: 1023px) {
+@media screen and (max-width: 1023px) {
   .main-column,
   .sidebar {
     display: contents;
@@ -731,7 +774,7 @@ img {
 }
 
 /* Timeline: smaller on mobile, bigger on tablet+ */
-@media (min-width: 768px) {
+@media (min-width: 768px), print {
 
   .section,
   .card {
@@ -879,7 +922,7 @@ img {
   line-height: var(--line-height-tight);
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px), print {
   .contact-list {
     flex-direction: column;
     flex-wrap: nowrap;
@@ -927,7 +970,7 @@ img {
   }
 }
 
-@media (max-width: 479px) {
+@media screen and (max-width: 479px) {
   .contact-list {
     flex-direction: column;
     flex-wrap: nowrap;
@@ -953,6 +996,11 @@ img {
   border-radius: 12px;
   text-align: center;
   background: #fdfefe;
+}
+
+.qr-card svg {
+  max-width: 100%;
+  height: auto;
 }
 
 .qr-card figcaption {
@@ -1339,7 +1387,7 @@ img {
 }
 
 
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
   /* `.layout { grid-template-columns: 1fr }` used to sit here. The two-column
      rule only starts at 1024px, so below it the base 1fr already applies. */
   .hero {
@@ -1359,13 +1407,13 @@ img {
   }
 }
 
-@media (min-width: 480px) and (max-width: 767px) {
+@media screen and (min-width: 480px) and (max-width: 767px) {
   .hero {
     margin-inline: calc(-1 * var(--space-md));
   }
 }
 
-@media (max-width: 520px) {
+@media screen and (max-width: 520px) {
   .resume {
     /* padding-top stays 0. The shorthand used to set it to 20px, which offset
        the sticky hero by 20px on exactly the screens where sticky matters most
@@ -1483,8 +1531,12 @@ img {
   background: #ffffff;
 }
 
-.resume-editor-basic--plain .hero::before,
-.resume-editor-basic--plain .hero--scrolled::before {
+/* The sheet's preview has no page chrome above the CV. Low specificity: a template's own hero wins. */
+.resume-editor-basic--plain:where(.resume-renderer--embedded) .hero {
+  padding-top: 12mm;
+}
+
+.resume-editor-basic--plain .hero::before {
   display: none;
 }
 
@@ -1497,7 +1549,7 @@ img {
   box-shadow: none;
 }
 
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
   .resume-editor-basic .hero__actions {
     margin-left: 0;
   }
@@ -1604,1264 +1656,8 @@ img {
   padding: 6px 14px;
 }
 
-/* --------------------------------------------------------------------------
-   Proposed visual templates
-
-   These are CSS-only skins for the existing renderer. The semantic markup and
-   YAML data stay shared, so a template can be selected without changing the
-   resume document or export contract.
- */
-
-.resume-template--signal-grid {
-  --accent: #2448e8;
-  --accent-dark: #17349f;
-  --accent-light: #e9edff;
-  --text: #15201c;
-  --muted: #63706b;
-  --card-bg: #ffffff;
-  --border: #ccd6d1;
-  --bg: #f2f6f3;
-  --shadow-soft: none;
-  --radius-lg: 0;
-  --font-size-xl: 48px;
-  --heading-letter-spacing: -0.035em;
-  font-family: var(--font-geist-sans), "Avenir Next", "Segoe UI", sans-serif;
-  background: #e5ebe7;
-}
-
-.resume-template--signal-grid .resume {
-  max-width: none;
-  background: #fefefe;
-  padding: 0 44px 44px;
-}
-
-.resume-template--signal-grid .hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 28px;
-  margin: 0 0 44px;
-  padding: 46px 0 30px;
-  border-bottom: 1px solid var(--text);
-  background: #fefefe;
-}
-
-.resume-template--signal-grid .hero::after {
-  content: "";
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 118px;
-  height: 4px;
-  background: var(--accent);
-}
-
-.resume-template--signal-grid .hero__title {
-  align-items: flex-end;
-  gap: 22px;
-}
-
-.resume-template--signal-grid .logo-circle {
-  width: 72px;
-  height: 72px;
-  border-radius: 0;
-  border: 1px solid var(--text);
-  background: #d7ef66;
-  color: var(--text);
-  font-size: 23px;
-  box-shadow: 4px 4px 0 var(--accent);
-}
-
-.resume-template--signal-grid .hero__identity {
-  gap: 2px;
-}
-
-.resume-template--signal-grid .hero__title :is(h1, h2) {
-  font-size: var(--font-size-xl);
-  line-height: 0.98;
-  letter-spacing: -0.055em;
-}
-
-.resume-template--signal-grid .hero__title p {
-  color: var(--accent-dark);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-}
-
-.resume-template--signal-grid .layout {
-  grid-template-columns: minmax(0, 1.68fr) minmax(205px, 0.7fr);
-  gap: 48px;
-}
-
-.resume-template--signal-grid .main-column,
-.resume-template--signal-grid .sidebar {
-  gap: 38px;
-}
-
-.resume-template--signal-grid .section,
-.resume-template--signal-grid .card {
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.resume-template--signal-grid .sidebar {
-  align-self: stretch;
-  padding-left: 30px;
-  border-left: 1px solid var(--border);
-  background: transparent;
-}
-
-.resume-template--signal-grid .section-title {
-  align-items: baseline;
-  gap: 12px;
-  margin: 0 0 20px;
-  padding-bottom: 11px;
-  border-bottom: 1px solid #95a29d;
-}
-
-.resume-template--signal-grid .section-title h2 {
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  text-transform: none;
-}
-
-.resume-template--signal-grid .sidebar .section-title h2,
-.resume-template--signal-grid .sidebar .section-title h3 {
-  font-size: 15px;
-}
-
-.resume-template--signal-grid .section-dot {
-  width: 12px;
-  height: 4px;
-  border-radius: 0;
-  background: var(--accent);
-}
-
-.resume-template--signal-grid .summary-text {
-  max-width: 62ch;
-  text-align: left;
-  font-size: 18px;
-  line-height: 1.56;
-}
-
-.resume-template--signal-grid .timeline {
-  --axis-position: 0px;
-  padding-left: 118px;
-  gap: 26px;
-}
-
-.resume-template--signal-grid .timeline::before {
-  display: none;
-}
-
-.resume-template--signal-grid .timeline-item {
-  gap: 0;
-}
-
-.resume-template--signal-grid .timeline-item__period {
-  position: absolute;
-  width: 98px;
-  margin-left: -118px;
-  padding-top: 2px;
-  color: var(--accent-dark);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 10px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.3;
-  white-space: normal;
-}
-
-.resume-template--signal-grid .timeline-item__period::before {
-  display: none;
-}
-
-.resume-template--signal-grid .timeline:not(.timeline--courses) .timeline-item__content,
-.resume-template--signal-grid .timeline--courses .timeline-item__content {
-  padding: 0 0 22px;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
-}
-
-.resume-template--signal-grid .timeline-item:last-child .timeline-item__content {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.resume-template--signal-grid .timeline-item__content h3 {
-  font-size: 19px;
-  letter-spacing: -0.025em;
-}
-
-.resume-template--signal-grid .timeline-item__subheading {
-  margin: 3px 0 12px;
-  color: var(--accent-dark);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.resume-template--signal-grid .item-list {
-  padding-left: 18px;
-}
-
-.resume-template--signal-grid .item-list li::marker {
-  color: var(--accent);
-}
-
-.resume-template--signal-grid .contact-list {
-  gap: 14px;
-  margin-bottom: 0;
-}
-
-.resume-template--signal-grid .contact-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.resume-template--signal-grid .contact-list dt {
-  color: var(--muted);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.resume-template--signal-grid .contact-list dd,
-.resume-template--signal-grid .contact-list a {
-  color: var(--text);
-  font-size: 14px;
-}
-
-.resume-template--signal-grid .meter-list {
-  display: grid;
-  gap: 14px;
-}
-
-.resume-template--signal-grid .meter-item--plain {
-  display: grid;
-  gap: 7px;
-}
-
-.resume-template--signal-grid .meter-item__label {
-  font-size: 14px;
-}
-
-.resume-template--signal-grid .meter {
-  gap: 4px;
-}
-
-.resume-template--signal-grid .meter__dot {
-  width: 12px;
-  height: 3px;
-  border-radius: 0;
-  background: #dfe4e1;
-}
-
-.resume-template--signal-grid .meter__dot--active {
-  background: var(--accent);
-}
-
-.resume-template--signal-grid .pill-list {
-  gap: 7px;
-}
-
-.resume-template--signal-grid .pill-list li {
-  padding: 5px 9px;
-  border: 1px solid var(--border);
-  border-radius: 0;
-  background: #fbfcfb;
-  color: var(--text);
-  font-size: 12px;
-}
-
-.resume-template--signal-grid .qr-card {
-  border-color: var(--border);
-  border-radius: 0;
-  background: transparent;
-}
-
-.resume-template--signal-grid .gdpr-clause {
-  text-align: left;
-}
-
-.resume-template--atelier-noir {
-  --accent: #d7a24a;
-  --accent-dark: #93651f;
-  --accent-light: #f8ebd2;
-  --text: #25222a;
-  --muted: #726e76;
-  --card-bg: #ffffff;
-  --border: #ddd7cd;
-  --bg: #f3f0ea;
-  --shadow-soft: none;
-  --radius-lg: 0;
-  --font-size-xl: 50px;
-  --heading-letter-spacing: -0.025em;
-  font-family: var(--font-geist-sans), "Segoe UI", sans-serif;
-  background: #e8e3dc;
-}
-
-.resume-template--atelier-noir .resume {
-  max-width: none;
-  background: #fbf9f5;
-  padding: 0 46px 46px;
-}
-
-.resume-template--atelier-noir .hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(190px, 0.6fr);
-  align-items: end;
-  gap: 28px;
-  inline-size: calc(100% + 92px);
-  margin: 0 -46px 46px;
-  padding: 50px 46px 34px;
-  border-bottom: 3px solid var(--accent);
-  background: #25232b;
-  color: #fbf9f5;
-}
-
-.resume-template--atelier-noir .hero__title {
-  align-items: flex-end;
-  gap: 20px;
-}
-
-.resume-template--atelier-noir .logo-circle {
-  width: 78px;
-  height: 78px;
-  border: 1px solid rgba(215, 162, 74, 0.78);
-  border-radius: 50%;
-  background: #2c2933;
-  color: var(--accent);
-  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
-  font-size: 25px;
-  box-shadow: inset 0 0 0 5px #2c2933, inset 0 0 0 6px rgba(215, 162, 74, 0.28);
-}
-
-.resume-template--atelier-noir .hero__identity {
-  gap: 4px;
-}
-
-.resume-template--atelier-noir .hero__title :is(h1, h2) {
-  color: #ffffff;
-  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
-  font-size: var(--font-size-xl);
-  font-weight: 500;
-  line-height: 0.96;
-  letter-spacing: -0.045em;
-}
-
-.resume-template--atelier-noir .hero__title p {
-  color: #d9d3c8;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.035em;
-}
-
-.resume-template--atelier-noir .layout {
-  grid-template-columns: minmax(0, 1.62fr) minmax(205px, 0.72fr);
-  gap: 46px;
-}
-
-.resume-template--atelier-noir .main-column,
-.resume-template--atelier-noir .sidebar {
-  gap: 34px;
-}
-
-.resume-template--atelier-noir .section,
-.resume-template--atelier-noir .card {
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.resume-template--atelier-noir .sidebar {
-  align-self: stretch;
-  padding: 0 0 0 28px;
-  border-left: 1px solid var(--border);
-  background: transparent;
-  color: var(--text);
-}
-
-.resume-template--atelier-noir .sidebar .section-title h2,
-.resume-template--atelier-noir .sidebar .section-title h3,
-.resume-template--atelier-noir .sidebar .meter-item--plain .meter-item__label > span:first-child,
-.resume-template--atelier-noir .sidebar .contact-list dd,
-.resume-template--atelier-noir .sidebar .contact-list a,
-.resume-template--atelier-noir .sidebar .pill-list li {
-  color: var(--text);
-}
-
-.resume-template--atelier-noir .sidebar .section-title {
-  border-color: var(--border);
-}
-
-.resume-template--atelier-noir .section-title {
-  gap: 10px;
-  margin: 0 0 18px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
-}
-
-.resume-template--atelier-noir .section-title h2 {
-  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
-  font-size: 21px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-
-.resume-template--atelier-noir .section-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 0;
-  background: var(--accent);
-  transform: rotate(45deg);
-}
-
-.resume-template--atelier-noir .sidebar .section-title h2,
-.resume-template--atelier-noir .sidebar .section-title h3 {
-  font-size: 18px;
-}
-
-.resume-template--atelier-noir .summary-text {
-  max-width: 64ch;
-  text-align: left;
-  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
-  font-size: 18px;
-  line-height: 1.58;
-}
-
-.resume-template--atelier-noir .timeline {
-  padding-left: 0;
-  gap: 24px;
-}
-
-.resume-template--atelier-noir .timeline::before {
-  display: none;
-}
-
-.resume-template--atelier-noir .timeline-item {
-  display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
-  gap: 20px;
-}
-
-.resume-template--atelier-noir .timeline-item__period {
-  align-items: flex-start;
-  padding-top: 3px;
-  color: var(--accent-dark);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.35;
-  white-space: normal;
-}
-
-.resume-template--atelier-noir .timeline-item__period::before {
-  display: none;
-}
-
-.resume-template--atelier-noir .timeline:not(.timeline--courses) .timeline-item__content,
-.resume-template--atelier-noir .timeline--courses .timeline-item__content {
-  padding: 0 0 22px;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
-}
-
-.resume-template--atelier-noir .timeline-item:last-child .timeline-item__content {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.resume-template--atelier-noir .timeline-item__content h3 {
-  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
-  font-size: 20px;
-  font-weight: 500;
-}
-
-.resume-template--atelier-noir .timeline-item__subheading {
-  margin: 3px 0 12px;
-  color: var(--accent-dark);
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.resume-template--atelier-noir .contact-list {
-  gap: 14px;
-  margin-bottom: 0;
-}
-
-.resume-template--atelier-noir .contact-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.resume-template--atelier-noir .contact-list dt {
-  color: var(--muted);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.resume-template--atelier-noir .contact-list dd,
-.resume-template--atelier-noir .contact-list a {
-  font-size: 14px;
-}
-
-.resume-template--atelier-noir .meter-list {
-  display: grid;
-  gap: 14px;
-}
-
-.resume-template--atelier-noir .meter-item--plain {
-  display: grid;
-  gap: 7px;
-}
-
-.resume-template--atelier-noir .meter-item__label {
-  font-size: 14px;
-}
-
-.resume-template--atelier-noir .meter__dot {
-  width: 13px;
-  height: 3px;
-  border-radius: 0;
-  background: #c8c2ba;
-}
-
-.resume-template--atelier-noir .meter__dot--active {
-  background: var(--accent);
-}
-
-.resume-template--atelier-noir .pill-list {
-  gap: 7px;
-}
-
-.resume-template--atelier-noir .pill-list li {
-  padding: 2px 0 4px;
-  border: 0;
-  border-bottom: 1px solid #cfb98e;
-  border-radius: 0;
-  background: transparent;
-  font-size: 12px;
-}
-
-.resume-template--atelier-noir .qr-card {
-  border-color: var(--border);
-  border-radius: 0;
-  background: transparent;
-}
-
-.resume-template--atelier-noir .qr-card figcaption {
-  color: var(--muted);
-}
-
-.resume-template--atelier-noir .gdpr-clause {
-  text-align: left;
-}
-
-.resume-template--terminal-stack {
-  --accent: #00a3a3;
-  --accent-dark: #006b70;
-  --accent-light: #dcf2f0;
-  --text: #13262e;
-  --muted: #5c727b;
-  --card-bg: #ffffff;
-  --border: #cad7da;
-  --bg: #f1f5f6;
-  --shadow-soft: none;
-  --radius-lg: 0;
-  --font-size-xl: 46px;
-  --heading-letter-spacing: -0.03em;
-  font-family: var(--font-geist-mono), "SFMono-Regular", Consolas, monospace;
-  background: #e2e9eb;
-}
-
-.resume-template--terminal-stack .resume {
-  max-width: none;
-  background: #fbfcfd;
-  padding: 0 44px 44px;
-}
-
-.resume-template--terminal-stack .hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 28px;
-  inline-size: calc(100% + 88px);
-  margin: 0 -44px 44px;
-  padding: 46px 44px 30px;
-  border-bottom: 3px solid var(--accent);
-  background-color: #10252d;
-  background-image:
-    linear-gradient(rgba(118, 224, 212, 0.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(118, 224, 212, 0.055) 1px, transparent 1px);
-  background-position: -1px -1px;
-  background-size: 24px 24px;
-  color: #ecf7f8;
-}
-
-.resume-template--terminal-stack .hero__title {
-  align-items: flex-end;
-  gap: 20px;
-}
-
-.resume-template--terminal-stack .logo-circle {
-  width: 72px;
-  height: 72px;
-  border: 1px solid #48bbb8;
-  border-radius: 0;
-  background: rgba(22, 58, 68, 0.88);
-  color: #82e4da;
-  font-size: 22px;
-  box-shadow: inset 0 0 0 5px #10252d, inset 0 0 0 6px rgba(72, 187, 184, 0.22);
-}
-
-.resume-template--terminal-stack .hero__identity {
-  gap: 4px;
-}
-
-.resume-template--terminal-stack .hero__title :is(h1, h2) {
-  color: #ffffff;
-  font-family: var(--font-geist-sans), "Segoe UI", sans-serif;
-  font-size: var(--font-size-xl);
-  line-height: 0.98;
-  letter-spacing: -0.055em;
-}
-
-.resume-template--terminal-stack .hero__title p {
-  color: #82e4da;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.015em;
-}
-
-.resume-template--terminal-stack .layout {
-  grid-template-columns: minmax(0, 1.7fr) minmax(205px, 0.7fr);
-  gap: 44px;
-}
-
-.resume-template--terminal-stack .main-column,
-.resume-template--terminal-stack .sidebar {
-  gap: 34px;
-}
-
-.resume-template--terminal-stack .section,
-.resume-template--terminal-stack .card {
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.resume-template--terminal-stack .sidebar {
-  align-self: stretch;
-  padding: 0 0 0 28px;
-  border-left: 1px solid var(--border);
-  background: transparent;
-}
-
-.resume-template--terminal-stack .section-title {
-  gap: 10px;
-  margin: 0 0 18px;
-  padding-bottom: 11px;
-  border-bottom: 1px solid var(--border);
-}
-
-.resume-template--terminal-stack .section-title h2 {
-  color: #18343d;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.025em;
-  text-transform: none;
-}
-
-.resume-template--terminal-stack .sidebar .section-title h2,
-.resume-template--terminal-stack .sidebar .section-title h3 {
-  font-size: 12px;
-}
-
-.resume-template--terminal-stack .section-dot {
-  width: 14px;
-  height: 3px;
-  border-radius: 0;
-  background: var(--accent);
-}
-
-.resume-template--terminal-stack .summary-text {
-  max-width: 64ch;
-  text-align: left;
-  font-family: var(--font-geist-sans), "Segoe UI", sans-serif;
-  font-size: 17px;
-  line-height: 1.58;
-}
-
-.resume-template--terminal-stack .timeline {
-  padding-left: 0;
-  gap: 24px;
-}
-
-.resume-template--terminal-stack .timeline::before {
-  display: none;
-}
-
-.resume-template--terminal-stack .timeline-item {
-  display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
-  gap: 20px;
-}
-
-.resume-template--terminal-stack .timeline-item__period {
-  align-items: flex-start;
-  padding-top: 4px;
-  color: var(--accent-dark);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.4;
-  white-space: normal;
-}
-
-.resume-template--terminal-stack .timeline-item__period::before {
-  display: none;
-}
-
-.resume-template--terminal-stack .timeline:not(.timeline--courses) .timeline-item__content,
-.resume-template--terminal-stack .timeline--courses .timeline-item__content {
-  padding: 0 0 22px;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
-}
-
-.resume-template--terminal-stack .timeline-item:last-child .timeline-item__content {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.resume-template--terminal-stack .timeline-item__content h3 {
-  font-family: var(--font-geist-sans), "Segoe UI", sans-serif;
-  font-size: 19px;
-  letter-spacing: -0.02em;
-}
-
-.resume-template--terminal-stack .timeline-item__subheading {
-  margin: 3px 0 12px;
-  color: var(--accent-dark);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.resume-template--terminal-stack .item-list {
-  font-family: var(--font-geist-sans), "Segoe UI", sans-serif;
-}
-
-.resume-template--terminal-stack .item-list li::marker {
-  color: var(--accent);
-}
-
-.resume-template--terminal-stack .contact-list {
-  gap: 14px;
-  margin-bottom: 0;
-}
-
-.resume-template--terminal-stack .contact-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.resume-template--terminal-stack .contact-list dt {
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.resume-template--terminal-stack .contact-list dd,
-.resume-template--terminal-stack .contact-list a {
-  color: var(--text);
-  font-size: 12px;
-}
-
-.resume-template--terminal-stack .meter-list {
-  display: grid;
-  gap: 13px;
-}
-
-.resume-template--terminal-stack .meter-item--plain {
-  display: grid;
-  gap: 7px;
-}
-
-.resume-template--terminal-stack .meter-item__label {
-  font-size: 12px;
-}
-
-.resume-template--terminal-stack .meter {
-  gap: 4px;
-}
-
-.resume-template--terminal-stack .meter__dot {
-  width: 12px;
-  height: 3px;
-  border-radius: 0;
-  background: #c8d4d8;
-}
-
-.resume-template--terminal-stack .meter__dot--active {
-  background: var(--accent);
-}
-
-.resume-template--terminal-stack .pill-list {
-  gap: 6px;
-}
-
-.resume-template--terminal-stack .pill-list li {
-  padding: 5px 8px;
-  border: 1px solid #b8cdd1;
-  border-radius: 0;
-  background: transparent;
-  color: var(--accent-dark);
-  font-size: 11px;
-}
-
-.resume-template--terminal-stack .qr-card {
-  border-color: var(--border);
-  border-radius: 0;
-  background: transparent;
-}
-
-.resume-template--terminal-stack .gdpr-clause {
-  text-align: left;
-}
-
-@media (max-width: 1023px) {
-  .resume-template--signal-grid .layout,
-  .resume-template--atelier-noir .layout,
-  .resume-template--terminal-stack .layout {
-    grid-template-columns: 1fr;
-  }
-
-  .resume-template--signal-grid .sidebar {
-    padding: 24px 0 0;
-    border-top: 1px solid var(--border);
-    border-left: 0;
-    background: transparent;
-  }
-
-  .resume-template--atelier-noir .sidebar {
-    padding: 24px 0 0;
-    border-top: 1px solid var(--border);
-    border-left: 0;
-    background: transparent;
-  }
-
-  .resume-template--terminal-stack .sidebar {
-    padding: 24px 0 0;
-    border-top: 1px solid var(--border);
-    border-left: 0;
-    background: transparent;
-  }
-}
-
-@media (max-width: 640px) {
-  .resume-template--signal-grid .resume,
-  .resume-template--atelier-noir .resume,
-  .resume-template--terminal-stack .resume {
-    padding-inline: 22px;
-  }
-
-  .resume-template--signal-grid .hero,
-  .resume-template--atelier-noir .hero,
-  .resume-template--terminal-stack .hero {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-
-  .resume-template--signal-grid .hero {
-    padding-inline: 0;
-  }
-
-  .resume-template--atelier-noir .hero {
-    inline-size: calc(100% + 44px);
-    margin-inline: -22px;
-    padding-inline: 22px;
-  }
-
-  .resume-template--terminal-stack .hero {
-    inline-size: calc(100% + 44px);
-    margin-inline: -22px;
-    padding-inline: 22px;
-  }
-
-  .resume-template--signal-grid .hero__title :is(h1, h2),
-  .resume-template--atelier-noir .hero__title :is(h1, h2),
-  .resume-template--terminal-stack .hero__title :is(h1, h2) {
-    font-size: 38px;
-  }
-
-  .resume-template--signal-grid .timeline {
-    padding-left: 0;
-  }
-
-  .resume-template--signal-grid .timeline-item__period {
-    position: static;
-    width: auto;
-    margin: 0 0 6px;
-  }
-
-  .resume-template--atelier-noir .timeline-item {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-
-  .resume-template--terminal-stack .timeline-item {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-}
-
-/* Template chrome
-   The document body is shared, but the controls are part of each template's
-   composition. Keep them in the same visual language as the hero instead of
-   letting the global rounded-chip defaults leak into editorial and terminal
-   layouts. */
-.resume-template--signal-grid .hero__actions,
-.resume-template--atelier-noir .hero__actions,
-.resume-template--terminal-stack .hero__actions {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-.resume-template--signal-grid .hero__export-group,
-.resume-template--atelier-noir .hero__export-group,
-.resume-template--terminal-stack .hero__export-group {
-  margin-left: 0;
-}
-
-.resume-template--signal-grid .hero__export-actions,
-.resume-template--atelier-noir .hero__export-actions,
-.resume-template--terminal-stack .hero__export-actions {
-  justify-content: flex-end;
-}
-
-.resume-template--signal-grid .hero__export-menu,
-.resume-template--signal-grid .hero__export-menu-item,
-.resume-template--signal-grid .resume-language-switcher,
-.resume-template--signal-grid .resume-language-switcher__option {
-  border-radius: 0;
-}
-
-.resume-template--signal-grid .resume-language-switcher {
-  gap: 16px;
-  padding: 0 0 4px;
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  background: transparent;
-  box-shadow: none;
-}
-
-.resume-template--signal-grid .resume-language-switcher__option {
-  min-height: 28px;
-  padding: 5px 0;
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.resume-template--signal-grid .resume-language-switcher__option:hover,
-.resume-template--signal-grid .resume-language-switcher__option:focus-visible {
-  color: var(--accent-dark);
-  background: transparent;
-}
-
-.resume-template--signal-grid .resume-language-switcher__option--active {
-  background: transparent;
-  color: var(--text);
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
-
-.resume-template--signal-grid .resume-badges {
-  gap: 6px;
-}
-
-.resume-template--signal-grid .resume-badge {
-  padding: 5px 8px;
-  border: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-}
-
-.resume-template--signal-grid .resume-badge--public,
-.resume-template--signal-grid .resume-badge--ai {
-  border-color: var(--accent);
-  color: var(--accent-dark);
-}
-
-.resume-template--signal-grid .hero__export-button {
-  min-height: 30px;
-  padding: 7px 10px;
-  border-color: var(--text);
-  background: #ffffff;
-  color: var(--text);
-  font-size: 11px;
-  letter-spacing: 0.02em;
-}
-
-.resume-template--signal-grid .hero__export-button:hover,
-.resume-template--signal-grid .hero__export-button:focus-visible {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #ffffff;
-  box-shadow: none;
-  transform: none;
-}
-
-.resume-template--signal-grid .hero__export-menu {
-  border-color: var(--text);
-  background: #ffffff;
-  box-shadow: 4px 4px 0 var(--accent);
-}
-
-.resume-template--signal-grid .hero__export-menu-item {
-  color: var(--text);
-  font-size: 11px;
-}
-
-.resume-template--signal-grid .hero__export-menu-item:hover,
-.resume-template--signal-grid .hero__export-menu-item:focus-visible {
-  background: var(--accent);
-  color: #ffffff;
-}
-
-/* Signal Grid uses a true editorial date rail. Each date belongs to its own
-   entry; without this positioning context all dates shared the timeline box. */
-.resume-template--signal-grid .timeline-item {
-  position: relative;
-}
-
-.resume-template--atelier-noir .hero__actions,
-.resume-template--terminal-stack .hero__actions {
-  align-items: flex-end;
-}
-
-/* Match the basic resume hierarchy: identity first, all resume controls on
-   one row directly underneath. The template may still wrap this row on a
-   narrow viewport, but it never moves the controls into a right-hand hero
-   column. */
-.resume-template--signal-grid .hero,
-.resume-template--atelier-noir .hero,
-.resume-template--terminal-stack .hero {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 16px;
-}
-
-.resume-template--signal-grid .hero__actions,
-.resume-template--atelier-noir .hero__actions,
-.resume-template--terminal-stack .hero__actions {
-  width: 100%;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.resume-template--signal-grid .hero__export-group,
-.resume-template--atelier-noir .hero__export-group,
-.resume-template--terminal-stack .hero__export-group {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-}
-
-.resume-template--atelier-noir .resume-language-switcher,
-.resume-template--terminal-stack .resume-language-switcher {
-  gap: 4px;
-  padding: 4px;
-  border-color: rgba(255, 255, 255, 0.26);
-  border-radius: 2px;
-  background: rgba(16, 18, 23, 0.44);
-  box-shadow: none;
-}
-
-.resume-template--atelier-noir .resume-language-switcher__option,
-.resume-template--terminal-stack .resume-language-switcher__option {
-  min-height: 26px;
-  padding: 5px 9px;
-  border-radius: 1px;
-  color: rgba(255, 255, 255, 0.68);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.resume-template--atelier-noir .resume-language-switcher__option:hover,
-.resume-template--atelier-noir .resume-language-switcher__option:focus-visible,
-.resume-template--terminal-stack .resume-language-switcher__option:hover,
-.resume-template--terminal-stack .resume-language-switcher__option:focus-visible {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-}
-
-.resume-template--atelier-noir .resume-language-switcher__option--active,
-.resume-template--terminal-stack .resume-language-switcher__option--active {
-  background: var(--accent);
-  color: #172026;
-  box-shadow: none;
-}
-
-.resume-template--atelier-noir .resume-badges,
-.resume-template--terminal-stack .resume-badges {
-  gap: 6px;
-}
-
-.resume-template--atelier-noir .resume-badge,
-.resume-template--terminal-stack .resume-badge {
-  padding: 5px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 2px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-}
-
-.resume-template--atelier-noir .resume-badge--public,
-.resume-template--atelier-noir .resume-badge--ai {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.resume-template--terminal-stack .resume-badge--public,
-.resume-template--terminal-stack .resume-badge--ai {
-  border-color: #48bbb8;
-  color: #82e4da;
-}
-
-.resume-template--atelier-noir .hero__export-button,
-.resume-template--terminal-stack .hero__export-button {
-  min-height: 30px;
-  padding: 7px 10px;
-  background: transparent;
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.resume-template--atelier-noir .hero__export-button {
-  border-color: rgba(215, 162, 74, 0.72);
-  color: #f7e8c7;
-}
-
-.resume-template--atelier-noir .hero__export-button:hover,
-.resume-template--atelier-noir .hero__export-button:focus-visible {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #25222a;
-  box-shadow: none;
-  transform: none;
-}
-
-.resume-template--terminal-stack .hero__export-button {
-  border-color: rgba(72, 187, 184, 0.7);
-  color: #b4eee7;
-}
-
-.resume-template--terminal-stack .hero__export-button:hover,
-.resume-template--terminal-stack .hero__export-button:focus-visible {
-  border-color: #82e4da;
-  background: #82e4da;
-  color: #10252d;
-  box-shadow: none;
-  transform: none;
-}
-
-.resume-template--atelier-noir .hero__export-menu,
-.resume-template--terminal-stack .hero__export-menu {
-  border-radius: 2px;
-  box-shadow: 5px 5px 0 rgba(16, 18, 23, 0.22);
-}
-
-.resume-template--atelier-noir .hero__export-menu {
-  border-color: #c6a56b;
-  background: #302d35;
-}
-
-.resume-template--atelier-noir .hero__export-menu-item {
-  color: #f7e8c7;
-  font-size: 10px;
-}
-
-.resume-template--atelier-noir .hero__export-menu-item:hover,
-.resume-template--atelier-noir .hero__export-menu-item:focus-visible {
-  background: var(--accent);
-  color: #25222a;
-}
-
-.resume-template--terminal-stack .hero__export-menu {
-  border-color: #48bbb8;
-  background: #163a44;
-}
-
-.resume-template--terminal-stack .hero__export-menu-item {
-  color: #b4eee7;
-  font-size: 10px;
-}
-
-.resume-template--terminal-stack .hero__export-menu-item:hover,
-.resume-template--terminal-stack .hero__export-menu-item:focus-visible {
-  background: #82e4da;
-  color: #10252d;
-}
-
-@media (max-width: 640px) {
-  .resume-template--signal-grid .hero__actions,
-  .resume-template--atelier-noir .hero__actions,
-  .resume-template--terminal-stack .hero__actions {
-    align-items: flex-start;
-    width: 100%;
-  }
-
-  .resume-template--signal-grid .hero__export-actions,
-  .resume-template--atelier-noir .hero__export-actions,
-  .resume-template--terminal-stack .hero__export-actions {
-    justify-content: flex-start;
-  }
-
-  .resume-template--signal-grid .resume-language-switcher,
-  .resume-template--atelier-noir .resume-language-switcher,
-  .resume-template--terminal-stack .resume-language-switcher {
-    align-self: flex-start;
-  }
-}
+/* Template skins (Signal Grid, Atelier Noir, Terminal Stack and any added later)
+   live in app/resume/templates/, one file each. */
 
 /* Print layout adjustments.
    Single canonical print block — the previous split into two blocks meant the
@@ -2872,7 +1668,7 @@ img {
 @media print {
   @page {
     margin: 1cm;
-    size: auto;
+    size: A4;
   }
 
   :root {
@@ -2890,7 +1686,7 @@ img {
     --accent-dark: #124842;
   }
 
-  body {
+  body:where(:not(:has(.resume-print-faithful))) {
     background: #ffffff !important;
     color: #000000 !important;
     font-size: 10.5pt;
@@ -2910,6 +1706,8 @@ img {
   }
 
   .app-header,
+  .public-cv-sheet,
+  .resume-toolbar,
   .hero__actions,
   .hero__export-group,
   .hero__export-tooltip-anchor,
@@ -2943,14 +1741,14 @@ img {
     height: auto;
   }
 
-  .resume-view-page {
+  .resume-view-page:where(:not(.resume-print-faithful)) {
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
   }
 
-  .resume {
+  .resume:where(:not(.resume-print-faithful *)) {
     width: 100% !important;
     max-width: none;
     margin: 0 !important;
@@ -2959,7 +1757,7 @@ img {
     box-shadow: none !important;
   }
 
-  .hero {
+  .hero:where(:not(.resume-print-faithful *)) {
     position: static !important;
     margin-inline: 0 !important;
     padding: 0 0 14px;
@@ -2969,26 +1767,25 @@ img {
     gap: 10px;
   }
 
-  .hero::before,
-  .hero--scrolled::before {
+  .hero::before {
     display: none;
   }
 
-  .layout {
+  .layout:where(:not(.resume-print-faithful *)) {
     display: block;
   }
 
-  .sidebar {
+  .sidebar:where(:not(.resume-print-faithful *)) {
     position: static;
     margin-top: 24px;
   }
 
-  .main-column {
+  .main-column:where(:not(.resume-print-faithful *)) {
     gap: 22px;
   }
 
-  .section,
-  .card {
+  .section:where(:not(.resume-print-faithful *)),
+  .card:where(:not(.resume-print-faithful *)) {
     background: transparent;
     padding: 0;
     border: 1px solid #eeeeee !important;
@@ -3019,16 +1816,16 @@ img {
     break-inside: avoid;
   }
 
-  .summary-text {
+  .summary-text:where(:not(.resume-print-faithful *)) {
     text-align: left !important;
   }
 
-  .timeline {
+  .timeline:where(:not(.resume-print-faithful *)) {
     padding-left: 0;
     margin-left: 0;
   }
 
-  .timeline::before {
+  :where(:not(.resume-print-faithful *)).timeline::before {
     display: none;
   }
 
@@ -3042,11 +1839,11 @@ img {
     page-break-inside: avoid;
   }
 
-  .timeline-item__period {
+  .timeline-item__period:where(:not(.resume-print-faithful *)) {
     padding-left: 0;
   }
 
-  .timeline-item__period::before {
+  .timeline-item__period:where(:not(.resume-print-faithful *))::before {
     content: none;
   }
 
@@ -3078,6 +1875,42 @@ img {
   .item-list li {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  /* Templates with pdfMode "print" keep their screen look on paper. */
+  .resume-print-faithful,
+  .resume-print-faithful * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .resume-print-faithful .hero {
+    position: static;
+  }
+
+  /* Paper is white below the end of the CV. A dark template can override this. */
+  body:has(.resume-print-faithful) {
+    background: #ffffff !important;
+  }
+
+  /* The other templates print as one column: no sidebar rule beside it. */
+  .sidebar:where(:not(.resume-print-faithful *)) {
+    padding-left: 0 !important;
+    border-left: 0 !important;
+  }
+
+  /* The screen's viewport floor plus the app shell padding can force a second page. */
+  .resume-print-faithful,
+  .resume-print-faithful .resume {
+    min-height: 0;
+  }
+
+  /* Keep the desktop line lengths, then fill the paper: the A4 width inside the
+     1cm page margins over the desktop shell, 190mm / 901.7392px = 718.11px / 901.7392px. */
+  .resume-print-faithful .resume {
+    zoom: 0.7964;
+    width: var(--resume-max-width);
+    margin: 0 auto;
   }
 }
 
@@ -3154,16 +1987,131 @@ img {
 }
 
 /* Section dividers are drawn by default, so only the opt-out needs a rule. */
+.resume[data-cv-dividers="off"] .section-title,
 .resume[data-cv-dividers="off"] .section__header,
 .resume[data-cv-dividers="off"] .card__header {
-  border-bottom-color: transparent;
+  border-bottom-width: 0;
 }
 
 .resume[data-cv-header-photo="off"] .logo-circle {
   display: none;
 }
 
+.resume[data-cv-live-qr="off"] .resume-section--qr-codes,
 .resume[data-cv-live-qr="off"] .qr-codes,
 .resume[data-cv-live-qr="off"] .qr-code {
   display: none;
+}
+
+/* A4Sheet. 595.28pt / 0.625 is the PDF page in the design's pixels (A4_WIDTH_PT / PX_TO_PT). */
+.a4-sheet {
+  --sheet-width: calc(595.28px / 0.625);
+  width: 100%;
+  max-width: var(--sheet-width);
+  margin-inline: auto;
+}
+
+.a4-sheet--actual {
+  width: var(--sheet-width);
+}
+
+.a4-sheet__page {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+}
+
+.a4-sheet__frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1024px;
+  border: 0;
+  transform-origin: 0 0;
+  background: transparent;
+}
+
+.a4-sheet__content {
+  width: calc(595.28px / 0.625);
+}
+
+/* PublicResumeSheet. `scripting` hides the reflowing copy before hydration, so a desktop never sees
+   it flash; a phone gets it back below, and without JavaScript and on paper it is the CV. */
+@media screen {
+  .public-cv-reflow--replaced {
+    display: none;
+  }
+}
+
+@media screen and (scripting: enabled) {
+  .public-cv-reflow {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 767.98px) {
+  .resume .logo-circle {
+    flex-shrink: 0;
+  }
+
+  .resume .hero__identity {
+    overflow-wrap: anywhere;
+  }
+
+  .public-cv-reflow {
+    display: block;
+  }
+}
+
+/* The toolbar stays sticky against the whole sheet, not against its own host element. */
+.public-cv-sheet__toolbar {
+  display: contents;
+}
+
+/* Preview dialogs are narrower than the viewport. Keep the document inside them. */
+.cv-phone-preview .resume-view-page,
+.cv-phone-preview .resume-view-page .resume {
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+}
+
+.cv-phone-preview .resume-view-page .hero {
+  position: static;
+}
+
+.resume-view-page .sidebar .card {
+  border: 0;
+  overflow: visible;
+}
+
+.resume-view-page .sidebar .card::before {
+  content: none;
+}
+
+.cv-layout-error {
+  margin: 0;
+  padding: 12px;
+  color: var(--ocv-ink);
+  background: var(--ocv-bg);
+}
+
+.cv-pages {
+  display: grid;
+  gap: 18px;
+  background: var(--ocv-bg);
+}
+
+.cv-paper {
+  display: block;
+  text-rendering: geometricPrecision;
+  width: 100%;
+  height: auto;
+  background: white;
+}
+
+.cv-paper a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }

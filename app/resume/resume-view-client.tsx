@@ -5,6 +5,7 @@ import { BasicResumeDocument } from "../components/resume-renderer/BasicResumeDo
 import type { ResumeRendererLabels } from "../components/resume-renderer/build-resume-render-model";
 import type { ResumeLanguageOption } from "../components/resume-language-switcher";
 import type { SampleResumeData, SampleResumeLabels } from "../lib/sample-resume";
+import { normalizeResumeStyle, type ResumeVisualTemplate } from "../lib/resume-style";
 
 function buildRendererLabels(labels: SampleResumeLabels): Partial<ResumeRendererLabels> {
   return {
@@ -31,9 +32,10 @@ type Props = {
   showChrome?: boolean;
   /** Keeps the CV inside its container instead of breaking out to 100vw. */
   embedded?: boolean;
+  template?: ResumeVisualTemplate;
 };
 
-export default function ResumeViewClient({ initialLocale, data, showChrome = true, embedded = false }: Props) {
+export default function ResumeViewClient({ initialLocale, data, showChrome = true, embedded = false, template }: Props) {
   const startLocale = data.locales.some((locale) => locale.code === initialLocale) ? initialLocale : data.defaultLocale;
   const [activeCode, setActiveCode] = useState(startLocale);
   const active = data.locales.find((locale) => locale.code === activeCode) ?? data.locales[0];
@@ -48,6 +50,7 @@ export default function ResumeViewClient({ initialLocale, data, showChrome = tru
     <BasicResumeDocument
       locale={active.code}
       resume={active.resume}
+      cvStyle={template ? normalizeResumeStyle({ template }) : undefined}
       mode="public"
       showChrome={showChrome}
       embedded={embedded}

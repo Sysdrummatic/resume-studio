@@ -29,3 +29,4 @@ This directory stores architectural decisions that define product and technical 
 - [ADR 0024: Language Versions as Parallel Lists](0024-language-versions-as-parallel-lists.md)
 - [ADR 0025: Public Basic Documentation](0025-public-basic-documentation.md)
 - [ADR 0026: LiveCV UI — CSS 3D, Native CSS Motion, Fraunces In Portal Typography](0026-livecv-ui-css-3d-native-motion-and-portal-typography.md)
+- [ADR 0027: CV Template Families And PDF Layout Variants](0027-cv-template-families-and-pdf-layout-variants.md) (extends ADR 0014)
