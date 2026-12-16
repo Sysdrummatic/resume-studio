@@ -300,3 +300,25 @@ test("a bullet longer than a sheet can still span several pages", async () => {
   assert.equal(pages.flat().filter(t => t === "middle").length, 115);
   assert.ok(pages.at(-1).includes("End"));
 });
+
+test("long contact tokens retain every character inside the measured sidebar at every density", async () => {
+  const { layoutSheets } = await import("../app/lib/pdf/sheet-layout.ts");
+  const email = "w".repeat(55) + "@example.org";
+  const resume = longEntryResume();
+  resume.experience = [];
+  resume.contact = [{ label: "Email", value: email, link: "mailto:" + email }];
+  for (const template of ["sample-two-column", ...TEMPLATES]) {
+    for (const density of ["compact", "normal", "relaxed"]) {
+      const style = { template, density };
+      const theme = applyResumeStyleToTheme(cvBasicDotTheme, style);
+      const [page] = await layoutSheets({ resume, locale: "en", style });
+      const lines = page.items.filter(item => item.contact === 0);
+      assert.equal(lines.map(line => line.text).join(""), email);
+      const right = page.width - theme.layout.pageMargin - theme.layout.cardPadding;
+      for (const line of lines) {
+        assert.ok(Math.abs(line.x - (right - sidebarTextWidth(theme))) < 0.02, template + " " + density);
+        assert.ok(line.x + line.width <= right + 0.02, template + " " + density);
+      }
+    }
+  }
+});

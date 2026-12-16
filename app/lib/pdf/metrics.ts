@@ -1,5 +1,5 @@
 import { Font } from "@react-pdf/renderer";
-import { A4_WIDTH_PT, PAGE_MARGIN_PT, type PdfTheme } from "./theme";
+import { A4_WIDTH_PT, type PdfTheme } from "./theme";
 
 /**
  * Text measurement and column geometry, shared by everything that has to know
@@ -65,27 +65,27 @@ export function characterWidths(text: string, fontSize: number, bold = false, fa
   return widths;
 }
 
-/** Width of the main column's card, inside the page margins. */
-export function mainColumnWidth(theme: PdfTheme): number {
-  const { layout } = theme;
-  if (theme.variant?.layout === "single-column") return A4_WIDTH_PT - 2 * PAGE_MARGIN_PT;
-  const columns = layout.mainColumnFlex + layout.sideColumnFlex;
-
-  return (
-    ((A4_WIDTH_PT - 2 * PAGE_MARGIN_PT - layout.columnGap) * layout.mainColumnFlex) / columns
-  );
+/** The separator and its inset occupy part of the template's column gap. */
+export function columnGeometry(theme: PdfTheme) {
+  const { layout, variant } = theme;
+  const usable = A4_WIDTH_PT - 2 * layout.pageMargin;
+  if (variant?.layout === "single-column") {
+    return { mainWidth: usable, sideWidth: usable, gap: 0, inset: 0 };
+  }
+  const tracks = usable - layout.columnGap;
+  const mainWidth = (tracks * layout.mainColumnFlex) / (layout.mainColumnFlex + layout.sideColumnFlex);
+  const inset = variant?.layout === "two-column-left" ? 0 : layout.sidebarRule ?? 0;
+  return { mainWidth, sideWidth: tracks - mainWidth + inset, gap: layout.columnGap - inset, inset };
 }
 
-/** Text width inside a sidebar card — what a contact value has to fit into. */
-export function sidebarTextWidth(theme: PdfTheme): number {
-  const { layout } = theme;
-  // In a single column the "sidebar" sections are ordinary full-width ones.
-  if (theme.variant?.layout === "single-column") return mainColumnWidth(theme) - 2 * layout.cardPadding;
-  const columns = layout.mainColumnFlex + layout.sideColumnFlex;
-  const column =
-    ((A4_WIDTH_PT - 2 * PAGE_MARGIN_PT - layout.columnGap) * layout.sideColumnFlex) / columns;
+export function mainColumnWidth(theme: PdfTheme): number {
+  return columnGeometry(theme).mainWidth;
+}
 
-  return column - 2 * layout.cardPadding - 2 * (layout.sidebarPadding ?? 0);
+export function sidebarTextWidth(theme: PdfTheme): number {
+  const { sideWidth, inset } = columnGeometry(theme);
+  const padding = theme.variant?.layout === "single-column" ? 0 : theme.layout.sidebarPadding ?? 0;
+  return sideWidth - inset - 2 * (theme.layout.cardPadding + padding);
 }
 
 /**

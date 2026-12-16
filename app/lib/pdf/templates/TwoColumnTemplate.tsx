@@ -3,6 +3,7 @@ import { Page, Text, View } from "@react-pdf/renderer";
 import type { ResumeDocument } from "../../resume-schema";
 import { getDefaultSummary } from "../../resume-schema";
 import type { ResumeRendererLabels } from "../../../components/resume-renderer/build-resume-render-model";
+import { columnGeometry } from "../metrics";
 import type { PdfTheme } from "../theme";
 import { PdfHeader } from "../sections/PdfHeader";
 import { PdfSummary } from "../sections/PdfSummary";
@@ -70,17 +71,15 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
     ) : null,
   ];
 
-  // .sidebar border-left, drawn as a border so it follows the column onto every
-  // page. The margin takes back what border and padding add, so the text keeps
-  // the width ../metrics measures.
-  const offset = theme.layout.sidebarRule;
-  const sidebarRule =
-    offset && layout === "two-column"
-      ? { marginLeft: -offset, paddingLeft: offset - 0.625, borderLeftWidth: 0.625, borderLeftColor: theme.colors.border }
-      : null;
+  const columns = columnGeometry(theme);
+  const sidebarRule = columns.inset ? {
+    paddingLeft: (theme.layout.sidebarPadding ?? 0) + columns.inset - 0.625,
+    borderLeftWidth: 0.625,
+    borderLeftColor: theme.colors.border,
+  } : null;
 
   const mainColumn = (
-    <View key="main" style={{ flex: theme.layout.mainColumnFlex, flexDirection: "column", gap: theme.layout.sectionGap }}>
+    <View key="main" style={{ width: columns.mainWidth, flexDirection: "column", gap: theme.layout.sectionGap }}>
       {mainSections}
     </View>
   );
@@ -88,7 +87,7 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
     <View
       key="side"
       style={{
-        flex: theme.layout.sideColumnFlex,
+        width: columns.sideWidth,
         flexDirection: "column",
         gap: theme.layout.sectionGap,
         backgroundColor: theme.layout.sidebarBg,
@@ -127,7 +126,7 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
           {sideSections}
         </View>
       ) : (
-        <View style={{ flexDirection: "row", gap: theme.layout.columnGap }}>
+        <View style={{ flexDirection: "row", gap: columns.gap }}>
           {layout === "two-column-left" ? [sideColumn, mainColumn] : [mainColumn, sideColumn]}
         </View>
       )}
