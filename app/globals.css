@@ -2979,13 +2979,24 @@ a {
 .resume-editor-preview-modal__sheet {
   min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 
-.resume-editor-preview-modal__close {
+.resume-editor-preview-modal__actions {
+  display: flex;
+  gap: var(--space-xs);
   align-self: flex-end;
   margin: 0.75rem 0.75rem 0.5rem;
-  background: rgba(255, 255, 255, 0.92);
-  color: #1b1b1b;
+}
+
+.resume-editor-preview-modal__body {
+  container-type: inline-size;
+}
+
+@container (min-width: 975px) {
+  .resume-editor-preview-modal__zoom {
+    display: none;
+  }
 }
 
 .cv-preview {
@@ -3583,6 +3594,7 @@ a {
 .resume-preview-frame__scroller {
   height: 100%;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   overflow-x: hidden;
 }
 

@@ -121,6 +121,7 @@ export const RESUME_TEMPLATES = [
 ] as const satisfies readonly ResumeTemplateDefinition[];
 
 export type ResumeVisualTemplate = (typeof RESUME_TEMPLATES)[number]["id"];
+type GeneratedTemplate = Extract<(typeof RESUME_TEMPLATES)[number], { pdfMode: "generated" }>["id"];
 
 export const RESUME_TEMPLATE_PALETTES = Object.fromEntries(
   RESUME_TEMPLATES.map((template) => [template.id, template.palette]),
@@ -130,7 +131,7 @@ export function getResumeTemplate(id: ResumeVisualTemplate) {
   return RESUME_TEMPLATES.find((template) => template.id === id) ?? RESUME_TEMPLATES[0];
 }
 
-export function usesBrowserPrint(id: ResumeVisualTemplate): boolean {
+export function usesBrowserPrint(id: ResumeVisualTemplate): id is Exclude<ResumeVisualTemplate, GeneratedTemplate> {
   return (getResumeTemplate(id).pdfMode as ResumePdfMode) === "print";
 }
 
@@ -284,9 +285,9 @@ export function resumeStyleDataAttributes(style: ResumeStyleSettings): Record<st
 }
 
 function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template: ResumeVisualTemplate): T {
-  if (template === DEFAULT_RESUME_STYLE.template) return theme;
+  if (usesBrowserPrint(template) || template === "sample-two-column") return theme;
 
-  const themes: Record<Exclude<ResumeVisualTemplate, "sample-two-column">, Pick<PdfThemeShape, "id" | "colors"> & { header: NonNullable<PdfThemeShape["header"]> }> = {
+  const themes: Record<Exclude<GeneratedTemplate, "sample-two-column">, Pick<PdfThemeShape, "id" | "colors"> & { header: NonNullable<PdfThemeShape["header"]> }> = {
     "signal-grid": {
       id: "cv-signal-grid",
       colors: {
@@ -321,8 +322,7 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
     },
   };
 
-  const selected = themes[template as Exclude<ResumeVisualTemplate, "sample-two-column">];
-  if (!selected) return theme;
+  const selected = themes[template];
   return { ...theme, id: selected.id, colors: { ...theme.colors, ...selected.colors }, header: selected.header };
 }
 

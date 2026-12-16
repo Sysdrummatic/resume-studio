@@ -105,8 +105,8 @@ function ResumeActionButton({
         className={className}
         href={action.href}
         download={action.download}
-        rel={isExternalLink(action.href) ? "noreferrer noopener" : undefined}
-        target={isExternalLink(action.href) ? "_blank" : undefined}
+        rel={action.newTab || isExternalLink(action.href) ? "noreferrer noopener" : undefined}
+        target={action.newTab || isExternalLink(action.href) ? "_blank" : undefined}
         title={title}
       >
         <span className="hero__export-button-icon" aria-hidden="true">{icon}</span>
