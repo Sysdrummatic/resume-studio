@@ -67,17 +67,28 @@ async function imageError(page, actual, expected) {
   );
 }
 
+// No full-page screenshot: it resizes the viewport while it captures, the sheet re-measures,
+// and about one run in three caught the hidden sheet or the HTML copy behind it. Scroll the
+// page to the sheet and clip the viewport with rounded coordinates, the same way for both
+// surfaces (an element screenshot rounds each one differently and shifts them by a pixel).
+// The iframe stays hidden until it has a scale and a body, so wait for it, then keep the
+// first two captures that agree.
 async function capture(page, selector, index) {
   const sheet = page.frameLocator(selector).locator(".cv-paper").nth(index);
   await sheet.waitFor();
+  await page.locator(selector).evaluate((frame) => new Promise((resolve) => {
+    const check = () => (getComputedStyle(frame).visibility === "visible" ? resolve() : requestAnimationFrame(check));
+    check();
+  }));
   await sheet.evaluate(async (node) => {
     await node.ownerDocument.fonts.ready;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
+  const start = await sheet.boundingBox();
+  await page.evaluate((y) => window.scrollBy(0, y), Math.round(start.y));
   const box = await sheet.boundingBox();
   assert.ok(Math.abs(box.width / box.height - 210 / 297) < 0.002);
-  return page.screenshot({
-    fullPage: true,
+  const shot = () => page.screenshot({
     clip: {
       x: Math.round(box.x),
       y: Math.round(box.y),
@@ -85,6 +96,13 @@ async function capture(page, selector, index) {
       height: Math.round(box.height)
     }
   });
+  let previous = await shot();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const next = await shot();
+    if (next.equals(previous)) return next;
+    previous = next;
+  }
+  return previous;
 }
 
 async function checkThumbnailQueue(page, base, input) {
