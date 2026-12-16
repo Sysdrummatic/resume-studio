@@ -3,7 +3,7 @@ import { Path, Svg, Text, View } from "@react-pdf/renderer";
 import type { PdfTheme } from "../theme";
 import { PX_TO_PT } from "../theme";
 import { PdfSectionCard } from "../primitives";
-import { estimateQrListHeight, planCard } from "../pagination";
+import { estimateQrListHeight, planCard, QR_BORDER_PT, qrInnerWidth } from "../pagination";
 import { buildQrMatrix, buildQrGeometry } from "../../qr-code";
 import type { ResumeQrCode } from "../../resume-schema";
 
@@ -17,11 +17,13 @@ type PdfQrCodesProps = {
 // one buildQrGeometry() helper the web SVG renderer also draws from — same
 // payload, same quiet zone, same module coordinates on both surfaces.
 export function PdfQrCodes({ qrCodes, title, theme }: PdfQrCodesProps) {
+  const available = qrInnerWidth(theme);
   const rendered = qrCodes
     .map((item, sourceIndex) => {
       const built = buildQrMatrix(item.value);
       if (built.status !== "ok") return null;
-      return { item, sourceIndex, sizePt: Math.max(1, item.size) * PX_TO_PT, geometry: buildQrGeometry(built.matrix) };
+      const sizePt = Math.min(available, Math.max(1, item.size) * PX_TO_PT);
+      return { item, sourceIndex, sizePt, geometry: buildQrGeometry(built.matrix) };
     })
     .filter((entry): entry is { item: ResumeQrCode; sourceIndex: number; sizePt: number; geometry: ReturnType<typeof buildQrGeometry> } => entry !== null);
 
@@ -45,7 +47,7 @@ export function PdfQrCodes({ qrCodes, title, theme }: PdfQrCodesProps) {
             style={{
               alignItems: "center",
               backgroundColor: theme.colors.qrCardBg,
-              borderWidth: 1,
+              borderWidth: QR_BORDER_PT,
               borderColor: theme.colors.border,
               borderRadius: theme.components.qrRadius ?? theme.radii.md,
               padding: theme.spacing.spaceSm,

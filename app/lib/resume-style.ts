@@ -174,6 +174,7 @@ export type ResumeStyleSettings = {
   density: ResumeDensity;
   sectionDividers: boolean;
   headerPhoto: boolean;
+  /** Persisted key controlling the entire QR section, including custom codes. */
   liveLinkQr: boolean;
 };
 

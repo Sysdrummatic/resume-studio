@@ -478,7 +478,7 @@ export default function ResumeRenderer({
               </dl>
             </section>
 
-            {resume.qr_codes.length > 0 ? (
+            {cvStyle.liveLinkQr && resume.qr_codes.length > 0 ? (
               <section className="card resume-section resume-section--qr-codes">
                 <div className="section-title">
                   <span className="section-dot"></span>

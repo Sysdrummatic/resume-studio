@@ -314,6 +314,30 @@ test("the first job that fits alone keeps its section heading on the same page",
   }
 });
 
+test("maximum QR size fits inside the sidebar including its frame, padding and page margin", async () => {
+  const { layoutSheets } = await import("../app/lib/pdf/sheet-layout.ts");
+  const { QR_CODE_LIMITS } = await import("../app/lib/qr-code.ts");
+  for (const template of ["sample-two-column", ...TEMPLATES]) {
+    const resume = longEntryResume();
+    resume.experience = [];
+    resume.qr_codes = [QR_CODE_LIMITS.maxSize, QR_CODE_LIMITS.minSize].map((size, i) =>
+      ({ label: "Link " + i, value: "https://example.org/" + i, size }));
+    const theme = themeFor(template);
+    const pages = await layoutSheets({ resume, locale: "en", style: { template } });
+    const codes = pages.flatMap(page => page.items.filter(item => item.kind === "qr"));
+    assert.equal(codes.length, 2);
+    const right = pages[0].width - theme.layout.pageMargin - theme.layout.cardPadding;
+    const inset = theme.spacing.spaceSm + 1;
+    for (const code of codes) {
+      assert.ok(Math.abs(code.width - code.height) < 0.01, template);
+      assert.ok(code.x >= right - sidebarTextWidth(theme) + inset - 0.01, template);
+      assert.ok(code.x + code.width <= right - inset + 0.01, template);
+    }
+    assert.equal(codes[1].width, QR_CODE_LIMITS.minSize * 0.625);
+    assert.equal(resume.qr_codes[0].size, QR_CODE_LIMITS.maxSize);
+  }
+});
+
 test("long contact tokens retain every character inside the measured sidebar at every density", async () => {
   const { layoutSheets } = await import("../app/lib/pdf/sheet-layout.ts");
   const email = "w".repeat(55) + "@example.org";

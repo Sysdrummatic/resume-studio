@@ -56,7 +56,7 @@ const DENSITY_OPTIONS: Array<{ value: ResumeDensity; label: string }> = [
 const STYLE_DETAIL_TOGGLES: Array<{ key: keyof Pick<ResumeStyleSettings, "sectionDividers" | "headerPhoto" | "liveLinkQr">; label: string }> = [
   { key: "sectionDividers", label: "Section dividers" },
   { key: "headerPhoto", label: "Initials badge in header" },
-  { key: "liveLinkQr", label: "QR code to the live link" },
+  { key: "liveLinkQr", label: "Show all QR codes" },
 ];
 import { KeyedEditorError, useMultiLocaleResumeDocuments } from "./use-multi-locale-resume-documents";
 import type { EditorFailureMessage } from "./locale-save-plan";

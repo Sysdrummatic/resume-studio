@@ -998,6 +998,11 @@ img {
   background: #fdfefe;
 }
 
+.qr-card svg {
+  max-width: 100%;
+  height: auto;
+}
+
 .qr-card figcaption {
   margin-top: 8px;
   font-size: 0.85rem;

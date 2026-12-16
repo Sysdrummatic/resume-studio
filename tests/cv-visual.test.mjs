@@ -34,7 +34,7 @@ function sample(defaultResumeDocument, count) {
     courses: [],
     interests: ["UX"],
     tech_stack: ["Git", "API"],
-    qr_codes: [{ value: "https://example.org", label: "Portfolio", size: 96 }]
+    qr_codes: [{ value: "https://example.org", label: "Portfolio", size: count === 1 ? 96 : 400 }]
   };
 }
 
@@ -217,6 +217,13 @@ test(
               .locator(root + " .layout")
               .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
             assert.equal(cols, 1, id);
+            const qr = page.locator(root + " .qr-card svg");
+            assert.ok(await qr.evaluate(svg => {
+              const frame = svg.closest("figure").getBoundingClientRect();
+              const rect = svg.getBoundingClientRect();
+              return rect.width > 0 && Math.abs(rect.width - rect.height) < 1 &&
+                rect.left >= frame.left && rect.right <= frame.right && rect.right <= innerWidth;
+            }), id + " QR must fit");
             badges.push(
               await page.locator(root + " .logo-circle").evaluate((el) => {
                 const css = getComputedStyle(el);
@@ -243,6 +250,13 @@ test(
             await page.frameLocator(live).locator(".cv-paper").first().waitFor();
             await page.frameLocator(preview).locator(".cv-paper").first().waitFor();
             assert.equal(workers, 2, "dispose unused layouts and share concurrent requests");
+          }
+          if (count > 1) {
+            await page.evaluate(input => window.renderCV(input, true), {
+              ...input, style: { ...input.style, liveLinkQr: false }
+            });
+            await page.locator("#preview .resume[data-cv-live-qr=off]").waitFor();
+            assert.equal(await page.locator(".qr-card").count(), 0, "hidden QR links leave the DOM");
           }
           page.off("worker", onWorker);
         }

@@ -46,6 +46,10 @@ the PDF. Check the print preview before merging.
   larger redesign add a new id (`<id>-v2`).
 - No remote `url()` or `@import`; the CSP blocks them.
 
+The saved `liveLinkQr` flag controls all QR codes in preview, LiveCV and PDF. Turning
+it off omits the section without changing the saved entries. Treat each requested
+size as a maximum and fit the square, including its quiet zone, inside the card.
+
 ## Public LiveCV on screen
 
 At 768 CSS pixels and above, the expanded preview and public LiveCV scale complete A4 pages.
