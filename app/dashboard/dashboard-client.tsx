@@ -100,7 +100,7 @@ const PRESET_OPTION_KEYS: PresetOptionKey[] = [
 const PRESET_TEMPLATE_OPTIONS: Array<{ value: ResumeVisualTemplate; name: string; labelKey?: string }> = RESUME_TEMPLATES.map((template) => ({
   value: template.id,
   name: template.name,
-  labelKey: template.labelKey,
+  labelKey: "labelKey" in template ? template.labelKey : undefined,
 }));
 
 type DashboardLabels = AppDictionary["dashboard"];
@@ -122,9 +122,24 @@ function useDialogValue<T>(value: T | null) {
   return { value: isOpen ? value : state.value, open: isOpen, key: state.opening };
 }
 
-type DocumentWithViewTransition = Document & {
-  startViewTransition?: (update: () => void) => { finished: Promise<void> };
-};
+// Opening the dialog mounts a new srcDoc. Capture it only after the portal is visible.
+// No `[open]` in the selector: the dialog may call showModal() after this runs, and the check would skip the wait.
+function waitForPreviewSheet() {
+  const frame = document.querySelector<HTMLIFrameElement>(".dashboard-preset-preview iframe");
+  if (!frame || frame.style.visibility === "visible") return;
+  return new Promise<void>((resolve) => {
+    const finish = () => {
+      observer.disconnect();
+      window.clearTimeout(timeout);
+      resolve();
+    };
+    const observer = new MutationObserver(() => {
+      if (frame.style.visibility === "visible") finish();
+    });
+    const timeout = window.setTimeout(finish, 1500);
+    observer.observe(frame, { attributes: true, attributeFilter: ["style"] });
+  });
+}
 
 /**
  * Runs a state change inside a view transition (dashboard.css names the elements for `kind`
@@ -134,9 +149,8 @@ type DocumentWithViewTransition = Document & {
 let latestViewTransition = 0;
 
 function withViewTransition(kind: "sheet" | "filter", update: () => void) {
-  const viewTransitionDocument = document as DocumentWithViewTransition;
   if (
-    typeof viewTransitionDocument.startViewTransition !== "function" ||
+    typeof document.startViewTransition !== "function" ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   ) {
     update();
@@ -145,7 +159,10 @@ function withViewTransition(kind: "sheet" | "filter", update: () => void) {
   const root = document.documentElement;
   const run = ++latestViewTransition;
   root.dataset.dashboardVt = kind;
-  const transition = viewTransitionDocument.startViewTransition(() => flushSync(update));
+  const transition = document.startViewTransition(async () => {
+    flushSync(update);
+    if (kind === "sheet") await waitForPreviewSheet();
+  });
   void transition.finished.catch(() => undefined).finally(() => {
     // A newer transition owns the attribute; clearing it here would drop its names mid-animation.
     if (run === latestViewTransition) delete root.dataset.dashboardVt;
@@ -965,7 +982,7 @@ export default function DashboardClient({
       return;
     }
 
-    window.open(exportUrls.pdfUrl, "_blank");
+    window.open(exportUrls.pdfActionUrl, "_blank", "noopener,noreferrer");
     showToast(labels.messages.preparing_pdf);
   }
 

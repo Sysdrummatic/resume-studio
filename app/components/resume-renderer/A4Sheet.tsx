@@ -30,6 +30,7 @@ type A4SheetProps = {
   children: React.ReactNode;
   /** `first-page`: a fixed A4-proportioned window on the top of the CV. `flow`: the whole CV, as tall as it is. */
   mode?: "first-page" | "flow";
+  actualSize?: boolean;
   className?: string;
   title?: string;
   /** Thumbnails nobody interacts with leave the tab order; interactive previews keep their controls reachable. */
@@ -106,7 +107,7 @@ export function A4Sheet(props: A4SheetProps) {
   return <DesktopSheet {...props} />;
 }
 
-function DesktopSheet({ children, mode = "first-page", className, title = "CV preview", decorative = false, toolbarHost = null, linksLeaveSheet = false }: A4SheetProps) {
+function DesktopSheet({ children, mode = "first-page", actualSize = false, className, title = "CV preview", decorative = false, toolbarHost = null, linksLeaveSheet = false }: A4SheetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [body, setBody] = useState<HTMLElement | null>(null);
   const [content, setContent] = useState<HTMLDivElement | null>(null);
@@ -130,6 +131,9 @@ function DesktopSheet({ children, mode = "first-page", className, title = "CV pr
       frame?.dispatchEvent(escape);
       if (!escape.defaultPrevented) frame?.closest("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
     };
+    // A view transition can pause ResizeObserver until its new snapshot is taken.
+    // Same fractional layout width the observer reads: clientWidth rounds, and the observer ignores the difference.
+    if (hostRef.current) setScale(parseFloat(getComputedStyle(hostRef.current).width) / SHEET_PAGE_WIDTH_PX);
     setBody(doc.body);
   }, []);
 
@@ -169,7 +173,7 @@ function DesktopSheet({ children, mode = "first-page", className, title = "CV pr
 
   return (
     <A4SheetToolbarContext.Provider value={toolbarHost}>
-      <div className="a4-sheet">
+      <div className={actualSize ? "a4-sheet a4-sheet--actual" : "a4-sheet"}>
         <div
           ref={hostRef}
           className={className ? `a4-sheet__page ${className}` : "a4-sheet__page"}

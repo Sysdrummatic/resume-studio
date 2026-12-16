@@ -32,8 +32,9 @@ is the cascade order.
   ADR 0027). Every value is the CSS pixel value times 0.625. Done for Signal Grid, Atelier Noir and Terminal Stack (structure, columns and the Geist, Geist Mono and Fraunces faces) (#312).
 
 The PDF is always A4 and does not depend on the reader's screen: print takes the
-desktop layout and scales it to the page (`zoom: 0.625`, the factor the generated
-PDF uses). "Like the page" means the desktop design, not the phone one.
+desktop layout at its desktop width (`--resume-max-width`) and scales it to fill the
+A4 width inside the 1cm margins (`zoom: 0.7964`), so lines break where they do on a
+desktop screen. "Like the page" means the desktop design, not the phone one.
 
 In template CSS write narrow-screen rules as `@media screen and (max-width: …)` and
 desktop rules as `@media (min-width: …), print`, or they will leak into, or miss,

@@ -1899,12 +1899,18 @@ img {
     border-left: 0 !important;
   }
 
-  /* The desktop layout scaled to A4, by the same factor as PX_TO_PT in the
-     generated PDF: 1cm margins leave about 1150px of layout width. */
+  /* The screen's viewport floor plus the app shell padding can force a second page. */
+  .resume-print-faithful,
   .resume-print-faithful .resume {
-    zoom: 0.625;
-    width: 100%;
-    margin: 0;
+    min-height: 0;
+  }
+
+  /* Keep the desktop line lengths, then fill the paper: the A4 width inside the
+     1cm page margins over the desktop shell, 190mm / 901.7392px = 718.11px / 901.7392px. */
+  .resume-print-faithful .resume {
+    zoom: 0.7964;
+    width: var(--resume-max-width);
+    margin: 0 auto;
   }
 }
 
@@ -1999,9 +2005,14 @@ img {
 
 /* A4Sheet. 595.28pt / 0.625 is the PDF page in the design's pixels (A4_WIDTH_PT / PX_TO_PT). */
 .a4-sheet {
+  --sheet-width: calc(595.28px / 0.625);
   width: 100%;
-  max-width: calc(595.28px / 0.625);
+  max-width: var(--sheet-width);
   margin-inline: auto;
+}
+
+.a4-sheet--actual {
+  width: var(--sheet-width);
 }
 
 .a4-sheet__page {

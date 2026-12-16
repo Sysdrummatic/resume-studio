@@ -218,6 +218,7 @@ test("one manifest is the only list of templates", () => {
     assert.equal(RESUME_TEMPLATE_PALETTES[template.id], template.palette);
     assert.equal(normalizeResumeStyle({ template: template.id }).template, template.id);
     assert.equal(normalizeResumeStyle({ template: template.id }).accentColor, template.palette.accent);
+    if (!template.labelKey) continue;
     for (const locale of ["en", "pl"]) {
       assert.ok(dashboardLabels[locale].includes(`${template.labelKey}:`), `${template.labelKey} missing in ${locale} dashboard labels`);
     }

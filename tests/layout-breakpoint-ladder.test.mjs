@@ -26,7 +26,6 @@ const CV_DOMAIN_PREFIX = "app/resume/";
  * quietly outlive the CSS it excuses.
  */
 const GRANDFATHERED = {
-  "app/cv-templates/templates.module.css": [720],
   "app/globals.css": [560, 600, 680, 699, 700, 900, 960],
   "app/onboarding/onboarding.css": [600, 900],
   "app/resume/resume.css": [520, 900]
