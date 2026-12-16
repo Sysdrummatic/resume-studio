@@ -406,6 +406,21 @@ test(
       await page.setViewportSize({ width: 390, height: 844 });
       await page.screenshot({ path: path.join(output, "editor-mobile.png"), fullPage: true });
       assert.equal(await breadcrumbs.isVisible(), true);
+      // Dispatch a real input event within the collapse delay, even on a slow CI machine.
+      await page.locator("#resume-editor-section-select").selectOption("skills");
+      await page.locator(".resume-human-editor__section").getByRole("button", { name: "Remove", exact: true }).first().click();
+      const confirmation = page.getByRole("dialog", { name: "Confirm removal" });
+      await confirmation.getByRole("button", { name: "Remove", exact: true }).evaluate(async button => {
+        button.click();
+        await Promise.resolve();
+        const field = document.querySelectorAll('input[aria-label="Skill"]')[1];
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, "Fresh edit");
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      const skills = page.locator('input[aria-label="Skill"]');
+      await skills.nth(1).waitFor({ state: "detached" });
+      assert.equal(await skills.first().inputValue(), "Fresh edit");
+      await confirmation.waitFor({ state: "hidden" });
       const progressWrites = [];
       await page.route("**/api/resume/onboarding", (route) => {
         const body = route.request().postDataJSON();

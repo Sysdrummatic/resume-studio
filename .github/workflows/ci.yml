@@ -38,14 +38,18 @@ jobs:
         run: npx playwright install --with-deps chromium --only-shell
 
       - name: Compare CV preview, LiveCV and PDF
-        run: node --test tests/cv-visual.test.mjs
+        run: node --test --test-concurrency=1 tests/cv-visual.test.mjs tests/dashboard-browser.test.mjs
         env:
+          DASHBOARD_BROWSER_TEST: "1"
           CV_VISUAL_TEST: "1"
 
       - name: Build
         run: npm run build
         env:
           NEXT_PUBLIC_APP_BASE_URL: https://opencivera.example
+
+      - name: Check PDF font traces
+        run: node scripts/qa/check-pdf-traces.mjs
 
   database-security:
     runs-on: ubuntu-latest

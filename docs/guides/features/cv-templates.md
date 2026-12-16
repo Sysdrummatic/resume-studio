@@ -57,7 +57,13 @@ Generated templates use the same document, font files, line positions and page b
 The dashboard thumbnail shows page one. The inline editor keeps its interactive HTML for selection.
 Below 768 px, full previews and LiveCV reflow into a single column. Downloading a generated PDF
 always uses the server's A4 layout, including from a phone. Browser printing, visitors without
-JavaScript and fallback rendering while the sheet loads use HTML.
+JavaScript and fallback rendering while the sheet loads use HTML. If A4 layout fails, the
+full preview and LiveCV display a status message above the HTML. The host synchronizes
+stylesheet links and style elements with open frames, including changes after initial load.
+
+Concurrent thumbnails share a worker and identical mounted inputs share the result. CSP
+permits same-origin workers. After a production build, run `node scripts/qa/check-pdf-traces.mjs`
+to check that both serverless PDF routes include the static fonts.
 
 For a new generated template, check that the sheet supports all of its drawing operations
 (ADR 0014). Check the same published selection and language in preview, LiveCV and the downloaded
