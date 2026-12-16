@@ -344,14 +344,12 @@ export function planTimelineSection(
     estimateTimelineEntryHeight(theme, blocks, index === entries.length - 1),
   );
 
-  return {
-    allowSplit: heights.map((height) => height > limit),
-    // The bound node is title *plus* first entry, so the title's own height has
-    // to come out of the budget. An entry that fits a page on its own can still
-    // overflow once the heading rides along, and that node is not splittable.
-    keepTitleWithFirstEntry:
-      heights.length === 0 || heights[0] + sectionTitleHeight(theme, sidebar) <= limit,
-  };
+  // A first entry that fits only without its heading must be splittable,
+  // otherwise react-pdf moves the entire entry and strands the heading.
+  const allowSplit = heights.map((height, index) =>
+    height + (index === 0 ? sectionTitleHeight(theme, sidebar) : 0) > limit,
+  );
+  return { allowSplit, keepTitleWithFirstEntry: !allowSplit[0] };
 }
 
 /** Keep ordinary bullet rows together. An unbounded highlight must still be able to split. */

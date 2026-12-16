@@ -301,6 +301,19 @@ test("a bullet longer than a sheet can still span several pages", async () => {
   assert.ok(pages.at(-1).includes("End"));
 });
 
+test("the first job that fits alone keeps its section heading on the same page", async () => {
+  for (const template of ["sample-two-column", ...TEMPLATES]) {
+    const resume = longEntryResume();
+    resume.summary = [{ position: "Writer", description: "Fill\n".repeat(12) + "End", default: true }];
+    const count = template === "sample-two-column" ? 36 : 39;
+    resume.experience[0].highlights = Array.from({ length: count }, (_, i) => "Line" + i);
+    const pages = await printedPages(resume, template);
+    const first = pages.find(page => page.includes("Experience"));
+    assert.ok(first?.includes("Employer") && first.includes("Developer"), template);
+    assert.deepEqual(pages.flat().filter(text => /^Line\d+$/.test(text)), resume.experience[0].highlights);
+  }
+});
+
 test("long contact tokens retain every character inside the measured sidebar at every density", async () => {
   const { layoutSheets } = await import("../app/lib/pdf/sheet-layout.ts");
   const email = "w".repeat(55) + "@example.org";

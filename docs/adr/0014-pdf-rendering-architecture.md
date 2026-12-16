@@ -30,8 +30,8 @@ page-break control, and hardcoded styles disconnected from the design token syst
    from theme at render time. Shared card/dot-meter/pill primitives live in
    `app/lib/pdf/primitives.tsx`.
 
-4. **Page-break strategy** (`app/lib/pdf/pagination.ts`, `app/lib/pdf/metrics.ts`): each
-   entry renders `wrap={false}` so an employer or a degree is never split. `minPresenceAhead`
+4. **Page-break strategy** (`app/lib/pdf/pagination.ts`, `app/lib/pdf/metrics.ts`): ordinary
+   entries render `wrap={false}` to keep each employer or degree together. `minPresenceAhead`
    is deliberately **not** used to protect section headings: react-pdf gates that branch on
    `previousElements.length > 0`, and a heading is its card's first child, so it never fires
    at any value. `PdfSectionCard` binds the heading and the first entry into one
@@ -40,8 +40,9 @@ page-break control, and hardcoded styles disconnected from the design token syst
 
    The exception: `wrap={false}` does not fall back to splitting when a node is taller than a
    page — react-pdf warns and draws the overflow off the sheet. `planTimelineSection()`
-   therefore estimates each entry's height and sets `allowSplit` for one that cannot fit, and
-   withholds the heading binding when the entry plus the heading would not fit. Heights are
+   counts the heading against the first entry's page budget. If the pair exceeds a page,
+   the first entry can split and the heading reserves introductory lines with it. Subsequent
+   entries can split only if they exceed a page on their own. Heights are
    estimated because react-pdf exposes no measurement API; the estimate counts forced
    newlines separately and measures each line with the real font, and errs tall on purpose.
 

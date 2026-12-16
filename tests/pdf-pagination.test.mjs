@@ -96,7 +96,7 @@ test("the first entry's budget leaves room for the title it is bound to", () => 
     `unbound only because it exceeded the page on its own (${height.toFixed(0)}pt of ${LIMIT.toFixed(0)}pt), ` +
       "so this does not prove the title is accounted for",
   );
-  assert.equal(planTimelineSection(theme, [blocks]).allowSplit[0], false);
+  assert.equal(planTimelineSection(theme, [blocks]).allowSplit[0], true, "the heading needs room beside the first lines");
 });
 
 test("empty optional fields do not add phantom lines", () => {

@@ -164,9 +164,8 @@ type PdfTimelineItemProps = {
   isLast: boolean;
   theme: PdfTheme;
   /**
-   * Only for an entry too tall to fit on any page. `wrap={false}` does not fall
-   * back to splitting — it lets the overflow run off the sheet — so the one
-   * entry that cannot fit has to be allowed to break. See ./pagination.
+   * The first entry shares its page budget with the section heading.
+   * Entries exceeding their budget must be allowed to break. See ./pagination.
    */
   allowSplit?: boolean;
   children: React.ReactNode;
