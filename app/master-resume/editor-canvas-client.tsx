@@ -622,6 +622,11 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
 
   // One removal at a time: a double click must not apply the same index twice while the collapse plays.
   const removingRef = useRef(false);
+  // The op runs after an await (confirm, collapse); this render's copy would apply it to stale buffers.
+  const latestApplyStructuralOp = useRef(applyStructuralOp);
+  useLayoutEffect(() => {
+    latestApplyStructuralOp.current = applyStructuralOp;
+  });
   async function removeArrayItem(field: ParallelCollection, index: number, source?: HTMLElement) {
     if (removingRef.current) return;
     removingRef.current = true;
@@ -630,7 +635,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
       const losses = structuralOpLosses(op);
       if (losses.length && !(await confirm(formatAppMessage(editorText("Removing this entry also removes its text in {locales}. Continue?"), { locales: lostIn(losses) })))) return;
       await collapseEntry(source?.closest<HTMLElement>("details") ?? source?.parentElement ?? null);
-      applyStructuralOp(op);
+      latestApplyStructuralOp.current(op);
     } finally {
       removingRef.current = false;
     }
