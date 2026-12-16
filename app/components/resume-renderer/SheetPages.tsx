@@ -46,45 +46,64 @@ function drawItem(item: SheetItem, index: number, resume: SheetInput["resume"]) 
 }
 
 type LayoutJob = {
-  worker: Worker;
   listeners: Set<() => void>;
-  pages?: SheetPage[];
+  pages?: SheetPage[] | null;
 };
 
-// Only mounted sheets share a layout. The key covers the entire selection,
-// language and style. No document is persisted or shared between tabs.
+// Mounted sheets share results by complete input. Drain different inputs in
+// order on one worker, then release its font store and document data.
 const activeLayouts = new Map<string, LayoutJob>();
+let worker: Worker | undefined;
+let running: LayoutJob | undefined;
+
+function stopWorker() {
+  worker?.terminate();
+  worker = undefined;
+  running = undefined;
+}
+
+function runNextLayout() {
+  if (running) return;
+  const next = Array.from(activeLayouts).find(([, job]) => job.pages === undefined);
+  if (!next) {
+    stopWorker();
+    return;
+  }
+  const [key, job] = next;
+  running = job;
+  const finish = (pages: SheetPage[] | null) => {
+    if (running !== job) return;
+    running = undefined;
+    job.pages = pages?.length ? pages : null;
+    if (!job.pages) stopWorker();
+    for (const listener of job.listeners) listener();
+    queueMicrotask(runNextLayout);
+  };
+  try {
+    worker ??= new Worker(new URL("../../lib/pdf/sheet.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = ({ data }: MessageEvent<SheetPage[] | null>) => finish(data);
+    worker.onerror = worker.onmessageerror = () => finish(null);
+    worker.postMessage(JSON.parse(key));
+  } catch {
+    finish(null);
+  }
+}
 
 function subscribeLayout(key: string, notify: () => void) {
   let job = activeLayouts.get(key);
   if (!job) {
-    let worker: Worker;
-    try {
-      worker = new Worker(new URL("../../lib/pdf/sheet.worker.ts", import.meta.url), { type: "module" });
-    } catch {
-      return () => {};
-    }
-    const created: LayoutJob = { worker, listeners: new Set() };
-    activeLayouts.set(key, created);
-    const finish = (pages?: SheetPage[]) => {
-      worker.terminate();
-      if (activeLayouts.get(key) !== created) return;
-      if (pages?.length) created.pages = pages;
-      else activeLayouts.delete(key);
-      for (const listener of created.listeners) listener();
-    };
-    worker.onmessage = ({ data }: MessageEvent<SheetPage[]>) => finish(data);
-    worker.onerror = worker.onmessageerror = () => finish();
-    worker.postMessage(JSON.parse(key));
-    job = created;
+    job = { listeners: new Set() };
+    activeLayouts.set(key, job);
+    queueMicrotask(runNextLayout);
   }
-
   job.listeners.add(notify);
   return () => {
     job.listeners.delete(notify);
-    if (!job.listeners.size && activeLayouts.get(key) === job) {
-      job.worker.terminate();
-      activeLayouts.delete(key);
+    if (job.listeners.size) return;
+    activeLayouts.delete(key);
+    if (running === job) {
+      stopWorker();
+      queueMicrotask(runNextLayout);
     }
   };
 }
@@ -97,6 +116,18 @@ export function SheetPages({ input, children, firstPageOnly }: { input: SheetInp
   const key = JSON.stringify(input);
   const subscribe = useCallback((notify: () => void) => subscribeLayout(key, notify), [key]);
   const result = useSyncExternalStore(subscribe, () => activeLayouts.get(key)?.pages, serverSnapshot);
+  if (result === null && !firstPageOnly) {
+    return (
+      <>
+        <p role="status" className="cv-layout-error">
+          {input.locale === "pl"
+            ? "Nie udało się wczytać układu A4. Wyświetlamy uproszczony podgląd."
+            : "The A4 layout could not load. Showing a simplified preview."}
+        </p>
+        {children}
+      </>
+    );
+  }
   if (!result) return children;
   const pages = firstPageOnly ? result.slice(0, 1) : result;
   return (

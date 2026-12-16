@@ -31,4 +31,23 @@ function render({ resume, locale, style }: SheetInput, preview: boolean) {
   );
 }
 
-Object.assign(window, { renderCV: render });
+function renderThumbnails({ resume, style }: SheetInput) {
+  root.render(
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 240px)" }}>
+      {resume.experience.slice(0, 3).map(entry => (
+        <A4Sheet key={entry.company} decorative>
+          <ResumeRenderer
+            resume={{ ...resume, experience: [entry] }}
+            locale="en"
+            cvStyle={normalizeResumeStyle(style)}
+            mode="public"
+            status="public"
+            embedded
+          />
+        </A4Sheet>
+      ))}
+    </div>
+  );
+}
+
+Object.assign(window, { renderCV: render, renderThumbnails });

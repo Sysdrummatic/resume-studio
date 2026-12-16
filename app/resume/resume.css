@@ -2079,6 +2079,13 @@ img {
   content: none;
 }
 
+.cv-layout-error {
+  margin: 0;
+  padding: 12px;
+  color: var(--ocv-ink);
+  background: var(--ocv-bg);
+}
+
 .cv-pages {
   display: grid;
   gap: 18px;

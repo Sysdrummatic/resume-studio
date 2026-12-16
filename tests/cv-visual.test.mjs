@@ -87,6 +87,36 @@ async function capture(page, selector, index) {
   });
 }
 
+async function checkThumbnailQueue(page, base, input) {
+  await page.goto(base);
+  let workers = 0;
+  const count = () => workers++;
+  page.on("worker", count);
+  await page.evaluate(input => window.renderThumbnails(input), input);
+  for (const [index, title] of ["Studio 1", "Studio 2", "Studio 3"].entries()) {
+    const frame = page.frameLocator("iframe").nth(index);
+    await frame.locator(".cv-paper").getByText(title, { exact: true }).waitFor();
+    assert.equal(await frame.locator(".cv-paper").count(), 1);
+  }
+  page.off("worker", count);
+  assert.equal(workers, 1, "distinct thumbnails share one worker");
+}
+
+async function checkBlockedWorker(page, base, input) {
+  await page.goto(base);
+  await page.evaluate(input => {
+    window.Worker = class {
+      constructor() { throw new DOMException("Worker blocked", "SecurityError"); }
+    };
+    window.renderCV(input, true);
+  }, input);
+  for (const selector of [".public-cv-sheet iframe", "#preview iframe"]) {
+    const frame = page.frameLocator(selector);
+    await frame.getByRole("status").filter({ hasText: "A4" }).waitFor();
+    await frame.locator(".resume").waitFor();
+  }
+}
+
 async function checkLateStyles(page) {
   const expectStyle = async value => {
     await page.waitForFunction(value => {
@@ -141,6 +171,9 @@ test(
       page.setDefaultTimeout(12000);
       const errors = [];
       page.on("pageerror", (err) => errors.push(err.message));
+      const sampleInput = { resume: sample(defaultResumeDocument, 3), locale: "en", style: { template: "sample-two-column" } };
+      await checkThumbnailQueue(page, base, sampleInput);
+      await checkBlockedWorker(page, base, sampleInput);
       for (const { id, pdfMode } of RESUME_TEMPLATES) {
         if (pdfMode !== "generated") continue;
         for (const [locale, count] of [
