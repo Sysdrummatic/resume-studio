@@ -55,5 +55,5 @@ test("the printed layout is the desktop one on A4, whatever screen it was opened
   }
   const print = css.slice(css.indexOf("@media print {"));
   assert.match(print, /@page\s*\{[^}]*size: A4/);
-  assert.match(print, /\.resume-print-faithful \.resume\s*\{[^}]*zoom: 0\.625/);
+  assert.match(print, /\.resume-print-faithful \.resume\s*\{[^}]*zoom: 0\.7964;\s*width: var\(--resume-max-width\)/);
 });

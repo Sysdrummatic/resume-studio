@@ -30,6 +30,7 @@ type A4SheetProps = {
   children: React.ReactNode;
   /** `first-page`: a fixed A4-proportioned window on the top of the CV. `flow`: the whole CV, as tall as it is. */
   mode?: "first-page" | "flow";
+  actualSize?: boolean;
   className?: string;
   title?: string;
   /** Thumbnails nobody interacts with leave the tab order; interactive previews keep their controls reachable. */
@@ -59,7 +60,7 @@ function cloneStyles(target: Document) {
  * Lays its children out as one A4 sheet whatever the window is, then scales the sheet to the width
  * it is given. Previews use this; public CV pages stay responsive.
  */
-export function A4Sheet({ children, mode = "first-page", className, title = "CV preview", decorative = false, toolbarHost = null }: A4SheetProps) {
+export function A4Sheet({ children, mode = "first-page", actualSize = false, className, title = "CV preview", decorative = false, toolbarHost = null }: A4SheetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [body, setBody] = useState<HTMLElement | null>(null);
   const [content, setContent] = useState<HTMLDivElement | null>(null);
@@ -84,6 +85,8 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
       frame?.dispatchEvent(escape);
       if (!escape.defaultPrevented) frame?.closest("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
     };
+    // A view transition can pause ResizeObserver until its new snapshot is taken.
+    if (hostRef.current) setScale(hostRef.current.clientWidth / SHEET_PAGE_WIDTH_PX);
     setBody(doc.body);
   }, []);
 
@@ -119,7 +122,7 @@ export function A4Sheet({ children, mode = "first-page", className, title = "CV 
 
   return (
     <A4SheetToolbarContext.Provider value={toolbarHost}>
-      <div className="a4-sheet">
+      <div className={actualSize ? "a4-sheet a4-sheet--actual" : "a4-sheet"}>
         <div
           ref={hostRef}
           className={className ? `a4-sheet__page ${className}` : "a4-sheet__page"}

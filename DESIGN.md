@@ -367,8 +367,8 @@ together.
 ### Known off-ladder values
 
 Legacy, predating this section (2026-09-20), listed as `GRANDFATHERED` in that test:
-`520`, `560`, `600`, `680`, `699/700`, `720`, `760`, `900`, `940`, `960` — in
-`onboarding.css`, `templates.module.css`, `user.css`,
+`520`, `560`, `600`, `680`, `699/700`, `760`, `900`, `940`, `960` — in
+`onboarding.css`, `user.css`,
 `open-civera-animation.module.css`, `resume.css` and parts of `globals.css`.
 
 That list is a **ratchet**: it may shrink, never grow. Deleting a value from the CSS

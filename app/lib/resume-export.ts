@@ -18,6 +18,7 @@ type PublishedResumeExportUrls = {
   publicUrl: string;
   textUrl: string;
   pdfUrl: string;
+  pdfActionUrl: string;
   yamlUrl: string;
   cvacUrl: string;
 };
@@ -118,11 +119,13 @@ export function buildPublishedResumeExportUrls(
   const encodedLocale = encodeURIComponent(locale);
 
   const query = `personSlug=${encodedPersonSlug}&publicId=${encodedPublicId}&lang=${encodedLocale}`;
+  const pdfUrl = `/api/resume/export/pdf?${query}`;
 
   return {
     publicUrl: canonicalPublicPath,
     textUrl: `/api/resume/export/text?${query}`,
-    pdfUrl: `/api/resume/export/pdf?${query}`,
+    pdfUrl,
+    pdfActionUrl: `${pdfUrl}&mode=template`,
     yamlUrl: `/api/resume/export/yaml?${query}`,
     cvacUrl: `/api/resume/export/cvac?${query}`,
   };

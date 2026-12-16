@@ -410,7 +410,7 @@ export default function OnboardingClient(props: Props) {
                     return exportUrls ? (
                       <Link
                         className="button button--ghost"
-                        href={exportUrls.pdfUrl}
+                        href={exportUrls.pdfActionUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                       >

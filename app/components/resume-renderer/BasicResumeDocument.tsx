@@ -94,13 +94,12 @@ export function BasicResumeDocument({
 
   let pdfAction: ResumeRenderAction | undefined;
   const printsPdf = usesBrowserPrint(template || normalizedCvStyle.template);
-  if (printsPdf && exportUrls && publicId) {
-    // Outside the public page, window.print() would print the surrounding app.
-    pdfAction = mode === "public" && !embedded && !scrollContainerRef
+  if (exportUrls && publicId) {
+    // Only the standalone LiveCV already renders the resolved publication snapshot.
+    const standalone = mode === "public" && !embedded && !scrollContainerRef;
+    pdfAction = standalone && printsPdf
       ? { label: "PDF", onClick: () => printAsPdf(resume, publicId) }
-      : { label: "PDF", href: `${exportUrls.publicUrl}?lang=${encodeURIComponent(locale)}&print=true` };
-  } else if (exportUrls?.pdfUrl) {
-    pdfAction = { label: "PDF", href: exportUrls.pdfUrl };
+      : { label: "PDF", href: exportUrls.pdfActionUrl, newTab: !standalone };
   } else if (draftPdfEnabled && !printsPdf) {
     pdfAction = { label: "PDF", onClick: () => { void exportPreviewPdf(resume, locale, normalizedCvStyle); } };
   } else {

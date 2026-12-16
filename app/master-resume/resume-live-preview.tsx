@@ -45,6 +45,7 @@ export default function ResumeLivePreview({
 }: Props) {
   const { dictionary } = useAppI18n();
   const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null);
+  const [actualSize, setActualSize] = useState(true);
   const text = dictionary.editor.text;
   const visibleResume = translation ? omitBlankLinkedTranslationSlots(resume) : resume;
 
@@ -92,12 +93,17 @@ export default function ResumeLivePreview({
         <div className="resume-editor-preview-modal" role="dialog" aria-modal="true" aria-label={text["Enlarged CV preview"]}>
           <button type="button" className="resume-editor-preview-modal__backdrop" onClick={onClose} aria-label={text["Close preview"]}></button>
           <div className="resume-editor-preview-modal__body">
-            <button type="button" className="ocv-btn ocv-btn--small resume-editor-preview-modal__close" onClick={onClose}>
-              {text["Close"]}
-            </button>
+            <div className="resume-editor-preview-modal__actions">
+              <button type="button" className="ocv-btn ocv-btn--small resume-editor-preview-modal__zoom" onClick={() => setActualSize(!actualSize)}>
+                {actualSize ? text["Fit to width"] : text["Actual size"]}
+              </button>
+              <button type="button" className="ocv-btn ocv-btn--small" onClick={onClose}>
+                {text["Close"]}
+              </button>
+            </div>
             <div ref={setToolbarHost} data-resume-toolbar />
             <div className="resume-editor-preview-modal__sheet">
-              <A4Sheet mode="flow" title={text["Enlarged CV preview"]} toolbarHost={toolbarHost}>
+              <A4Sheet mode="flow" actualSize={actualSize} title={text["Enlarged CV preview"]} toolbarHost={toolbarHost}>
                 <BasicResumeDocument
                   locale={locale}
                   resume={visibleResume}

@@ -9,7 +9,7 @@ import { readAppDictionary } from "./helpers/app-i18n.mjs";
 test(
   "dashboard browser regression (isolated data/API, real renderer)",
   { skip: process.env.DASHBOARD_BROWSER_TEST !== "1", timeout: 120000 },
-  async () => {
+  async (t) => {
     const require = createRequire(import.meta.url);
     const { webpack } = require("next/dist/compiled/webpack/webpack");
     const { chromium } = await import("playwright");
@@ -75,7 +75,7 @@ test(
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     let browser;
     try {
-      browser = await chromium.launch({ headless: true });
+      browser = await chromium.launch({ headless: true, ignoreDefaultArgs: ["--hide-scrollbars"] });
       const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
       page.setDefaultTimeout(8000);
       async function editSelectionFromSettings() {
@@ -86,6 +86,68 @@ test(
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       const base = `http://127.0.0.1:${server.address().port}`;
+      await t.test("the print sheet keeps desktop columns on one A4 page", async () => {
+        const { PDFParse } = await import("pdf-parse");
+        await page.goto(`${base}/?print`);
+        const root = page.locator(".resume-view-page");
+        await root.evaluate((el) => el.classList.add("resume-print-faithful"));
+        await page.evaluate(() => document.fonts.ready);
+        const columns = () => page.locator(".layout").evaluate((el) =>
+          getComputedStyle(el).gridTemplateColumns.split(" ").map(value => Math.round(parseFloat(value))));
+        const desktop = await columns();
+        await page.emulateMedia({ media: "print" });
+        for (const width of [1440, 390]) {
+          await page.setViewportSize({ width, height: 900 });
+          const data = await page.pdf({ preferCSSPageSize: true, printBackground: true, path: path.join(output, `print-${width}.pdf`) });
+          const pdf = new PDFParse({ data });
+          try {
+            const text = await pdf.getText();
+            assert.equal(text.total, 1);
+            // zoom rounds computed track sizes, so allow 1px either way.
+            const printed = await columns();
+            assert.equal(printed.length, desktop.length);
+            printed.forEach((value, i) => assert.ok(Math.abs(value - desktop[i]) <= 1, `column ${i}: ${value}px vs desktop ${desktop[i]}px`));
+            assert.match(text.text, /Selected profile/);
+          } finally {
+            await pdf.destroy();
+          }
+        }
+      });
+      await page.emulateMedia({ media: "screen" });
+      await t.test("the Personal Hub sheet settles when a classic scrollbar just fits", async () => {
+        await page.setViewportSize({ width: 1440, height: 1100 });
+        await page.goto(`${base}/?hub`);
+        await page.frameLocator("iframe").locator(".resume").waitFor();
+        await page.locator(".resume-preview-frame").evaluate(el => el.style.height = "415px");
+        const widths = await page.locator(".a4-sheet__page").evaluate(async el => {
+          const values = [];
+          for (let i = 0; i < 16; i++) {
+            await new Promise(requestAnimationFrame);
+            values.push(el.clientWidth);
+          }
+          return values.slice(-8);
+        });
+        assert.equal(new Set(widths).size, 1, widths.join(","));
+      });
+      await t.test("enlarged mobile editor exposes a readable, pannable sheet", async () => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(`${base}/?expanded`);
+        const sheet = page.locator(".resume-editor-preview-modal__sheet");
+        const summary = sheet.frameLocator("iframe").locator(".summary-text");
+        await summary.waitFor();
+        const font = await summary.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+        const scale = await sheet.locator("iframe").evaluate(el => el.getBoundingClientRect().width / el.offsetWidth);
+        assert.ok(font * scale >= 14, `effective font ${font * scale}px`);
+        assert.ok(await sheet.evaluate(el => el.scrollWidth > el.clientWidth));
+        await page.getByRole("button", { name: "Fit to width" }).click();
+        await page.waitForFunction(() => {
+          const el = document.querySelector(".resume-editor-preview-modal__sheet");
+          return el.scrollWidth === el.clientWidth;
+        });
+        await page.getByRole("button", { name: "Actual size" }).click();
+        assert.ok(await sheet.evaluate(el => el.scrollWidth > el.clientWidth));
+      });
+      await page.setViewportSize({ width: 1440, height: 1100 });
       await page.goto(base);
       try {
         await page
@@ -143,10 +205,22 @@ test(
         await preview.frameLocator("iframe").locator(".dashboard-thumb__page").evaluate((element) => element.inert),
         true
       );
+      await page.evaluate(() => {
+        const start = document.startViewTransition.bind(document);
+        document.startViewTransition = (update) => start(async () => {
+          await update();
+          const frame = document.querySelector(".dashboard-preset-preview iframe");
+          window.sheetCaptured = Boolean(frame?.contentDocument?.querySelector(".summary-text") &&
+            frame.getBoundingClientRect().width && getComputedStyle(frame).visibility === "visible");
+        });
+      });
       await actionBar.getByRole("button", { name: "Open LiveCV", exact: true }).click();
       const expanded = page.getByRole("dialog", { name: "LiveCV version preview", exact: true });
       await expanded.waitFor();
-      assert.equal(await expanded.frameLocator("iframe").locator('[data-cv-density="compact"]').count(), 1);
+      await expanded.frameLocator("iframe").locator('[data-cv-density="compact"]').waitFor();
+      await page.waitForFunction(() => window.sheetCaptured !== undefined);
+      assert.equal(await page.evaluate(() => window.sheetCaptured), true, "transition captured an empty sheet");
+      assert.match(await expanded.getByRole("link", { name: "PDF", exact: true }).getAttribute("href"), /&mode=template/);
       await expanded.getByRole("button", { name: "Polski", exact: true }).click();
       await expanded.frameLocator("iframe").getByText("Projektantka", { exact: true }).waitFor();
       await expanded.getByRole("button", { name: "English", exact: true }).click();

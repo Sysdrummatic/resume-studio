@@ -38,6 +38,7 @@ export type ResumeRenderAction = {
   disabled?: boolean;
   disabledReason?: string;
   download?: boolean;
+  newTab?: boolean;
 };
 
 export type ResumeRenderChrome = {
