@@ -404,7 +404,7 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
         period: px(10), contactLabel: px(10), contactValue: px(14), meterLabel: px(14), pill: px(12),
       },
       components: {
-        ...screen, timelinePeriodWidth: px(98), listMarkerAccent: true,
+        ...screen, timelinePeriodWidth: px(98), timelinePeriodPaddingTop: px(2), listMarkerAccent: true,
         logoSize: px(72), sectionTitleGap: px(12), sectionTitleSpacing: px(20), timelineGap: px(26),
         timelineDividerWidth: px(1), timelineContentPaddingBottom: px(22), timelinePeriodMinHeight: px(16),
         contactRowGap: px(14), meterListRowGap: px(14), meterItemGap: px(7), pillGap: px(7), pillPaddingY: px(5), pillPaddingX: px(9),
@@ -443,7 +443,7 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
         period: px(10), contactLabel: px(10), contactValue: px(14), meterLabel: px(14), pill: px(12),
       },
       components: {
-        ...screen, timelinePeriodWidth: px(88),
+        ...screen, timelinePeriodWidth: px(88), timelinePeriodPaddingTop: px(3),
         logoSize: px(78), sectionTitleGap: px(10), sectionTitleSpacing: px(18), timelineGap: px(24),
         timelineDividerWidth: px(1), timelineContentPaddingBottom: px(22), timelinePeriodMinHeight: px(16),
         contactRowGap: px(14), meterListRowGap: px(14), meterItemGap: px(7), pillGap: px(7),
@@ -483,7 +483,7 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
         period: px(10), contactLabel: px(9), contactValue: px(12), meterLabel: px(12), pill: px(11),
       },
       components: {
-        ...screen, timelinePeriodWidth: px(116), listMarkerAccent: true, titleColor: "#18343d",
+        ...screen, timelinePeriodWidth: px(116), timelinePeriodPaddingTop: px(4), listMarkerAccent: true, titleColor: "#18343d",
         logoSize: px(72), sectionTitleGap: px(10), sectionTitleSpacing: px(18), timelineGap: px(24),
         timelineDividerWidth: px(1), timelineContentPaddingBottom: px(22), timelinePeriodMinHeight: px(16),
         contactRowGap: px(14), meterListRowGap: px(13), meterItemGap: px(7), pillGap: px(6),

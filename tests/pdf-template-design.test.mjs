@@ -51,6 +51,16 @@ test("sizes and spacing are the template CSS scaled, not Basic's", () => {
   assert.equal(theme.components.logoSize, 72 * 0.625);
 });
 
+test("the period sits as far from the entry top as in the template CSS", async () => {
+  for (const template of TEMPLATES) {
+    const css = await readFile(new URL(`../app/resume/templates/${template}.css`, import.meta.url), "utf8");
+    const rule = css.match(/__period \{[^}]*\}/)[0];
+    assert.match(rule, /align-items: flex-start/, template);
+    const padding = Number(rule.match(/padding-top: (\d+)px/)[1]);
+    assert.equal(themeFor(template).components.timelinePeriodPaddingTop, padding * 0.625, template);
+  }
+});
+
 test("stacked entries are ruled apart, and the header band reaches the top of the sheet", () => {
   for (const template of TEMPLATES) assert.ok(themeFor(template).components.timelineDividerWidth > 0, template);
   for (const template of ["atelier-noir", "terminal-stack"]) assert.ok(themeFor(template).header.bleed, template);

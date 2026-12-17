@@ -207,7 +207,7 @@ export function PdfTimelineItem({
           style={{
             width: periodWidth,
             marginRight: components.timelinePeriodGap,
-            paddingTop: 1.5,
+            paddingTop: components.timelinePeriodPaddingTop,
             fontSize: periodSize,
             fontFamily: typography.families?.mono,
             fontWeight: typography.weights.bold,

@@ -2044,9 +2044,17 @@ img {
   }
 }
 
+/* Invisible rather than removed: if hydration never happens, the CV appears after a few seconds. */
 @media screen and (scripting: enabled) {
   .public-cv-reflow {
-    display: none;
+    visibility: hidden;
+    animation: public-cv-reveal 0s 5s forwards;
+  }
+}
+
+@keyframes public-cv-reveal {
+  to {
+    visibility: visible;
   }
 }
 
@@ -2060,7 +2068,8 @@ img {
   }
 
   .public-cv-reflow {
-    display: block;
+    visibility: visible;
+    animation: none;
   }
 }
 

@@ -156,6 +156,7 @@
   position: absolute;
   width: 98px;
   margin-left: -118px;
+  align-items: flex-start;
   padding-top: 2px;
   color: var(--accent-dark);
   font-family: var(--font-geist-mono), monospace;

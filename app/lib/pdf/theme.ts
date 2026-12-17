@@ -168,6 +168,7 @@ export interface PdfTheme {
     /** Period in its own column left of the entry, instead of above it. */
     timelinePeriodWidth?: number;
     timelinePeriodGap?: number;
+    timelinePeriodPaddingTop?: number;
     /** Summary and GDPR clause ragged right, not justified/centred. */
     proseLeft?: boolean;
     contactLinkAsText?: boolean;

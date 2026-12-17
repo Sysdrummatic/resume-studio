@@ -60,7 +60,7 @@ surface.
 7. **New templates stay inside the reference box.** Every template added from here on keeps
    `--resume-max-width`, so ADR 0014's rule (web length × `PX_TO_PT` = PDF length) applies
    to it. The three older templates keep their web CSS, outside the box; their PDF follows
-   it (#312), `tests/pdf-template-design.test.mjs` compares the two, and the remaining deviations are recorded in `TECH_DEBT.md`.
+   it (#312), `tests/pdf-template-design.test.mjs` compares the two.
 
 ## Consequences
 
