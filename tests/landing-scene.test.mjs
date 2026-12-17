@@ -64,7 +64,7 @@ test("phones get a lighter base and no 3D tiles; the desktop keeps the mockup's 
   assert.equal(entryCount(false), 12);
   assert.equal(entryCount(true), 8);
   assert.equal(pickedEntries(false).length, 6);
-  assert.equal(pickedEntries(true).length, 4);
+  assert.equal(pickedEntries(true).length, 6);
   for (const { narrow, lite } of LAYOUTS) {
     const scene = buildScene(narrow, lite, 11);
     assert.equal(scene.cards.length, entryCount(lite));
@@ -82,7 +82,7 @@ test("the objects play the story the captions tell", () => {
   assert.ok(poseAt(hero, AT.livecv).position[2] > 3, "LiveCV?: the hero file steps up front");
   for (const card of scene.cards) {
     const base = poseAt(card, AT.base);
-    assert.equal(base.texture, 0, "base: the files have become bricks");
+    assert.equal(base.texture, 1, "the print stays visible in the stack");
     assert.ok(base.edges > 0.99);
     assert.equal(alpha(card, "pick"), 1, "the base stays whole when entries are picked");
   }
@@ -199,21 +199,23 @@ test("some transitions are slower: the base building up, the picks going into th
     assert.ok(paceAt(to - 0.4, from) < 0.7, "backward " + to + "->" + from);
   }
   assert.equal(paceAt(AT.start + 0.4, AT.livecv), 1, "the others keep their pace");
-  assert.equal(paceAt(AT.base + 0.4, AT.pick), 1);
+  assert.ok(paceAt(AT.base + 0.4, AT.pick) < 0.7);
   assert.ok(follow(0, 1, 1 / 60, FOLLOW * 0.55) < follow(0, 1, 1 / 60), "a slower pace closes less of the way per frame");
 });
 
-test("the picked entries land on the LiveCV, glow there a moment, then go", () => {
+test("the first strip gives way to its printed row while the last strip is still visible", () => {
   const scene = buildScene(false, false, 11);
   const pick = scene.picks[0];
   const at = (progress) => {
     samplePose(pick, progress);
     return { ...pick.pose, position: [...pick.pose.position] };
   };
-  const landed = at(AT.ready - 0.25);
+  const landed = at(model.pickTiming(0).land);
   const done = at(AT.ready);
   assert.ok(landed.alpha > 0.9, "still there once it has landed");
-  assert.ok(landed.edges === 1 && landed.selected === 1, "glowing teal");
+  assert.equal(landed.selected, 1);
+  assert.equal(at(AT.pick + 0.5).alpha, 0);
+  assert.equal(poseAt(scene.picks.at(-1), AT.pick + 0.5).alpha, 1);
   assert.ok(Math.hypot(...landed.position.map((v, i) => v - done.position[i])) < 0.01, "it has already reached its row");
   assert.equal(done.alpha, 0, "gone when the LiveCV is ready");
 });
@@ -240,4 +242,55 @@ test("the feature tiles hide as slowly as they come out", () => {
   assert.ok(ratio > 0.9 && ratio < 1.1, "hide " + hide + " frames, come out " + out + " frames");
   const back = framesIn(AT.feats, AT.history, AT.feats - 0.56, AT.feats - 0.02);
   assert.ok(back / out > 0.8 && back / out < 1.25, "scrolling back up, they hide as slowly too (" + back + ")");
+});
+
+test("every layout extracts six paper strips, staggered, and fills the matching LiveCV rows", () => {
+  for (const { narrow, lite } of LAYOUTS) {
+    const { cards, picks, sheets } = buildScene(narrow, lite, 6);
+    assert.ok(cards.every((card) => poseAt(card, AT.base).size[2] < 0.04), "thin paper in the base");
+    assert.equal(picks.length, 6);
+    const starts = pickedEntries(lite);
+    assert.ok(starts.every((i) => cards[i]));
+    picks.forEach((pick, i) => {
+      const strip = poseAt(pick, AT.pick);
+      assert.ok(strip.size[0] > strip.size[1] * 4, "a horizontal strip");
+      assert.ok(strip.position[0] < poseAt(cards[starts[i]], AT.pick).position[0], "pulled clear of the stack");
+      assert.equal(strip.alpha, 1);
+      const at = model.pickTiming(i);
+      if (i) assert.ok(at.land > model.pickTiming(i - 1).land);
+      const landing = poseAt(pick, at.land);
+      const page = poseAt(sheets[0], at.land);
+      assert.ok(page.alpha > 0.99);
+      assert.ok(Math.abs(landing.position[0] - page.position[0]) < page.size[0] / 2);
+      assert.ok(Math.abs(landing.position[1] - page.position[1]) < page.size[1] / 2);
+      assert.equal(model.entryInk(i, AT.pick), 0);
+      assert.equal(model.entryInk(i, AT.ready), 1);
+      assert.equal(poseAt(pick, AT.ready).alpha, 0);
+    });
+  }
+});
+
+test("inertia follows travel, settles after braking and resets for a still frame", () => {
+  for (const fps of [20, 60, 120]) {
+    const sheet = buildScene(false, false, 6).sheets[0];
+    samplePose(sheet, AT.ready);
+    model.feelAir(sheet, 0);
+    for (let frame = 0; frame < fps / 2; frame++) {
+      sheet.pose.position[0] += 3 / fps;
+      sheet.pose.position[2] += 1 / fps;
+      model.feelAir(sheet, 1 / fps);
+    }
+    const moving = model.paperBend(sheet);
+    assert.ok(moving.twist < 0);
+    assert.notEqual(moving.top, moving.bottom);
+    model.feelAir(sheet, 1 / fps);
+    assert.ok(Math.abs(model.paperBend(sheet).twist) > 0.01, "trails the stop");
+    for (let frame = 0; frame < fps * 3; frame++) model.feelAir(sheet, 1 / fps);
+    assert.ok(Math.abs(model.paperBend(sheet).twist) < 0.001);
+    sheet.pose.position[1] += 2;
+    model.feelAir(sheet, 1 / fps);
+    model.feelAir(sheet, 0);
+    assert.deepEqual(sheet.air, [0, 0, 0]);
+    assert.deepEqual(sheet.airSpeed, [0, 0, 0]);
+  }
 });

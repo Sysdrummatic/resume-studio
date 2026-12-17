@@ -212,9 +212,9 @@
 }
 
 .box[data-kind="pick"] {
-  --w: 150px;
-  --h: 260px;
-  --d: 22px;
+  --w: 480px;
+  --h: 102px;
+  --d: 1.2px;
 }
 
 .box[data-kind="sheet"],
@@ -691,6 +691,209 @@
   color: var(--ocv-ink);
   font: 500 17cqw / 1 var(--ocv-font-mono);
 }
+
+/* Printed sheets. Only the margins flex, so the document and its row anchors
+   always share one coordinate system. Small overlaps prevent hairline gaps. */
+.box[data-paper] {
+  --ink: var(--lp-paper-accent-ink);
+  --curl-top: 0;
+  --curl-bottom: 0;
+  --twist: 0;
+  transform-style: flat;
+}
+
+.box[data-paper="pf"] { --ink: #484f9b; }
+.box[data-paper="ai"] { --ink: #166377; }
+
+.leaf {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  color: var(--lp-paper-ink);
+  font-family: var(--ocv-font-doc);
+  --stock: linear-gradient(98deg, #ececeb, #fdfcf9 11%, #fff 32%, #f5f4f1 81%, #ececee);
+}
+
+.leaf::before {
+  content: "";
+  position: absolute;
+  inset: 2% 1.2% 4%;
+  box-shadow: 0 2cqw 2cqw rgb(12 22 40 / 19%), 1.8cqw 4cqw 7cqw rgb(16 28 54 / 22%);
+}
+
+.printArea,
+.marginTop,
+.marginFoot,
+.marginTip {
+  position: absolute;
+  width: 100%;
+  background: var(--stock);
+}
+
+.printArea {
+  inset: 6% 0 9%;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 0.12cqw rgb(29 44 59 / 8%);
+}
+
+.printArea::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(174deg, #60708814, transparent 12%, transparent 76%, #56668013),
+    repeating-radial-gradient(ellipse at 30% 70%, #646a7410 0 0.4px, transparent 0.7px 2px);
+  background-size: auto, 11px 17px;
+  opacity: 0.48;
+}
+
+.leaf :is(.marginTop, .marginFoot, .marginTip)::before,
+.leaf :is(.marginTop, .marginFoot, .marginTip)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: black;
+  opacity: calc(var(--light, 0) * 0.3);
+}
+
+.leaf :is(.marginTop, .marginFoot, .marginTip)::after {
+  background: var(--ocv-bg);
+  opacity: var(--fog);
+}
+
+.marginTop {
+  bottom: 93.75%;
+  height: 6.25%;
+  transform-origin: bottom;
+  transform: skewX(calc(9deg * var(--curl-top) + 10deg * var(--twist))) scaleY(calc(1 - 0.07 * var(--curl-top)));
+  clip-path: polygon(0 0, 18% 7%, 53% 3%, 81% 8%, 100% 1%, 100% 100%, 0 100%);
+  box-shadow: inset 1cqw 1cqw 4cqw #50658722;
+}
+
+.marginFoot {
+  top: 90.75%;
+  height: 5.5%;
+  transform-origin: top;
+  transform: skewX(calc(5deg * var(--curl-bottom) + 9deg * var(--twist)));
+  box-shadow: inset 0 1.9cqw 2cqw -2cqw #48597925;
+}
+
+.marginTip {
+  top: 96%;
+  height: 4%;
+  transform-origin: top;
+  transform: translateX(calc(0.65cqw * var(--curl-bottom) + 1.16cqw * var(--twist)))
+    skewX(calc(21deg * var(--curl-bottom) + 14deg * var(--twist))) scaleY(calc(1 - 0.16 * var(--curl-bottom)));
+  clip-path: polygon(0 0, 100% 0, 100% 83%, 89% 98%, 61% 90%, 32% 86%, 0 99%);
+  box-shadow: inset 0 -2cqw 3cqw -1.6cqw #56617644;
+}
+
+.indexMark {
+  position: absolute;
+  right: 0;
+  top: 14%;
+  width: 2.4%;
+  height: 16%;
+  opacity: var(--edge);
+  background: var(--ocv-indigo);
+}
+
+.indexMark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--lp-paper-accent);
+  opacity: var(--sel);
+}
+
+.monogram { display: none; }
+
+.leaf .monogram {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 2.4cqw;
+  right: 8.5cqw;
+  width: 12cqw;
+  height: 12cqw;
+  border: 0.32cqw solid currentColor;
+  border-radius: 50%;
+  color: var(--ink);
+  font-size: 5.3cqw;
+  font-weight: 700;
+  letter-spacing: -0.07em;
+}
+
+.leaf .cv { padding: 1.5cqw 8.5cqw 0; line-height: 1.22; }
+.leaf .cvName { font-size: 8.8cqw; letter-spacing: -0.055em; }
+.leaf .cvRole { font-size: 3.2cqw; font-weight: 700; color: var(--ink); }
+.leaf .cvContact { padding: 1.75cqw 0 0; border-top: 0.31cqw solid var(--lp-paper-ink); border-bottom: 0; margin: 2.5cqw 0 3cqw; }
+.leaf .cvHeading {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  color: var(--ink);
+  font-size: 2.57cqw;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.leaf .cvHeading::after { content: ""; flex: 1; height: 0.17cqw; background: currentColor; opacity: 0.36; }
+.leaf .cvSection { margin-bottom: 3.1cqw; gap: 1.7cqw; }
+.leaf .cvEntry { position: relative; gap: 0.43cqw; }
+.leaf .cvOrg { color: var(--ink); font-size: 2.55cqw; font-weight: 700; }
+.leaf .cvLine {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  font-size: 2.65cqw;
+  line-height: 1.28;
+}
+.box[data-paper="pf"] .cvLine { -webkit-line-clamp: 2; }
+.box[data-paper="pf"] .cvSection { gap: 1.1cqw; margin-bottom: 2.25cqw; }
+.leaf .cvSection[data-type="skill"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.leaf .cvSection[data-type="skill"] .cvHeading { grid-column: 1 / -1; }
+.leaf .cvSection[data-type="skill"] .cvTitle { font-size: 2.55cqw; }
+.leaf .cvSection[data-type="skill"] .cvTitle > span { white-space: normal; }
+.leaf .cvEntry[data-entry]::after {
+  content: "";
+  position: absolute;
+  inset: -0.6cqw;
+  border-left: 0.5cqw solid var(--lp-paper-accent);
+  background: rgb(0 156 138 / 14%);
+  opacity: var(--flash, 0);
+}
+
+.strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px 0 20px;
+  gap: 6px;
+  background: linear-gradient(97deg, #dfede8, #fcfefa 31%, #fafaf7 83%, #e6ece9 96%, #fff);
+  border-left: 8px solid var(--lp-paper-accent);
+  box-shadow: 0 2px 3px #16253828, 2px 10px 24px #16253825;
+  font: 700 27px/1.17 var(--ocv-font-doc);
+  color: var(--lp-paper-ink);
+  letter-spacing: -0.035em;
+}
+.strip > div { min-width: 0; }
+.strip span {
+  display: block;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  color: var(--lp-paper-accent-ink);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.strip b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.strip svg { width: 34px; flex: none; stroke: var(--lp-paper-accent-ink); stroke-width: 1.65; fill: none; }
 
 /* ---------- Labels: pinned beside objects, projected to the screen every frame ---------- */
 

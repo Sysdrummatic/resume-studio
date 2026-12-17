@@ -17,6 +17,11 @@ import {
   distanceFrom,
   faceLight,
   feelAir,
+  paperBend,
+  entryInk,
+  pickTiming,
+  PAPER,
+  lerp,
   fogAt,
   follow,
   FOLLOW,
@@ -36,7 +41,7 @@ import {
   type Vec3,
   type View,
 } from "./scene-model";
-import { versionPath, type SceneCv } from "./scene-cv";
+import { VERSION_PICKS, versionPath, type SceneCv } from "./scene-cv";
 import ShortWindowScreen from "./short-window-screen";
 import { BASE, DEPTH_OF, FACES, FORMATS, K, SceneBox } from "./scene-faces";
 import styles from "../../landing.module.css";
@@ -50,7 +55,6 @@ type Props = Pick<Landing, "hero" | "story" | "features" | "cta"> & {
 };
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
-const FILES = ["CV_final.pdf", "CV_EN_2024.docx", "CV_frontend.pdf", "CV_final_v2.pdf"];
 const CAPTION_TRAVEL = 46;
 const FLOOR_Y = -3.6;
 const CARD_ID = "lp-feature-card";
@@ -152,10 +156,6 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
   const pickedText = (story.scene.picked[new Intl.PluralRules(locale).select(picked)] ?? story.scene.picked.other).replace("{count}", String(picked));
 
   const labelContent: Record<string, ReactNode> = {
-    "file-0": FILES[0],
-    "file-1": FILES[1],
-    "file-3": FILES[2],
-    "file-4": FILES[3],
     base: <b>{story.scene.base}</b>,
     picked: <b>{pickedText}</b>,
     "version-0": (
@@ -212,7 +212,7 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
    * The frame loop (ADR 0026, amended for #290): the page snaps stage by stage, the timeline position
    * follows the scroll as the mockup's does (slower in SLOW_SEGMENTS), and every frame poses the scene there.
    * The loop sleeps once a stage has settled and nothing restless is on screen, off screen,
-   * and on a hidden tab. Only transform and opacity are written.
+   * and on a hidden tab. Row geometry is cached outside the frame loop.
    */
   useEffect(() => {
     const root = rootRef.current;
@@ -234,6 +234,50 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
       }));
       boxes.set(el.dataset.obj as string, { el, faces, last: {} });
     });
+    // Cache untransformed row positions. A locale or font can change line wraps.
+    const print = boxes.get("sheet-0")!.el;
+    const rows = VERSION_PICKS.fe.picks.map((id) => ({
+      el: print.querySelector<HTMLElement>(`[data-entry="${id}"]`),
+      x: 0, y: 0, width: 0,
+    }));
+    function measureRows() {
+      for (const row of rows) {
+        const el = row.el;
+        if (!el) continue;
+        let x = el.offsetWidth / 2;
+        let y = el.offsetHeight / 2;
+        for (let parent: HTMLElement | null = el; parent && parent !== print; parent = parent.offsetParent as HTMLElement | null) {
+          x += parent.offsetLeft;
+          y += parent.offsetTop;
+        }
+        row.x = (x / BASE.sheet[0] - 0.5) * PAPER[0];
+        row.y = (0.5 - y / BASE.sheet[1]) * PAPER[1];
+        row.width = (el.offsetWidth / BASE.sheet[0]) * PAPER[0];
+      }
+    }
+
+    function assemble() {
+      const page = scene.sheets[0].pose;
+      if (page.alpha <= 0) return;
+      scene.picks.forEach(({ pose }, index) => {
+        const row = rows[index];
+        if (!row.el) {
+          pose.alpha = 0;
+          return;
+        }
+        const { fly, land } = pickTiming(index);
+        const ink = entryInk(index, clock.progress);
+        row.el.style.opacity = fixed(ink);
+        row.el.style.setProperty("--flash", fixed(ink * (1 - smooth((clock.progress - land - 0.06) / 0.07))));
+        if (pose.alpha <= 0 || clock.progress < fly) return;
+        const align = smooth((clock.progress - fly) / (land - fly));
+        pose.position[0] += row.x * align;
+        pose.position[1] = lerp(pose.position[1], page.position[1] + row.y, align);
+        pose.size[0] = lerp(pose.size[0], row.width, align);
+        pose.size[1] = lerp(pose.size[1], Math.min(row.width / 5, 0.34), align);
+      });
+    }
+
     const labelEls = new Map<string, HTMLElement>();
     root.querySelectorAll<HTMLElement>("[data-label]").forEach((el) => labelEls.set(el.dataset.label as string, el));
     const captionEls = [...root.querySelectorAll<HTMLElement>("[data-caption]")];
@@ -349,6 +393,12 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
       const base: Vec3 = [BASE[thing.kind][0], BASE[thing.kind][1], DEPTH_OF[thing.kind] * K];
       set(box, "transform", matrix3d(objectMatrix({ ...pose, size }, base, K, airSway(thing))));
       const lit = thing.kind === "tile" && (thing.index === hovered || thing.index === openRef.current);
+      if (thing.sheet) {
+        const bend = paperBend(thing);
+        set(box, "--curl-top", fixed(bend.top));
+        set(box, "--curl-bottom", fixed(bend.bottom));
+        set(box, "--twist", fixed(bend.twist));
+      }
       set(box, "--sel", fixed(pose.selected));
       set(box, "--paper", fixed(pose.texture));
       set(box, "--edge", fixed(lit ? 1 : pose.edges));
@@ -377,6 +427,7 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
         applyMotion(thing, dt, clock);
         if (thing.sheet) feelAir(thing, dt);
       });
+      assemble();
       let nextTrace: string = placeBrowserFrame(scene, clock.progress);
       /* the window is drawn only once the CV has come to rest in the middle (CSS then waits one more second) */
       if (nextTrace === "cycle" && Math.abs(clock.progress - AT.livecv) > SETTLED) nextTrace = "wait";
@@ -570,6 +621,7 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
       stillFrame(true);
     };
     const onLayout = () => {
+      measureRows();
       reaches = [];
       labelWidths.clear();
       cardSize = { open: null, w: 0, h: 0 };
@@ -581,6 +633,7 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
     };
 
     fit();
+    measureRows();
     target = measureTarget();
     clock.progress = Math.round(target * 1000) / 1000;
     clock.intro = reduced.matches || clock.progress > 0.5 ? 1 : 0;
@@ -611,7 +664,7 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
       stageEl.removeEventListener("pointerleave", onPointerLeave);
       reduced.removeEventListener("change", onMotion);
     };
-  }, [featureCount, labels, superset]);
+  }, [cv, featureCount, labels, superset]);
 
   /* Back lifts above the footer only while the footer is on screen (landing.module.css → .nextBack). */
   useEffect(() => {
@@ -678,6 +731,7 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
               <SceneBox
                 key={thing.key}
                 thing={thing}
+                paper
                 cv={cv}
                 feature={thing.kind === "tile" ? features.items[thing.index] : undefined}
               />

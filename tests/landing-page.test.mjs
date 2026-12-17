@@ -132,6 +132,14 @@ for (const locale of ["pl", "en"]) {
     assert.doesNotMatch(html, / style="/, "poses are written at runtime, never rendered as inline styles");
   });
 
+  test(`six selected strips have unique matching LiveCV destinations (${locale})`, async () => {
+    const html = await renderLanding(locale);
+    const strips = Array.from(html.matchAll(/data-strip="([^"]+)"/g), (match) => match[1]);
+    const destinations = Array.from(html.matchAll(/data-entry="([^"]+)"/g), (match) => match[1]);
+    assert.deepEqual(strips, ["r1", "r2", "e1", "k2", "s1", "s3"]);
+    assert.deepEqual(destinations, strips);
+  });
+
   test(`CTAs lead to real routes only (${locale})`, async () => {
     const html = await renderLanding(locale);
     const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));

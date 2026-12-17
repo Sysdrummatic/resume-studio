@@ -109,10 +109,18 @@ It checks the current CSS 3D landing (the old homepage iframe and
 Motion quality itself still needs a look in a real browser. These are local checks,
 not Supabase integration or production validation.
 
-The demo profile is Ariana Holt in the source and all three CVs, in both languages.
-Tiles transfer every 0.52 seconds with a 0.38-second flight, filling entries only
-on arrival. Playback lasts 38 seconds; the later scenes follow the shorter fill
-phase without an added idle pause.
+Check the paper animation manually on desktop and phone in PL and EN, in both themes.
+Scroll or use the stage buttons. Timing follows scroll progress.
+
+1. Watch Ariana Holt’s papers fan out and settle into a stack. The margins should
+   trail the motion, then settle without jitter. Check that the navigation stays clear.
+2. Advance to Selection. Six strips should leave the stack in sequence, showing
+   two roles, education, a course and two skills. The source stack stays intact.
+3. Advance to Your LiveCV. Each strip should turn into the matching printed entry
+   on arrival. Check both skill columns, then reverse direction halfway through
+   the transition and check for duplicated or missing rows.
+4. With reduced motion enabled, jump between Selection and Your LiveCV. Check for
+   six strips at Selection and six printed entries on the completed page.
 
 ## Reporting
 
