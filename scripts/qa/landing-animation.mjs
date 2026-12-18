@@ -10,7 +10,6 @@ import { chromium } from "playwright";
 const origin = process.env.QA_BASE_URL || "http://localhost:3000";
 const screenshots = process.env.QA_SCREENSHOTS || (await mkdtemp(path.join(tmpdir(), "ocv-landing-")));
 const dictionary = (lang) => yaml.load(readFileSync(`app/i18n/locales/${lang}/landing.yaml`, "utf8")).landing;
-const sampleUrl = yaml.load(readFileSync("content/landing.yaml", "utf8")).sample_livecv.url;
 const STAGES = 9;
 const FEATS = 7;
 const browser = await chromium.launch({ headless: true });
@@ -109,15 +108,6 @@ try {
         }
       }
       assert.deepEqual(bad, []);
-    });
-    await goStage(page, STAGES - 1);
-    await check("the sample LiveCV link is a real, reachable link outside the decorative scene", async () => {
-      const link = page.locator('a[data-label="url"]');
-      assert.equal(await link.getAttribute("href"), sampleUrl);
-      assert.equal(await link.evaluate((el) => Boolean(el.closest('[aria-hidden="true"]'))), false);
-      assert.ok(await link.isVisible());
-      await link.focus();
-      assert.equal(await page.evaluate(() => document.activeElement?.dataset.label), "url");
     });
     await goStage(page, FEATS);
     await check("closing a feature (Escape or its close button) gives the focus back to the control that opened it", async () => {

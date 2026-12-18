@@ -270,10 +270,9 @@ tworzyć rewizje i cofać dokumenty kont user/recruiter). Niski priorytet: `is_l
   (nieminifikowany), węzły DOM strony 601 → 1892 (ściany brył i tekst CV na arkuszach). Zmierzyć
   `next build` + `next start`; jeśli DOM boli, łączyć warstwy ścian (światło i mgła) albo
   renderować tekst arkuszy tylko na etapach, na których jest czytelny.
-- **Kartki nie wyginają się.** Makieta (WebGL) wygina arkusz w locie (łuk i fala na
-  krawędzi, sprężyna). Płaszczyzna DOM nie zgina się, więc ta sama sprężyna obraca
-  arkusz o kilka stopni (`airSway` w `scene-model.ts`). Wierniej: arkusz z 3–4 pasków
-  obracanych osobno, kosztem powielenia treści CV na każdym pasku.
+- **Zginanie kartek (#331).** Sprężyna steruje pochyleniem arkusza i ugięciem jego
+  marginesów. Środek pozostaje płaski, aby paski trafiały w zmierzone wiersze CV
+  bez powielania tekstu w DOM.
 
 ## Redesign UI (epik #190): przejściowe długi etapu #288 (stan z 2026-11-19)
 
