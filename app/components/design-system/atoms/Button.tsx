@@ -63,7 +63,7 @@ export const Button: React.FC<ButtonProps> = ({
         display: 'inline-flex',
         alignItems: 'center',
         gap: '6px',
-        borderRadius: '12px', // ze skali radius.button
+        borderRadius: 'var(--ocv-radius-pill)',
         cursor: props.disabled ? 'not-allowed' : 'pointer',
         opacity: props.disabled ? 0.6 : 1,
         fontFamily: 'inherit',

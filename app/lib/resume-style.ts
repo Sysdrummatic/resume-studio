@@ -2,13 +2,41 @@
 type PdfThemeShape = {
   id: string;
   colors: Record<string, string>;
-  typography: { sizes: Record<string, number> };
+  typography: {
+    sizes: Record<string, number>;
+    fontFamily?: string;
+    families?: Record<string, string>;
+    letterSpacing?: Record<string, number>;
+    headingWeight?: number;
+    subheadingWeight?: number;
+    summaryLineHeight?: number;
+    nameLineHeight?: number;
+  };
   spacing: Record<string, number>;
-  layout: { columnGap: number; cardPadding: number; sectionGap: number };
+  layout: {
+    columnGap: number;
+    cardPadding: number;
+    sectionGap: number;
+    mainColumnFlex?: number;
+    sideColumnFlex?: number;
+    sidebarRule?: number;
+  };
+  components: Record<string, number | string | boolean | undefined>;
+  variant?: {
+    layout?: ResumePdfLayout;
+    section?: "card" | "rule";
+    timeline?: "rail" | "stacked";
+    meter?: "dots" | "bars" | "none";
+    meterList?: "row" | "column";
+    headerAlign?: "left" | "center";
+  };
   header?: {
     backgroundColor?: string;
     textColor?: string;
     roleColor?: string;
+    roleAccent?: boolean;
+    roleWeight?: number;
+    roleSpacing?: number;
     logoBackgroundColor?: string;
     logoTextColor?: string;
     logoBorderColor?: string;
@@ -19,6 +47,11 @@ type PdfThemeShape = {
     paddingBottom?: number;
     borderBottomColor?: string;
     borderBottomWidth?: number;
+    marginBottom?: number;
+    logoShadow?: number;
+    logoRing?: { inset: number; color: string };
+    accentBar?: { width: number; height: number };
+    grid?: { size: number; color: string };
   };
 };
 
@@ -37,20 +70,103 @@ type PdfThemeShape = {
 
 export type ResumeTextSize = "small" | "medium" | "large";
 export type ResumeDensity = "compact" | "normal" | "relaxed";
-export type ResumeVisualTemplate = "sample-two-column" | "signal-grid" | "atelier-noir" | "terminal-stack";
-
 export type ResumeTemplatePalette = {
   accent: string;
   accentDark: string;
   accentLight: string;
 };
 
-export const RESUME_TEMPLATE_PALETTES: Record<ResumeVisualTemplate, ResumeTemplatePalette> = {
-  "sample-two-column": { accent: "#009c8a", accentDark: "#007d6c", accentLight: "#e6f4f2" },
-  "signal-grid": { accent: "#2448e8", accentDark: "#17349f", accentLight: "#e9edff" },
-  "atelier-noir": { accent: "#d7a24a", accentDark: "#93651f", accentLight: "#f8ebd2" },
-  "terminal-stack": { accent: "#00a3a3", accentDark: "#006b70", accentLight: "#dcf2f0" },
+export type ResumeTemplateFamily = "standard" | "premium" | "tech" | "bold";
+export type ResumeExperienceFit = "beginner" | "mid" | "senior";
+/** Which PDF page structure renders the template (app/lib/pdf/templates). */
+export type ResumePdfLayout = "two-column" | "two-column-left" | "single-column";
+
+export type ResumePdfMode = "generated" | "print";
+
+type ResumeTemplateDefinition = {
+  id: string;
+  /** Product name; the editor passes it through its text catalogue. */
+  name: string;
+  /** Key under `dashboard.labels`; without it both selectors show `name`. */
+  labelKey?: string;
+  family: ResumeTemplateFamily;
+  experienceFit: readonly ResumeExperienceFit[];
+  bestFor: string;
+  pdfLayout: ResumePdfLayout;
+  /** "generated": react-pdf file. "print": browser print, so the PDF matches the page CSS. */
+  pdfMode: ResumePdfMode;
+  palette: ResumeTemplatePalette;
 };
+
+/**
+ * The only list of CV templates (how to add one: docs/guides/features/cv-templates.md). The id type, the palettes and both selectors
+ * (editor, dashboard) derive from it.
+ *
+ * Saved CV versions store the id as JSON and `normalizeResumeStyle` falls back
+ * to the default for an id it does not know, so an entry may be added but never
+ * renamed or removed.
+ */
+export const RESUME_TEMPLATES = [
+  {
+    id: "sample-two-column",
+    name: "Basic",
+    labelKey: "template_sample_two_column",
+    family: "standard",
+    experienceFit: ["beginner", "mid", "senior"],
+    bestFor: "Any role and seniority",
+    pdfLayout: "two-column",
+    pdfMode: "generated",
+    palette: { accent: "#009c8a", accentDark: "#007d6c", accentLight: "#e6f4f2" },
+  },
+  {
+    id: "signal-grid",
+    name: "Signal Grid",
+    labelKey: "template_signal_grid",
+    family: "standard",
+    experienceFit: ["mid", "senior"],
+    bestFor: "Product, data, research, engineering",
+    pdfLayout: "two-column",
+    pdfMode: "generated",
+    palette: { accent: "#2448e8", accentDark: "#17349f", accentLight: "#e9edff" },
+  },
+  {
+    id: "atelier-noir",
+    name: "Atelier Noir",
+    labelKey: "template_atelier_noir",
+    family: "premium",
+    experienceFit: ["senior"],
+    bestFor: "Leadership, strategy, creative technology",
+    pdfLayout: "two-column",
+    pdfMode: "generated",
+    palette: { accent: "#d7a24a", accentDark: "#93651f", accentLight: "#f8ebd2" },
+  },
+  {
+    id: "terminal-stack",
+    name: "Terminal Stack",
+    labelKey: "template_terminal_stack",
+    family: "tech",
+    experienceFit: ["beginner", "mid", "senior"],
+    bestFor: "Software engineering, platform, data",
+    pdfLayout: "two-column",
+    pdfMode: "generated",
+    palette: { accent: "#00a3a3", accentDark: "#006b70", accentLight: "#dcf2f0" },
+  },
+] as const satisfies readonly ResumeTemplateDefinition[];
+
+export type ResumeVisualTemplate = (typeof RESUME_TEMPLATES)[number]["id"];
+type GeneratedTemplate = Extract<(typeof RESUME_TEMPLATES)[number], { pdfMode: "generated" }>["id"];
+
+export const RESUME_TEMPLATE_PALETTES = Object.fromEntries(
+  RESUME_TEMPLATES.map((template) => [template.id, template.palette]),
+) as Record<ResumeVisualTemplate, ResumeTemplatePalette>;
+
+export function getResumeTemplate(id: ResumeVisualTemplate) {
+  return RESUME_TEMPLATES.find((template) => template.id === id) ?? RESUME_TEMPLATES[0];
+}
+
+export function usesBrowserPrint(id: ResumeVisualTemplate): id is Exclude<ResumeVisualTemplate, GeneratedTemplate> {
+  return (getResumeTemplate(id).pdfMode as ResumePdfMode) === "print";
+}
 
 export type ResumeStyleSettings = {
   template: ResumeVisualTemplate;
@@ -59,6 +175,7 @@ export type ResumeStyleSettings = {
   density: ResumeDensity;
   sectionDividers: boolean;
   headerPhoto: boolean;
+  /** Persisted key controlling the entire QR section, including custom codes. */
   liveLinkQr: boolean;
 };
 
@@ -93,7 +210,7 @@ export const DENSITY_SCALE: Record<ResumeDensity, number> = {
 
 const TEXT_SIZES: ResumeTextSize[] = ["small", "medium", "large"];
 const DENSITIES: ResumeDensity[] = ["compact", "normal", "relaxed"];
-const VISUAL_TEMPLATES: ResumeVisualTemplate[] = ["sample-two-column", "signal-grid", "atelier-noir", "terminal-stack"];
+const VISUAL_TEMPLATES: ResumeVisualTemplate[] = RESUME_TEMPLATES.map((template) => template.id);
 
 function asBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
@@ -115,6 +232,31 @@ function mixHexColor(color: string, target: string, targetWeight: number): strin
   const targetChannels = channels(target);
   const mixed = sourceChannels.map((source, index) => Math.round(source + (targetChannels[index] - source) * targetWeight));
   return `#${mixed.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** WCAG 2.x relative luminance of a `#rrggbb` colour. */
+function relativeLuminance(color: string): number {
+  const [red, green, blue] = [1, 3, 5].map((offset) => {
+    const channel = Number.parseInt(color.slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+export function contrastRatio(foreground: string, background: string): number {
+  const [lighter, darker] = [relativeLuminance(foreground), relativeLuminance(background)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * The text colour for a surface painted in a user-chosen accent. The accent is
+ * an arbitrary hex, so white cannot be assumed. One of pure white and pure
+ * black always clears WCAG AA (4.5:1): white does up to a luminance of 0.183,
+ * black from 0.175. An off-black would leave mid-greys such as #777777 with
+ * neither.
+ */
+export function readableTextOn(background: string): "#ffffff" | "#000000" {
+  return contrastRatio("#ffffff", background) >= contrastRatio("#000000", background) ? "#ffffff" : "#000000";
 }
 
 function getAccentPalette(template: ResumeVisualTemplate, accentColor: string): ResumeTemplatePalette {
@@ -202,27 +344,114 @@ export function resumeStyleDataAttributes(style: ResumeStyleSettings): Record<st
 }
 
 function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template: ResumeVisualTemplate): T {
-  if (template === DEFAULT_RESUME_STYLE.template) return theme;
+  if (usesBrowserPrint(template) || template === "sample-two-column") return theme;
 
-  const themes: Record<Exclude<ResumeVisualTemplate, "sample-two-column">, Pick<PdfThemeShape, "id" | "colors"> & { header: NonNullable<PdfThemeShape["header"]> }> = {
+  type TemplateTheme = Pick<PdfThemeShape, "id" | "colors"> & {
+    header: NonNullable<PdfThemeShape["header"]>;
+    variant?: PdfThemeShape["variant"];
+    /** Overrides on top of the base tokens; geometry lives here, never in `variant` (ADR 0027). */
+    components?: PdfThemeShape["components"];
+    cardPadding?: number;
+    sizes?: Record<string, number>;
+    /** See `columns()`. */
+    layout?: ReturnType<typeof columns>;
+    typography?: Omit<PdfThemeShape["typography"], "sizes">;
+  };
+  /** Web CSS px to PDF points; PX_TO_PT in pdf/theme.ts, which this file cannot import. */
+  const px = (value: number) => value * 0.625;
+  /**
+   * The template's CSS grid: `main fr, side fr` with `gap`, and the sidebar's
+   * padding-left (`inset`) behind its rule. The flex weights are the two text
+   * widths in CSS px on the 861.7px the A4 sheet holds.
+   */
+  const columns = (gap: number, inset: number, main: number, side: number, sectionGap: number) => {
+    const free = 861.74 - gap;
+    return {
+      columnGap: px(gap + inset),
+      sectionGap: px(sectionGap),
+      mainColumnFlex: (free * main) / (main + side),
+      sideColumnFlex: (free * side) / (main + side) - inset,
+      sidebarRule: px(inset),
+    };
+  };
+  /** Shared by the three: ragged prose, dark contact links, square QR card, uppercase labels. */
+  const screen = { proseLeft: true, contactLinkAsText: true, contactLabelUppercase: true, qrRadius: 0, timelinePeriodGap: px(20), listMarkerInIndent: true };
+  const themes: Record<Exclude<GeneratedTemplate, "sample-two-column">, TemplateTheme> = {
     "signal-grid": {
       id: "cv-signal-grid",
       colors: {
         accent: "#2448e8", accentDark: "#17349f", accentLight: "#e9edff", text: "#15201c", muted: "#63706b",
         cardBg: "#ffffff", border: "#ccd6d1", pageBg: "#ffffff", pillBg: "#fbfcfb", meterDotInactive: "#dfe4e1", qrCardBg: "#ffffff",
+        rule: "#95a29d",
       },
-      header: { logoBackgroundColor: "#d7ef66", logoTextColor: "#15201c", logoBorderColor: "#15201c", logoBorderWidth: 0.625, logoBorderRadius: 0 },
+      header: {
+        logoBackgroundColor: "#d7ef66", logoTextColor: "#15201c", logoBorderColor: "#15201c", logoBorderWidth: 0.625, logoBorderRadius: 0,
+        paddingBottom: 18.75, borderBottomColor: "#15201c", borderBottomWidth: 0.625, marginBottom: px(44),
+        roleAccent: true, roleWeight: 700, roleSpacing: 0.01, logoShadow: px(4), accentBar: { width: px(118), height: px(4) },
+      },
+      typography: {
+        fontFamily: "Geist", families: { mono: "GeistMono" }, letterSpacing: { display: -0.055, title: -0.02, entryTitle: -0.025, label: 0.08 },
+        subheadingWeight: 700, summaryLineHeight: 1.56, nameLineHeight: 0.98,
+      },
+      // signal-grid.css: two columns, no card surface, hairline under section titles, period above
+      // the entry, square 12x4 section marker and 12x3 meter dashes. Every value is the web pixel
+      // value times PX_TO_PT (0.625).
+      variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" },
+      cardPadding: 0,
+      layout: columns(48, 30, 1.68, 0.7, 38),
+      sizes: {
+        xl: px(48), role: px(15), logo: px(23), lg: px(16), lgSidebar: px(15), md: px(19), summary: px(18), subheading: px(13),
+        period: px(10), contactLabel: px(10), contactValue: px(14), meterLabel: px(14), pill: px(12),
+      },
+      components: {
+        ...screen, timelinePeriodWidth: px(98), timelinePeriodPaddingTop: px(2), listMarkerAccent: true,
+        logoSize: px(72), sectionTitleGap: px(12), sectionTitleSpacing: px(20), timelineGap: px(26),
+        timelineDividerWidth: px(1), timelineContentPaddingBottom: px(22), timelinePeriodMinHeight: px(16),
+        contactRowGap: px(14), meterListRowGap: px(14), meterItemGap: px(7), pillGap: px(7), pillPaddingY: px(5), pillPaddingX: px(9),
+        sectionDotSize: 7.5, sectionDotHeight: 2.5, sectionDotRadius: 0,
+        sectionRuleWidth: 0.625, sectionRuleGap: 6.875,
+        timelineRailWidth: 0, timelineContentPaddingX: 0, timelineContentPaddingY: 0,
+        meterDotSize: 7.5, meterDotHeight: 1.875, meterDotRadius: 0, meterDotGap: 2.5,
+        pillRadius: 0, pillBorderColor: "#ccd6d1", pillTextColor: "#15201c",
+      },
     },
     "atelier-noir": {
       id: "cv-atelier-noir",
       colors: {
         accent: "#d7a24a", accentDark: "#93651f", accentLight: "#f8ebd2", text: "#25222a", muted: "#726e76",
         cardBg: "#fbf9f5", border: "#ddd7cd", pageBg: "#fbf9f5", pillBg: "#fbf9f5", meterDotInactive: "#c8c2ba", qrCardBg: "#fbf9f5",
+        rule: "#ddd7cd",
       },
       header: {
         backgroundColor: "#25232b", textColor: "#ffffff", roleColor: "#d9d3c8", logoBackgroundColor: "#2c2933", logoTextColor: "#d7a24a",
         logoBorderColor: "#d7a24a", logoBorderWidth: 0.625, logoBorderRadius: 24.375, bleed: true, paddingTop: 31.25, paddingBottom: 21.25,
-        borderBottomColor: "#d7a24a", borderBottomWidth: 1.875,
+        borderBottomColor: "#d7a24a", borderBottomWidth: 1.875, marginBottom: px(46),
+        logoRing: { inset: px(5), color: "#5c4b39" }, roleSpacing: 0.035,
+      },
+      typography: {
+        fontFamily: "Geist",
+        families: { logo: "Fraunces", display: "Fraunces", title: "Fraunces", entryTitle: "Fraunces", summary: "Fraunces", mono: "GeistMono" },
+        letterSpacing: { display: -0.045, title: -0.02, label: 0.08 },
+        headingWeight: 500, subheadingWeight: 700, summaryLineHeight: 1.58, nameLineHeight: 0.96,
+      },
+      // atelier-noir.css (values are web px x 0.625).
+      variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" },
+      cardPadding: 0,
+      layout: columns(46, 28, 1.62, 0.72, 34),
+      sizes: {
+        xl: px(50), role: px(14), logo: px(25), lg: px(21), lgSidebar: px(18), md: px(20), summary: px(18), subheading: px(14),
+        period: px(10), contactLabel: px(10), contactValue: px(14), meterLabel: px(14), pill: px(12),
+      },
+      components: {
+        ...screen, timelinePeriodWidth: px(88), timelinePeriodPaddingTop: px(3),
+        logoSize: px(78), sectionTitleGap: px(10), sectionTitleSpacing: px(18), timelineGap: px(24),
+        timelineDividerWidth: px(1), timelineContentPaddingBottom: px(22), timelinePeriodMinHeight: px(16),
+        contactRowGap: px(14), meterListRowGap: px(14), meterItemGap: px(7), pillGap: px(7),
+        sectionDotSize: 4.375, sectionDotHeight: 4.375, sectionDotRadius: 0, sectionDotRotation: 45,
+        sectionRuleWidth: 0.625, sectionRuleGap: 7.5,
+        timelineRailWidth: 0, timelineContentPaddingX: 0, timelineContentPaddingY: 0,
+        meterDotSize: 8.125, meterDotHeight: 1.875, meterDotRadius: 0,
+        pillRadius: 0, pillUnderline: true, pillBorderColor: "#cfb98e", pillTextColor: "#25222a", pillPaddingX: 0, pillPaddingY: 2.5,
       },
     },
     "terminal-stack": {
@@ -230,18 +459,54 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
       colors: {
         accent: "#00a3a3", accentDark: "#006b70", accentLight: "#dcf2f0", text: "#13262e", muted: "#5c727b",
         cardBg: "#fbfcfd", border: "#cad7da", pageBg: "#fbfcfd", pillBg: "#fbfcfd", meterDotInactive: "#c8d4d8", qrCardBg: "#fbfcfd",
+  rule: "#cad7da",
       },
       header: {
         backgroundColor: "#10252d", textColor: "#ffffff", roleColor: "#82e4da", logoBackgroundColor: "#163a44", logoTextColor: "#82e4da",
         logoBorderColor: "#48bbb8", logoBorderWidth: 0.625, logoBorderRadius: 0, bleed: true, paddingTop: 28.75, paddingBottom: 18.75,
-        borderBottomColor: "#00a3a3", borderBottomWidth: 1.875,
+        borderBottomColor: "#00a3a3", borderBottomWidth: 1.875, marginBottom: px(44),
+        logoRing: { inset: px(5), color: "#1c464c" }, grid: { size: px(24), color: "#162f36" },
+        roleWeight: 700, roleSpacing: 0.015,
+      },
+      typography: {
+        fontFamily: "GeistMono",
+        families: { display: "Geist", summary: "Geist", entryTitle: "Geist", list: "Geist", title: "GeistMono", mono: "GeistMono" },
+        letterSpacing: { display: -0.055, title: 0.025, entryTitle: -0.02, label: 0.07 },
+        subheadingWeight: 700, summaryLineHeight: 1.58, nameLineHeight: 0.98,
+      },
+      // terminal-stack.css (values are web px x 0.625).
+      variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" },
+      cardPadding: 0,
+      layout: columns(44, 28, 1.7, 0.7, 34),
+      sizes: {
+        xl: px(46), role: px(14), logo: px(22), lg: px(13), lgSidebar: px(12), md: px(19), summary: px(17), subheading: px(12),
+        period: px(10), contactLabel: px(9), contactValue: px(12), meterLabel: px(12), pill: px(11),
+      },
+      components: {
+        ...screen, timelinePeriodWidth: px(116), timelinePeriodPaddingTop: px(4), listMarkerAccent: true, titleColor: "#18343d",
+        logoSize: px(72), sectionTitleGap: px(10), sectionTitleSpacing: px(18), timelineGap: px(24),
+        timelineDividerWidth: px(1), timelineContentPaddingBottom: px(22), timelinePeriodMinHeight: px(16),
+        contactRowGap: px(14), meterListRowGap: px(13), meterItemGap: px(7), pillGap: px(6),
+        sectionDotSize: 8.75, sectionDotHeight: 1.875, sectionDotRadius: 0,
+        sectionRuleWidth: 0.625, sectionRuleGap: 6.875,
+        timelineRailWidth: 0, timelineContentPaddingX: 0, timelineContentPaddingY: 0,
+        meterDotSize: 7.5, meterDotHeight: 1.875, meterDotRadius: 0, meterDotGap: 2.5,
+        pillRadius: 0, pillBorderColor: "#b8cdd1", pillPaddingX: 5, pillPaddingY: 3.125,
       },
     },
   };
 
-  const selected = themes[template as Exclude<ResumeVisualTemplate, "sample-two-column">];
-  if (!selected) return theme;
-  return { ...theme, id: selected.id, colors: { ...theme.colors, ...selected.colors }, header: selected.header };
+  const selected = themes[template];
+  return {
+    ...theme,
+    id: selected.id,
+    colors: { ...theme.colors, ...selected.colors },
+    header: selected.header,
+    ...(selected.variant ? { variant: selected.variant } : null),
+    ...(selected.components ? { components: { ...theme.components, ...selected.components } } : null),
+    typography: { ...theme.typography, ...selected.typography, sizes: { ...theme.typography.sizes, ...selected.sizes } },
+    layout: { ...theme.layout, ...selected.layout, ...(selected.cardPadding !== undefined ? { cardPadding: selected.cardPadding } : null) },
+  };
 }
 
 /**
@@ -267,8 +532,15 @@ export function applyResumeStyleToTheme<T extends PdfThemeShape>(theme: T, style
         borderBottomColor: templateTheme.header.borderBottomColor === defaultAccent ? palette.accent : templateTheme.header.borderBottomColor,
       }
     : templateTheme.header;
+  const defaultDetails = normalizedStyle.headerPhoto && normalizedStyle.liveLinkQr && normalizedStyle.sectionDividers;
   const styledTheme = {
     ...templateTheme,
+    components: {
+      ...templateTheme.components,
+      hideInitials: !normalizedStyle.headerPhoto,
+      hideQrCodes: !normalizedStyle.liveLinkQr,
+      ...(!normalizedStyle.sectionDividers ? { sectionRuleWidth: 0 } : null),
+    },
     colors: {
       ...templateTheme.colors,
       accent: palette.accent,
@@ -280,7 +552,7 @@ export function applyResumeStyleToTheme<T extends PdfThemeShape>(theme: T, style
   const text = TEXT_SIZE_SCALE[normalizedStyle.textSize];
   const space = DENSITY_SCALE[normalizedStyle.density];
   if (text === 1 && space === 1) {
-    return (normalizedStyle.accentColor === RESUME_TEMPLATE_PALETTES[normalizedStyle.template].accent ? templateTheme : styledTheme) as T;
+    return (defaultDetails && normalizedStyle.accentColor === defaultAccent ? templateTheme : styledTheme) as T;
   }
 
   const scaleAll = <V extends Record<string, number>>(values: V, factor: number): V =>

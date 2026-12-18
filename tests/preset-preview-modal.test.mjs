@@ -69,16 +69,18 @@ const dependencies = {
       },
     }),
   },
-  "../lib/resume-style": { normalizeResumeStyle: () => ({}), presetStyleSource: (preset, document) => preset ?? document },
+  "../lib/resume-style": { RESUME_TEMPLATES: [], normalizeResumeStyle: () => ({}), presetStyleSource: (preset, document) => preset ?? document },
   "../components/status-toast": {
     StatusToast: () => null,
     useStatusToast: () => ({ toast: null, showToast() {}, closeToast() {} }),
   },
   "../components/PublishSavedVersionModal": () => null,
   "../components/PublicationLanguageFields": { default: () => null, validatePublicationLanguages: () => null },
+  "../components/resume-renderer/A4Sheet": { A4Sheet: ({ children }) => createElement("div", { "data-testid": "a4-sheet" }, children) },
   "../components/resume-renderer/BasicResumeDocument": {
     BasicResumeDocument: ({ resume }) => createElement("div", { "data-testid": "basic-resume-document" }, resume.summary[0]?.description || ""),
   },
+  "../components/design-system/primitives": await import("../app/components/design-system/primitives/index.ts"),
   "./dashboard-model": { summarizeMasterResume: () => "", filterDashboardPresets: (presets) => presets, getSelectedDashboardPreset: () => null, mergePreset: (presets) => presets },
   "lucide-react": new Proxy({}, { get: () => () => null }),
 };

@@ -23,6 +23,8 @@ admin:
     "Display name": Display name
     "Role": Role
     "Status": Status
+    "Active": Active
+    "Inactive": INActive
     "Test user": Test user
     "OCV Staff": OpenCiVera staff
     "Storage": Storage

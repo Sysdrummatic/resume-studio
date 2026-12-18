@@ -30,8 +30,8 @@ page-break control, and hardcoded styles disconnected from the design token syst
    from theme at render time. Shared card/dot-meter/pill primitives live in
    `app/lib/pdf/primitives.tsx`.
 
-4. **Page-break strategy** (`app/lib/pdf/pagination.ts`, `app/lib/pdf/metrics.ts`): each
-   entry renders `wrap={false}` so an employer or a degree is never split. `minPresenceAhead`
+4. **Page-break strategy** (`app/lib/pdf/pagination.ts`, `app/lib/pdf/metrics.ts`): ordinary
+   entries render `wrap={false}` to keep each employer or degree together. `minPresenceAhead`
    is deliberately **not** used to protect section headings: react-pdf gates that branch on
    `previousElements.length > 0`, and a heading is its card's first child, so it never fires
    at any value. `PdfSectionCard` binds the heading and the first entry into one
@@ -40,8 +40,9 @@ page-break control, and hardcoded styles disconnected from the design token syst
 
    The exception: `wrap={false}` does not fall back to splitting when a node is taller than a
    page — react-pdf warns and draws the overflow off the sheet. `planTimelineSection()`
-   therefore estimates each entry's height and sets `allowSplit` for one that cannot fit, and
-   withholds the heading binding when the entry plus the heading would not fit. Heights are
+   counts the heading against the first entry's page budget. If the pair exceeds a page,
+   the first entry can split and the heading reserves introductory lines with it. Subsequent
+   entries can split only if they exceed a page on their own. Heights are
    estimated because react-pdf exposes no measurement API; the estimate counts forced
    newlines separately and measures each line with the real font, and errs tall on purpose.
 
@@ -57,19 +58,24 @@ page-break control, and hardcoded styles disconnected from the design token syst
 
    **Cards with no schema bound.** Nothing caps the length of a summary or the number of
    contacts, skills, languages, tech-stack entries or interests, so any of those cards can
-   exceed a page on its own. Each calls `planCard()` with an estimated content height:
-   content that fits keeps `wrap={false}` and moves whole to the next page exactly as before —
-   the printed result for an ordinary CV is unchanged — and only content that cannot fit any
-   page unlocks splitting and drops the heading binding. `PdfPersonalInfo` additionally drops
-   the binding for a single over-long contact value, which was the one node that could still
-   land inside an unsplittable wrapper.
+   exceed a page on its own. The default `planCard()` keeps a card whole when it fits. A stacked
+   list of at least four skills or languages can break between rows when its estimated
+   height exceeds one third of the usable page and each row is shorter than that limit.
+   Keep the first two and last two rows together. The Basic grid keeps its wrapping rows.
+   Contact details keep the first row with the heading unless it is oversized.
+
+   **Oversized entries (2026-12-15).** If binding a complete first entry would overflow,
+   reserve space for introductory lines in the heading's unbreakable box and return it
+   via a negative bottom margin. Within a splittable job or degree keep the bullet
+   with its entire item when it fits on a sheet. A longer highlight can break after
+   its first line. Keep the final line visible and preserve text extraction.
 
    **Measurement is linear.** `characterWidths()` shapes a string once and sums glyph
    advances. Measuring a growing prefix per character, as breaking a long token used to,
    cost ~1.9s of blocked event loop for a 64k-character field before rendering even began —
    on a public route whose only other protection is a per-process rate limiter.
 
-5. **Font embedding**: Space Grotesk **static** instances from `public/fonts/`
+5. **Font embedding** (templates other than Basic also use static Geist and Geist Mono, ADR 0027): Space Grotesk **static** instances from `public/fonts/`
    (`SpaceGrotesk-{Regular,Medium,Bold}.ttf`, OFL) registered for 400/500/700 in
    `engine-react-pdf.ts`. Not the variable font: `Font.register` picks a file per weight and
    does not instance a variation axis, so every weight embedded the variable file's default
@@ -118,6 +124,15 @@ page-break control, and hardcoded styles disconnected from the design token syst
   reproduces them as white cards on the tinted page rather than substituting a border, which
   reads far harder than the shadow it would replace.
 
+## Browser-print templates (2026-12-08)
+
+Templates with `pdfMode: "print"` in `RESUME_TEMPLATES` do not use react-pdf. Their PDF
+button opens the browser print dialog, so arbitrary template CSS reaches the PDF. The
+engine and the parity contract below apply to `pdfMode: "generated"` templates only. This
+adds no server-side Chromium, so [ADR 0015](0015-vercel-puppeteer-pdf-migration.md) stands.
+`/api/resume/export/pdf` still returns the generated layout when called directly.
+See [Adding a CV template](../guides/features/cv-templates.md).
+
 ## Web/PDF parity contract
 
 `factor = usable A4 width / web layout width` admits **one** declared value, so only one of
@@ -135,6 +150,26 @@ broke about 20% early. Two suites hold the contract — `tests/pdf-web-style-par
 asserts the tokens and the container against `resume.css`, and
 `tests/pdf-render-geometry.test.mjs` renders PDFs and measures the operators in the content
 stream, because token-level tests passed while the output rendered wrong.
+
+## Desktop preview and LiveCV (2026-12-15, #312)
+
+A same-origin worker lays out the selected document locally with the same `CvPdfDocument`,
+theme, font store and `@react-pdf/layout` version as the export. Keep the layout dependency
+in sync with the renderer. The worker sends page dimensions, rectangles, text lines and
+QR paths to `SheetPages`. The client renders scalable SVG with selectable text and sanitized
+links. Extend the drawing code and the real PDF comparison test when adding new primitives.
+Browser and PDF rasterizers may smooth strokes and glyphs differently.
+
+Mounted sheets with identical normalized content, locale and style share a single layout in
+their browser tab. A thumbnail draws page one and the full preview can reuse all pages.
+The last subscriber releases the result and terminates any unfinished worker. The worker
+preloads the active template's font families for measurement. No document cache is written
+to browser storage. A failed worker leaves HTML visible and allows a subsequent retry.
+
+Previewing sends no CV data to an export endpoint. The dashboard renders the current selection.
+LiveCV and published downloads read the immutable snapshot. The existing draft export gate
+still applies. HTML remains available during loading and on worker failure. Full phone views
+use responsive HTML. Screen width never changes the generated PDF.
 
 ## Implementation Checklist
 
