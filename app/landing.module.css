@@ -5,8 +5,7 @@
  * the mockup's timeline (scene-model.ts). Only transform and opacity change per frame; the
  * box faces read their light, fog, selection and print from custom properties.
  *
- * Phone layouts: stacked (max-width: 767px) and side
- * (orientation: landscape) and (max-height: 560px), on a phone or a short computer window.
+ * The scene stacks above the copy on portrait screens and sits beside it in short landscape windows.
  */
 
 @property --lp-trace {
@@ -71,6 +70,9 @@
 }
 
 .stage {
+  --copy-width: min(40vw, 520px);
+  --hero-width: min(48vw, 700px);
+  --copy-edge: calc(var(--lp-gut) + var(--copy-width));
   position: sticky;
   top: var(--app-header-height);
   z-index: 1;
@@ -105,6 +107,15 @@
   z-index: 2;
   pointer-events: none;
   background: linear-gradient(70deg, var(--ocv-bg) 32%, transparent 60%);
+}
+
+/* Keep the paper and its labels clear of the veil once the text column ends. */
+.stage[data-stage="0"] {
+  --copy-edge: calc(var(--lp-gut) + var(--hero-width));
+}
+
+.stage[data-layout="wide"]:is([data-stage="0"], [data-stage="1"], [data-stage="2"], [data-stage="3"], [data-stage="4"])::after {
+  background: linear-gradient(90deg, var(--ocv-bg) var(--copy-edge), transparent calc(var(--copy-edge) + 16px));
 }
 
 /* ---------- Scene ---------- */
@@ -1004,6 +1015,16 @@ h1.title > span {
   }
 }
 
+@media (min-width: 768px) and (orientation: landscape) and (height > 560px) {
+  .caption:is([data-stage="livecv"], [data-stage="base"], [data-stage="pick"], [data-stage="ready"]) {
+    width: var(--copy-width);
+  }
+
+  .captionStart {
+    width: var(--hero-width);
+  }
+}
+
 .lead {
   max-width: 46ch;
   margin: 0;
@@ -1287,7 +1308,7 @@ h1.title > span {
 /* Rail on wide screens (2026-12-03): no boxes behind the labels, and only the current stage is named
    until the pointer or focus reaches the rail, so the labels stop sitting on top of the sheets.
    Phones already show the rail as dashes. */
-@media (min-width: 768px) {
+@media (min-width: 980px) and (orientation: landscape) {
   .rail button {
     background: none;
   }
@@ -1614,9 +1635,21 @@ h1.title > span {
   }
 }
 
-@media (max-width: 767px) and (max-height: 620px) {
+@media (max-width: 767px) and (max-height: 700px) {
   .captionStart .lead {
     display: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 979px) and (orientation: landscape) {
+  .caption {
+    gap: 10px;
+    bottom: var(--lp-rest);
+  }
+
+  .actions .button {
+    padding-inline: 12px;
+    font-size: 0.84375rem;
   }
 }
 
@@ -1679,8 +1712,8 @@ h1.title > span {
   }
 }
 
-/* Both phone layouts: the rail becomes one row naming the stage on screen; features are cards you swipe. */
-@media (max-width: 767px), (orientation: landscape) and (max-height: 560px) {
+/* A horizontal rail leaves the full width for the scene on tablets and compact screens. */
+@media (max-width: 979px), (orientation: portrait), (orientation: landscape) and (max-height: 560px) {
   .rail {
     top: 10px;
     right: auto;
@@ -1719,7 +1752,9 @@ h1.title > span {
   .railOn button::after {
     transform: none;
   }
+}
 
+@media (max-width: 767px), (orientation: landscape) and (max-height: 560px) {
   .caption[data-stage="feats"] > .lead {
     display: none;
   }

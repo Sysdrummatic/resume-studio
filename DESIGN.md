@@ -281,7 +281,7 @@ lines (`grid-column: 1 / 8`) on wide product surfaces.
 **Landing (#290, replaces the 2026-10-02 master composition):** one pinned CSS 3D
 stage under the shared header, full bleed. Captions sit bottom left (32px gutter from
 768px, 16px below) behind a left veil; the scene shows toward the right; the stage
-rail sits on the right (a single row at the top on phones). The landing's own footer
+rail sits on the right in wide landscape windows and across the top on compact and portrait screens. The landing's own footer
 comes after the pinned story: it shows only when the visitor scrolls on from the last stage
 ("Get started"), never during the transition into it (was frosted glass over the end of the
 story until 2026-12-04). See Motion → Landing story.
@@ -309,7 +309,7 @@ Route changes crossfade the content with a small rise while the header stays
 Body / paragraphs:     54–65ch     (never wider)
 Long-form prose:       64–72ch
 Supporting / captions: 44–48ch
-Display headings:      15–18ch     (product; landing captions are capped at 520–640px)
+Display headings:      15–18ch     (product; landing captions are capped at 520–700px)
 ```
 
 Caps go on the element in `ch`, not on the grid column — the column defines
@@ -333,11 +333,12 @@ and `landing.module.css`. Do not add values between these steps:
 `app/components/app-header-navigation.tsx`. In JS/TS **import it**; in CSS write
 `(min-width: 980px)` literally — never redefine the number in a constant of your own.
 
-The landing's compact layouts use `(max-width: 767px)` (stacked) and the height query
-`(orientation: landscape) and (max-height: 560px)` (side). Side is not touch-only: a short
-computer window gets it too, because the wide layout pushes the hero under the header
-below ~560px of height. The CSS and the scene controller read the same two conditions, so
-they never disagree. A short window with a fine pointer (`(max-height: 560px) and
+The landing stacks the scene above the caption in portrait and up to 767px wide.
+Short landscape windows (`max-height: 560px`) use the side layout on any device.
+The stage rail moves to the top in portrait, up to 979px wide and in short landscape
+windows. Portrait tablets keep the desktop content and 3D feature tiles.
+On phones up to 700px tall the opening caption omits the lead to leave room for the
+paper fan, headline and both actions. A short window with a fine pointer (`(max-height: 560px) and
 (pointer: fine)`) also opens a full-screen modal `<dialog>` (`short-window-screen.tsx`) asking
 for a taller window: the LiveCV window in miniature with its traced outline, a CV sheet
 that does not fit and scrolls inside it, and a 560 px dimension line. It closes by itself
@@ -519,12 +520,15 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
 - **Landing story (#290)**: one pinned stage, nine stages (start → LiveCV as a link →
   Experience Base → select → build LiveCV → versions → history → features → public card),
   a port of the "OpenCiVera LiveCV 3D" mockup's scene to DOM. `scene-model.ts` holds the
-  mockup's timeline 1:1 (every box has keyed poses with lag and late fades; swirls, orbits,
-  the opening vortex, drift and a spring for the air), its cameras (fit beside the text,
-  lens shift, pointer parallax) and its distance haze. `landing-story.tsx` writes each
-  box's `matrix3d` from it every frame: bricks are six-faced boxes lit per face, sheets
-  print the public sample CV (three LiveCVs pick different entries, `scene-cv.ts`), the
-  browser window's outline is traced like `.ocv-traced`, labels are projected to the
+  timeline, cameras and distance haze. The opening fan settles into a stack of printed
+  sheets. A damped spring drives the sway and the bend of the margins while the print
+  stays flat. Six strips leave the stack and land on the matching localized rows of
+  the LiveCV. Reversing the scroll reverses their flight and the text reveal.
+  `landing-story.tsx` measures captions, navigation and printed rows on layout and font
+  changes. It frames the papers between the caption and rail in landscape and above
+  the caption in portrait. Three LiveCVs select different entries from the public
+  sample CV (`scene-cv.ts`). The browser window's outline is traced like
+  `.ocv-traced`, labels are projected to the
   screen and kept inside it on phones, the feature card grows out of its tile. Scrolling
   is stage by stage with native snapping: `scroll-snap-type: y mandatory` and slots exactly
   as tall as the stage with `scroll-snap-stop: normal` (was `always` until the 2026-12-03 design
@@ -533,12 +537,10 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   exception: `scroll-snap-stop: always` (2026-12-04), so a fling always comes to rest on "Get started"
   and the footer shows only with a further scroll. The timeline follows the scroll
   position as in the mockup (`follow`: `FOLLOW = 0.068` of the remaining way per 60Hz frame,
-  frame rate corrected; the mockup's 0.1 slowed so a transition lasts 50% longer; `SLOW_SEGMENTS`
-  play LiveCV? to base, pick to ready and the feature tiles coming and going at 0.55 of that pace;
-  the half slot right after the features is slowed further (`TILE_EXIT_PACE`), because following
-  is fastest at the start of a transition, so the tiles hide exactly as slowly as they come out;
-  the picked entries land on the LiveCV glowing teal, stay a moment and fade into it), so it moves continuously through every pose and eases to a stop on the
-  stage; style values are written unrounded. The rail and the Scroll/Back pill move exactly
+  frame rate corrected). `paceAt` spreads the six launches and arrivals over the two
+  transitions from the base to the completed CV. Longer flings keep moving through
+  the intermediate stages. `SLOW_SEGMENTS` and `TILE_EXIT_PACE` control the other
+  slower transitions. The rail and the Scroll/Back pill move exactly
   one stage. On LiveCV? the browser window (rounded corners, set 0.25 units behind the CV so the
   sheet always stays in front) is drawn round the CV from its top-left corner until whole,
   stays, and is taken off the same way round (`lp-trace-frame`: a conic mask, `--lp-trace`
@@ -549,9 +551,9 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   is four lines (two from `hero.title`, a list, then the rotating word and the suffix), the
   rotating word sized to the word on screen. Idle loops (orbits, drift, dust, traced
   outlines, the ring round "scroll") pause off screen, on a hidden tab and while a tile is
-  pointed at; the frame loop sleeps once a stage has settled. On an upright phone the scene is drawn into the band above the active caption, eased between
-  stages; a short window (phone or computer) uses the side layout with the rail as a row. Sheets sway instead of bending (TECH_DEBT.md). Reduced motion: no vortex, orbit, drift or sway; one still frame
-  per stage and a 200ms crossfade, captions crossfade too.
+  pointed at. The frame loop sleeps once a stage has settled. Reduced motion uses a
+  still frame per stage and a 200ms crossfade. Returning to the current stage cancels
+  a pending crossfade and restores the current frame immediately.
   Without JavaScript (`@media (scripting: none)`) every caption is plain text, the
   scene is hidden, there is no scroll snap (the page opens at the top and runs to the
   footer) and the FAQ drawer is a plain section at `/#faq` with native `<details>`.

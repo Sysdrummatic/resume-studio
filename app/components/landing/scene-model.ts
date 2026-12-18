@@ -363,11 +363,11 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
 
   /* one camera per slot. shiftX/shiftY move the picture on screen so the text has room; halfWidth is what must stay visible. */
   const cameras: Camera[] = [
-    { eye: [0, 0, 9.25], target: [0, 0, 0], shiftX: 0.34, shiftY: 0.03, halfWidth: lite ? 3.08 : 4.82 },
+    { eye: [0, 0, 9.25], target: [0, 0, 0], shiftX: 0.34, shiftY: 0.03, halfWidth: 3.08 },
     { eye: [0, 0.4, 11], target: [0, 0, -0.5], shiftX: 0.32, shiftY: 0.03, halfWidth: 2.65 },
-    { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.27, shiftY: 0.04, halfWidth: lite ? 2.97 : 3.46 },
-    { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.29, shiftY: 0.04, halfWidth: lite ? 3.17 : 3.97 },
-    { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.29, shiftY: 0.04, halfWidth: lite ? 3.17 : 3.97 },
+    { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.27, shiftY: 0.04, halfWidth: 2.97 },
+    { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.29, shiftY: 0.04, halfWidth: 3.17 },
+    { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.29, shiftY: 0.04, halfWidth: 3.17 },
     { eye: [0, 0.5, 15.5], target: [0, 0, 0], shiftX: 0, shiftY: narrow ? 0.06 : 0.33, halfWidth: narrow ? 3.5 : 5.6 },
     { eye: [-1.6, 0.6, 9.4], target: [0.3, 0.1, -0.4], shiftX: 0.17, shiftY: 0.05, halfWidth: 3.4 },
     { eye: [0, 0.5, 12], target: [centre, 0, 0.2], shiftX: 0.2, shiftY: 0.03, halfWidth: narrow ? 3.3 : 5.4 },
@@ -554,8 +554,11 @@ export type View = {
   focal: number;
 };
 
-/** inArea: the stacked phone layout draws the scene into a band above the text, so nothing shifts vertically */
-export function viewAt(scene: Scene, at: number, width: number, height: number, gaze: { x: number; y: number }, inArea = false): View {
+/** A stacked scene has its own band above the text. Beside the text, frame the papers between copy and rail. */
+export function viewAt(
+  scene: Scene, at: number, width: number, height: number, gaze: { x: number; y: number }, inArea = false,
+  layout?: { captions: { right: number }[]; railLeft: number },
+): View {
   const cameras = scene.cameras;
   const i = Math.min(cameras.length - 2, Math.floor(at));
   const t = smooth((clamp(at - i) - 0.1) / 0.8);
@@ -563,16 +566,25 @@ export function viewAt(scene: Scene, at: number, width: number, height: number, 
   const b = cameras[i + 1];
   const aspect = width / height;
   const wide = clamp((aspect - 0.9) / 0.6);
-  // Keep the opening fan beside the headline even on a compact desktop.
-  const besideTitle = scene.lite ? wide : lerp(clamp((aspect - 0.9) / 0.35), wide, smooth(at));
-  const shiftX = inArea ? 0 : lerp(a.shiftX, b.shiftX, t) * besideTitle;
-  const shiftY = inArea ? 0 : lerp(a.shiftY, b.shiftY, t) + (1 - wide) * NARROW_LIFT;
+  let shiftX = inArea ? 0 : lerp(a.shiftX, b.shiftX, t) * wide;
+  let shiftY = inArea ? 0 : lerp(a.shiftY, b.shiftY, t) + (1 - wide) * NARROW_LIFT;
   const target = lerp3(a.target, b.target, t);
   const offset = lerp3(a.eye, b.eye, t).map((v, k) => v - target[k]) as Vec3;
   const reach = Math.hypot(...offset);
   const halfWidth = lerp(a.halfWidth, b.halfWidth, t);
   const lens = Math.tan(FIELD_OF_VIEW / 2) * reach * 0.9;
-  const pullBack = Math.max(1, halfWidth / (lens * aspect * (1 - Math.abs(shiftX))), inArea ? (halfWidth * 0.95) / lens : 0);
+  let pullBack = Math.max(1, halfWidth / (lens * aspect * (1 - Math.abs(shiftX))), inArea ? (halfWidth * 0.95) / lens : 0);
+  if (!inArea && layout && at < AT.versions) {
+    const left = lerp(layout.captions[i].right, layout.captions[i + 1].right, t);
+    const right = layout.railLeft;
+    const available = Math.max(1, right - left);
+    // The opening fan is wider than the stack and the six strips. Ease back to the full scene for versions.
+    const radius = lerp(3.2, 2.55, smooth(at));
+    const weight = 1 - smooth(at - AT.ready);
+    shiftX = lerp(shiftX, (left + right) / width - 1, weight);
+    shiftY = lerp(shiftY, 0, weight);
+    pullBack = lerp(pullBack, Math.max(1, radius * height / (lens * available)), weight);
+  }
   const eye: Vec3 = [target[0] + offset[0] * pullBack + gaze.x * 0.6, target[1] + offset[1] * pullBack - gaze.y * 0.4, target[2] + offset[2] * pullBack];
   const projection = perspective(FIELD_OF_VIEW, aspect, 0.1, 120);
   projection[8] = -shiftX;

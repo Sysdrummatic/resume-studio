@@ -109,6 +109,15 @@ It checks the current CSS 3D landing (the old homepage iframe and
 Motion quality itself still needs a look in a real browser. These are local checks,
 not Supabase integration or production validation.
 
+Run `node scripts/qa/landing-paper.mjs` against the same app to check compact
+layouts and rapid navigation. It accepts the same `QA_BASE_URL` and
+`QA_SCREENSHOTS` variables. Chromium checks the Polish dark theme at 768×800,
+800×600, 900×700, 768×1024, 820×1180, 360×640 and 320×568. It checks the paper
+against the caption and rail bounds and samples the visible paper in screenshots
+to detect a gradient covering a strip. With reduced motion enabled it verifies
+that scrolling, the active button, the caption and the visible scene agree after
+rapid jumps 3 → 4 → 3, 4 → 3 → 4, 2 → 3 → 2 and 3 → 4 → 5 (zero-based stages).
+
 Check the paper animation manually on desktop and phone in PL and EN, in both themes.
 Scroll or use the stage buttons. Timing follows scroll progress.
 
@@ -121,6 +130,10 @@ Scroll or use the stage buttons. Timing follows scroll progress.
    the transition and check for duplicated or missing rows.
 4. With reduced motion enabled, jump between Selection and Your LiveCV. Check for
    six strips at Selection and six printed entries on the completed page.
+5. Rotate a tablet and resize across the 767/768 and 979/980 boundaries. Check
+   the fan, both actions, the six strips and the desktop count against the rail
+   and text. Switch motion preferences during a transition and verify the last
+   selected stage remains visible.
 
 ## Reporting
 
