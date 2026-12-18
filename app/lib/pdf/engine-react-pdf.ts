@@ -1,5 +1,5 @@
-import path from "path";
 import { Font } from "@react-pdf/renderer";
+import type { PdfTheme } from "./theme";
 
 /**
  * Static instances, not the variable font the browser uses.
@@ -15,13 +15,18 @@ import { Font } from "@react-pdf/renderer";
  * These are the upstream statics built from the same source as the variable
  * font; their metrics match its 400/500/700 instances to within rounding.
  */
-const FONT_DIR = path.join(process.cwd(), "public/fonts");
+const FONT_DIR = typeof location === "undefined" ? `${process.cwd()}/public/fonts` : `${location.origin}/fonts`;
 
-const FONT_WEIGHT_SOURCES = [
-  { fontWeight: 400 as const, file: "SpaceGrotesk-Regular.ttf" },
-  { fontWeight: 500 as const, file: "SpaceGrotesk-Medium.ttf" },
-  { fontWeight: 700 as const, file: "SpaceGrotesk-Bold.ttf" },
-];
+// Geist and Geist Mono are the screen faces of the Signal Grid, Atelier Noir and
+// Terminal Stack templates; the statics are copied from the `geist` package (OFL).
+const FONT_FILES: Record<string, string[]> = {
+  SpaceGrotesk: ["SpaceGrotesk-Regular.ttf", "SpaceGrotesk-Medium.ttf", "SpaceGrotesk-Bold.ttf"],
+  Geist: ["Geist-Regular.ttf", "Geist-Medium.ttf", "Geist-Bold.ttf"],
+  Fraunces: ["Fraunces-Regular.ttf", "Fraunces-Medium.ttf", "Fraunces-Bold.ttf"],
+  GeistMono: ["GeistMono-Regular.ttf", "GeistMono-Medium.ttf", "GeistMono-Bold.ttf"],
+};
+/** In the order of each family's files. */
+const WEIGHTS = [{ fontWeight: 400 as const }, { fontWeight: 500 as const }, { fontWeight: 700 as const }];
 
 let fontsRegistered = false;
 
@@ -29,13 +34,12 @@ export function registerPdfFonts(): void {
   if (fontsRegistered) {
     return;
   }
-  Font.register({
-    family: "SpaceGrotesk",
-    fonts: FONT_WEIGHT_SOURCES.map(({ fontWeight, file }) => ({
-      src: path.join(FONT_DIR, file),
-      fontWeight,
-    })),
-  });
+  for (const [family, files] of Object.entries(FONT_FILES)) {
+    Font.register({
+      family,
+      fonts: WEIGHTS.map(({ fontWeight }, index) => ({ src: `${FONT_DIR}/${files[index]}`, fontWeight })),
+    });
+  }
 
   /**
    * The browser never hyphenates: `hyphens` is not set anywhere in resume.css,
@@ -54,8 +58,6 @@ export function registerPdfFonts(): void {
   fontsRegistered = true;
 }
 
-let fontsLoaded: Promise<void> | null = null;
-
 /**
  * Parses the registered files so their metrics are readable before layout.
  *
@@ -65,16 +67,23 @@ let fontsLoaded: Promise<void> | null = null;
  * pagination decides what may be kept whole — so the export routes await this
  * first. Idempotent, and the underlying store caches.
  */
-export function loadPdfFonts(): Promise<void> {
+export async function loadPdfFonts(typography?: PdfTheme["typography"]): Promise<void> {
   registerPdfFonts();
+  // Each browser worker has a fresh font store. Preload only its template's
+  // families before measuring. The server shares its store across templates.
+  const families = typography
+    ? new Set([
+        typography.fontFamily,
+        typography.families?.logo ?? "SpaceGrotesk",
+        ...Object.values(typography.families ?? {}),
+      ])
+    : new Set(Object.keys(FONT_FILES));
 
-  fontsLoaded ??= Promise.all(
-    FONT_WEIGHT_SOURCES.map(({ fontWeight }) =>
-      Font.load({ fontFamily: "SpaceGrotesk", fontWeight, fontStyle: "normal" }),
+  await Promise.all(
+    [...families].flatMap((fontFamily) =>
+      WEIGHTS.map(({ fontWeight }) => Font.load({ fontFamily, fontWeight, fontStyle: "normal" })),
     ),
-  ).then(() => undefined);
-
-  return fontsLoaded;
+  );
 }
 
 registerPdfFonts();

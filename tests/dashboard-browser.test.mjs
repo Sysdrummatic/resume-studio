@@ -1,81 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { createServer } from "node:http";
-import { readFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { readAppDictionary } from "./helpers/app-i18n.mjs";
+import { browserFixture } from "./helpers/browser-fixture.mjs";
 
 test(
   "dashboard browser regression (isolated data/API, real renderer)",
   { skip: process.env.DASHBOARD_BROWSER_TEST !== "1", timeout: 120000 },
-  async () => {
-    const require = createRequire(import.meta.url);
-    const { webpack } = require("next/dist/compiled/webpack/webpack");
+  async (t) => {
     const { chromium } = await import("playwright");
-    const output = path.resolve("tmp/dashboard-browser");
-    await mkdir(output, { recursive: true });
-    await new Promise((resolve, reject) => {
-      const compiler = webpack({
-        mode: "development",
-        devtool: false,
-        entry: path.resolve("tests/fixtures/dashboard-browser.tsx"),
-        output: { path: output, filename: "bundle.js" },
-        resolve: { extensions: [".tsx", ".ts", ".js"] },
-        module: {
-          rules: [
-            {
-              test: /\.(tsx?|css)$/,
-              exclude: /node_modules/,
-              use: path.resolve("tests/helpers/dashboard-browser-loader.cjs")
-            }
-          ]
-        }
-      });
-      compiler.run((error, stats) =>
-        compiler.close(() =>
-          error || stats.hasErrors()
-            ? reject(error || new Error(stats.toString({ all: false, errors: true })))
-            : resolve()
-        )
-      );
-    });
-    const server = createServer(async (req, res) => {
-      try {
-        if (req.url?.startsWith("/fixture-i18n.json")) {
-          // The guide follows the application locale, so a Polish run needs the Polish dictionary.
-          const locale = new URL(req.url, "http://fixture").searchParams.get("locale") === "pl" ? "pl" : "en";
-          const dictionary = readAppDictionary(locale);
-          res.setHeader("Content-Type", "application/json");
-          res.end(
-            JSON.stringify({
-              locale,
-              locales: [{ code: locale, name: locale, nativeName: locale }],
-              dictionary
-            })
-          );
-        } else if (req.url === "/bundle.js") {
-          res.setHeader("Content-Type", "text/javascript");
-          res.end(await readFile(path.join(output, "bundle.js")));
-        } else if (req.url === "/test-geist.woff2") {
-          res.end(await readFile("node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2"));
-        } else if (req.url?.startsWith("/fonts/")) {
-          res.end(await readFile(path.join(process.cwd(), "public", req.url)));
-        } else {
-          res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.end(
-            '<!doctype html><html data-app-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>@font-face{font-family:Geist;src:url(/test-geist.woff2);font-weight:100 900}:root{--font-geist-sans:Geist;--font-geist-mono:monospace}</style></head><body><div id="root"></div><script>window.process={env:{}};</script><script src="/bundle.js"></script></body></html>'
-          );
-        }
-      } catch {
-        res.writeHead(404);
-        res.end();
-      }
-    });
-    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { server, output, base } = await browserFixture("dashboard-browser");
     let browser;
     try {
-      browser = await chromium.launch({ headless: true });
+      browser = await chromium.launch({ headless: true, ignoreDefaultArgs: ["--hide-scrollbars"] });
       const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
       page.setDefaultTimeout(8000);
       async function editSelectionFromSettings() {
@@ -85,7 +21,74 @@ test(
       }
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
-      const base = `http://127.0.0.1:${server.address().port}`;
+      let sheetWorkers = 0;
+      page.on("worker", () => sheetWorkers++);
+      await t.test("the print sheet keeps desktop columns on one A4 page", async () => {
+        const { PDFParse } = await import("pdf-parse");
+        await page.goto(`${base}/?print`);
+        const root = page.locator(".resume-view-page");
+        await root.evaluate((el) => el.classList.add("resume-print-faithful"));
+        await page.evaluate(() => document.fonts.ready);
+        const columns = () => page.locator(".layout").evaluate((el) =>
+          getComputedStyle(el).gridTemplateColumns.split(" ").map(value => Math.round(parseFloat(value))));
+        const desktop = await columns();
+        await page.emulateMedia({ media: "print" });
+        for (const width of [1440, 390]) {
+          await page.setViewportSize({ width, height: 900 });
+          const data = await page.pdf({ preferCSSPageSize: true, printBackground: true, path: path.join(output, `print-${width}.pdf`) });
+          const pdf = new PDFParse({ data });
+          try {
+            const text = await pdf.getText();
+            assert.equal(text.total, 1);
+            // zoom rounds computed track sizes, so allow 1px either way.
+            const printed = await columns();
+            assert.equal(printed.length, desktop.length);
+            printed.forEach((value, i) => assert.ok(Math.abs(value - desktop[i]) <= 1, `column ${i}: ${value}px vs desktop ${desktop[i]}px`));
+            assert.match(text.text, /Selected profile/);
+          } finally {
+            await pdf.destroy();
+          }
+        }
+      });
+      await page.emulateMedia({ media: "screen" });
+      await t.test("the Personal Hub sheet settles when a classic scrollbar just fits", async () => {
+        await page.setViewportSize({ width: 1440, height: 1100 });
+        await page.goto(`${base}/?hub`);
+        await page.frameLocator("iframe").locator(".resume").waitFor();
+        await page.locator(".resume-preview-frame").evaluate(el => el.style.height = "415px");
+        const widths = await page.locator(".a4-sheet__page").evaluate(async el => {
+          const values = [];
+          for (let i = 0; i < 16; i++) {
+            await new Promise(requestAnimationFrame);
+            values.push(el.clientWidth);
+          }
+          return values.slice(-8);
+        });
+        assert.equal(new Set(widths).size, 1, widths.join(","));
+      });
+      await t.test("enlarged editor preview: a pannable sheet on tablets, a reflowed CV with no zoom on phones", async () => {
+        await page.setViewportSize({ width: 800, height: 1000 });
+        await page.goto(`${base}/?expanded`);
+        const sheet = page.locator(".resume-editor-preview-modal__sheet");
+        const summary = sheet.frameLocator("iframe").locator(".summary-text");
+        await summary.waitFor();
+        const font = await summary.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+        const scale = await sheet.locator("iframe").evaluate(el => el.getBoundingClientRect().width / el.offsetWidth);
+        assert.ok(font * scale >= 14, `effective font ${font * scale}px`);
+        assert.ok(await sheet.evaluate(el => el.scrollWidth > el.clientWidth));
+        await page.getByRole("button", { name: "Fit to width" }).click();
+        await page.waitForFunction(() => {
+          const el = document.querySelector(".resume-editor-preview-modal__sheet");
+          return el.scrollWidth === el.clientWidth;
+        });
+        await page.getByRole("button", { name: "Actual size" }).click();
+        assert.ok(await sheet.evaluate(el => el.scrollWidth > el.clientWidth));
+
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.locator(".resume-editor-preview-modal .cv-phone-preview").waitFor();
+        assert.equal(await page.getByRole("button", { name: /Fit to width|Actual size/ }).count(), 0);
+      });
+      await page.setViewportSize({ width: 1440, height: 1100 });
       await page.goto(base);
       try {
         await page
@@ -123,27 +126,55 @@ test(
       assert.equal(settingsBox.width, 44, "The settings control has a full-size target");
       assert.equal(
         await preview
+          .frameLocator("iframe")
           .locator(
             '[data-cv-text-size="large"][data-cv-density="compact"][data-cv-header-photo="off"]'
           )
           .count(),
         1
       );
+      await preview.frameLocator("iframe").locator(".cv-paper").first().waitFor();
+      assert.equal(await preview.frameLocator("iframe").locator(".cv-paper").count(), 1);
       assert.doesNotMatch(
-        await preview.innerText(),
+        await preview.frameLocator("iframe").locator("body").innerText(),
         /UNSELECTED|PRIVATE COMPANY|PRIVATE SKILL|Private role/
       );
       assert.equal(
-        await preview.locator(".dashboard-thumb__page").evaluate((element) => element.inert),
-        true,
+        await preview.locator("iframe").getAttribute("tabindex"),
+        "-1",
         "The detail sheet is a picture of the CV; its controls live in the preview dialog"
       );
+      assert.equal(
+        await preview.frameLocator("iframe").locator(".dashboard-thumb__page").evaluate((element) => element.inert),
+        true
+      );
+      await page.evaluate(() => {
+        const start = document.startViewTransition.bind(document);
+        document.startViewTransition = (update) => start(async () => {
+          await update();
+          const frame = document.querySelector(".dashboard-preset-preview iframe");
+          window.sheetCaptured = Boolean(frame?.contentDocument?.querySelector(".cv-paper, .summary-text") &&
+            frame.getBoundingClientRect().width && getComputedStyle(frame).visibility === "visible");
+        });
+      });
+      const thumbnailWorkers = sheetWorkers;
+      const previewStart = Date.now();
       await actionBar.getByRole("button", { name: "Open LiveCV", exact: true }).click();
       const expanded = page.getByRole("dialog", { name: "LiveCV version preview", exact: true });
       await expanded.waitFor();
-      assert.equal(await expanded.locator('[data-cv-density="compact"]').count(), 1);
+      assert.equal(await expanded.frameLocator("iframe").locator('[data-cv-density="compact"]').count(), 1);
+      const firstPage = expanded.frameLocator("iframe").locator(".cv-paper").first();
+      await firstPage.waitFor();
+      console.log("Dashboard preview ms", Date.now() - previewStart, "new workers", sheetWorkers - thumbnailWorkers);
+      assert.equal(sheetWorkers, thumbnailWorkers, "reuse the thumbnail layout when expanding the same CV");
+      const bounds = await firstPage.boundingBox();
+      assert.ok(Math.abs(bounds.width / bounds.height - 210 / 297) < 0.002);
+      await page.waitForFunction(() => window.sheetCaptured !== undefined);
+      assert.equal(await page.evaluate(() => window.sheetCaptured), true, "transition captured an empty sheet");
+      assert.match(await expanded.getByRole("link", { name: "PDF", exact: true }).getAttribute("href"), /&mode=template/);
       await expanded.getByRole("button", { name: "Polski", exact: true }).click();
-      await expanded.getByText("Projektantka", { exact: true }).waitFor();
+      await expanded.frameLocator("iframe").locator(".cv-paper").getByText("Projektantka", { exact: true }).waitFor();
+      assert.ok(sheetWorkers > thumbnailWorkers, "a different language needs its own layout");
       await expanded.getByRole("button", { name: "English", exact: true }).click();
       await expanded.getByRole("button", { name: "Close", exact: true }).last().click();
       await expanded.waitFor({ state: "hidden" });
@@ -330,13 +361,28 @@ test(
         await page.setViewportSize({ width: 390, height: 844 });
         await page.locator(".dashboard-library__actions").getByRole("button", { name: "Open LiveCV", exact: true }).click();
         const mobilePreview = page.getByRole("dialog", { name: "LiveCV version preview", exact: true });
+        await mobilePreview.waitFor();
+        assert.equal(await mobilePreview.locator("iframe").count(), 0, "A phone gets the reflowing CV");
+        const layout = mobilePreview.locator(".resume .layout");
+        await layout.waitFor();
+        assert.equal(await layout.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length), 1);
+        assert.ok(await mobilePreview.evaluate(el => el.scrollWidth <= el.clientWidth), "No horizontal scrolling");
+        const pdfLink = mobilePreview.getByRole("link", { name: "PDF", exact: true });
+        const phonePdf = await pdfLink.getAttribute("href");
+        assert.ok(phonePdf);
+        await page.setViewportSize({ width: 768, height: 900 });
+        await mobilePreview.frameLocator("iframe").locator(".cv-paper").first().waitFor();
+        assert.equal(await pdfLink.getAttribute("href"), phonePdf);
+        await page.setViewportSize({ width: 767, height: 900 });
+        await layout.waitFor();
+        await page.setViewportSize({ width: 390, height: 844 });
         await mobilePreview.getByRole("button", { name: "Polski", exact: true }).click();
         const languageButton = await mobilePreview
           .getByRole("button", { name: "Polski", exact: true })
           .boundingBox();
         assert.ok(
           languageButton.height >= 24,
-          "Mobile CV controls stay readable without shrinking the entire document"
+          "Mobile CV controls stay readable above the reflowing document"
         );
         await page.keyboard.press("Escape");
         await mobilePreview.waitFor({ state: "hidden" });
@@ -384,12 +430,12 @@ test(
 
       await page.goto(`${base}/?linked-blank`);
       await page.getByRole("progressbar", { name: "Experience Base completeness" }).waitFor();
-      await preview.getByText("Linked-only role", { exact: true }).waitFor();
+      await preview.frameLocator("iframe").getByText("Linked-only role", { exact: true }).waitFor();
       await page.locator(".dashboard-library__actions").getByRole("button", { name: "Open LiveCV", exact: true }).click();
       const linkedPreview = page.getByRole("dialog", { name: "LiveCV version preview", exact: true });
       await linkedPreview.getByRole("button", { name: "Polski", exact: true }).click();
-      await linkedPreview.getByText("Projektantka", { exact: true }).waitFor();
-      assert.doesNotMatch(await linkedPreview.innerText(), /Beta Company|Linked-only role/);
+      await linkedPreview.frameLocator("iframe").getByText("Projektantka", { exact: true }).waitFor();
+      assert.doesNotMatch(await linkedPreview.frameLocator("iframe").locator("body").innerText(), /Beta Company|Linked-only role/);
       await page.keyboard.press("Escape");
 
       await page.goto(`${base}/?restricted&empty`);
@@ -427,8 +473,8 @@ test(
       assert.equal(await breadcrumbs.locator('[aria-current="page"]').innerText(), "Experience Base");
       await page.getByLabel("First name", { exact: true }).fill("Ada edited");
       const localeButtons = page.locator(".locale-tab-strip");
-      await localeButtons.getByRole("tab", { name: "PL", exact: true }).click();
-      await localeButtons.getByRole("tab", { name: "EN", exact: true }).click();
+      await localeButtons.getByRole("tab", { name: /^PL\b/ }).click();
+      await localeButtons.getByRole("tab", { name: /^EN\b/ }).click();
       assert.equal(
         await page.getByLabel("First name", { exact: true }).inputValue(),
         "Ada edited",
@@ -438,6 +484,21 @@ test(
       await page.setViewportSize({ width: 390, height: 844 });
       await page.screenshot({ path: path.join(output, "editor-mobile.png"), fullPage: true });
       assert.equal(await breadcrumbs.isVisible(), true);
+      // Dispatch a real input event within the collapse delay, even on a slow CI machine.
+      await page.locator("#resume-editor-section-select").selectOption("skills");
+      await page.locator(".resume-human-editor__section").getByRole("button", { name: "Remove", exact: true }).first().click();
+      const confirmation = page.getByRole("dialog", { name: "Confirm removal" });
+      await confirmation.getByRole("button", { name: "Remove", exact: true }).evaluate(async button => {
+        button.click();
+        await Promise.resolve();
+        const field = document.querySelectorAll('input[aria-label="Skill"]')[1];
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, "Fresh edit");
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      const skills = page.locator('input[aria-label="Skill"]');
+      await skills.nth(1).waitFor({ state: "detached" });
+      assert.equal(await skills.first().inputValue(), "Fresh edit");
+      await confirmation.waitFor({ state: "hidden" });
       const progressWrites = [];
       await page.route("**/api/resume/onboarding", (route) => {
         const body = route.request().postDataJSON();
@@ -452,6 +513,7 @@ test(
         assert.equal(await page.locator("#onboarding-title").innerText(), polish ? "Klauzula RODO" : "GDPR clause");
         for (const theme of ["dark", "light"]) {
           await page.evaluate((value) => document.documentElement.dataset.appTheme = value, theme);
+          await page.locator(".onboarding__card").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
           await page.screenshot({ path: path.join(output, `onboarding-${polish ? "pl-mobile" : "en-desktop"}-${theme}.png`), fullPage: true });
         }

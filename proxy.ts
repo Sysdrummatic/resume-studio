@@ -34,6 +34,7 @@ function buildContentSecurityPolicy(): string {
   const devConnect = isDev ? " ws: wss:" : "";
   return `
     default-src 'self';
+    worker-src 'self';
     script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${devEval};
     style-src 'self' 'unsafe-inline';
     img-src 'self' blob: data:;

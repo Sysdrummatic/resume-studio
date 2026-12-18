@@ -69,13 +69,14 @@ const dependencies = {
       },
     }),
   },
-  "../lib/resume-style": { normalizeResumeStyle: () => ({}), presetStyleSource: (preset, document) => preset ?? document },
+  "../lib/resume-style": { RESUME_TEMPLATES: [], normalizeResumeStyle: () => ({}), presetStyleSource: (preset, document) => preset ?? document },
   "../components/status-toast": {
     StatusToast: () => null,
     useStatusToast: () => ({ toast: null, showToast() {}, closeToast() {} }),
   },
   "../components/PublishSavedVersionModal": () => null,
   "../components/PublicationLanguageFields": { default: () => null, validatePublicationLanguages: () => null },
+  "../components/resume-renderer/A4Sheet": { A4Sheet: ({ children }) => createElement("div", { "data-testid": "a4-sheet" }, children) },
   "../components/resume-renderer/BasicResumeDocument": {
     BasicResumeDocument: ({ resume }) => createElement("div", { "data-testid": "basic-resume-document" }, resume.summary[0]?.description || ""),
   },

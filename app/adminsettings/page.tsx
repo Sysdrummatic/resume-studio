@@ -45,6 +45,13 @@ export default async function AdminSettingsPage() {
 
       <OnboardingTestSection initialRun={run} />
       <BetaTestModeSettings />
+      <Panel as="section" className="admin-settings__section" aria-labelledby="cv-templates-title">
+        <h2 id="cv-templates-title" className="ocv-heading">{settingsText("CV templates")}</h2>
+        <p className="ocv-body">{settingsText("Compare templates using the same sample CV.")}</p>
+        <Link className={buttonClassName()} href="/cv-templates">
+          {settingsText("Open gallery")}
+        </Link>
+      </Panel>
     </div>
   );
 }

@@ -85,6 +85,16 @@ test("/cv-templates is noindex,nofollow", () => {
   assert.match(read("app/cv-templates/page.tsx"), /robots: \{ index: false, follow: false \}/);
 });
 
+test("/cv-templates is public, reached from admin settings, and only a verified active admin sees admin details", () => {
+  const page = read("app/cv-templates/page.tsx");
+  assert.doesNotMatch(page, /require\w*Actor/, "the gallery must stay public");
+  assert.match(page, /actor\?\.emailConfirmed && actor\.isActive && isAdminRole\(actor\.role\)/);
+  assert.match(page, /showAdminDetails=\{isAdmin\}/);
+  assert.match(read("app/cv-templates/template-gallery.tsx"), /\{showAdminDetails && \(/);
+  assert.match(read("app/adminsettings/page.tsx"), /href="\/cv-templates"/);
+  assert.equal(fs.existsSync(path.join(process.cwd(), "app/adminsettings/cv-templates")), false, "one gallery page, not two");
+});
+
 test("public CV title is Name - Role and description comes from the summary at a word boundary", () => {
   assert.equal(buildPublicCvTitle("Jan Kowalski", "Senior Engineer"), "Jan Kowalski - Senior Engineer");
   assert.equal(buildPublicCvTitle("Jan Kowalski", ""), "Jan Kowalski");

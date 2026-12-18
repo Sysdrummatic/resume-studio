@@ -33,7 +33,14 @@ function rowHeight(theme: PdfTheme, label: string, wrappedValue: string): number
   const width = sidebarTextWidth(theme);
 
   return (
-    estimateTextHeight(label, typography.sizes.base, typography.lineHeightTight, width) +
+    estimateTextHeight(
+      components.contactLabelUppercase ? label.toUpperCase() : label,
+      typography.sizes.contactLabel ?? typography.sizes.base,
+      typography.lineHeightTight,
+      // Letter spacing widens a label; measure it against a narrower column.
+      width / (1 + (typography.letterSpacing?.label ?? 0) * 2),
+      typography.families?.mono ?? typography.fontFamily,
+    ) +
     components.contactLabelGap +
     wrappedValue.split("\n").length * typography.sizes.contactValue * typography.lineHeightTight +
     components.contactRowGap
@@ -48,6 +55,7 @@ export function PdfPersonalInfo({ contact, title, theme }: PdfPersonalInfoProps)
       splitContactValueForWrapping(item.value),
       valueWidth,
       typography.sizes.contactValue,
+      typography.fontFamily,
     ),
   );
 
@@ -84,15 +92,19 @@ export function PdfPersonalInfo({ contact, title, theme }: PdfPersonalInfoProps)
         >
           <Text
             style={{
-              fontSize: typography.sizes.base,
+              fontSize: typography.sizes.contactLabel ?? typography.sizes.base,
               lineHeight: typography.lineHeightTight,
               fontWeight: typography.weights.bold,
               color: theme.colors.muted,
+              fontFamily: typography.families?.mono,
+              textTransform: components.contactLabelUppercase ? "uppercase" : undefined,
+              letterSpacing: (typography.letterSpacing?.label ?? 0) * (typography.sizes.contactLabel ?? typography.sizes.base),
             }}
           >
             {item.label}
           </Text>
           <Text
+            id={`contact-${index}`}
             style={{
               fontSize: typography.sizes.contactValue,
               lineHeight: typography.lineHeightTight,
@@ -101,6 +113,8 @@ export function PdfPersonalInfo({ contact, title, theme }: PdfPersonalInfoProps)
               // entries with no link — Location — green in the PDF and black
               // on the web.
               color: item.link ? theme.colors.accentDark : theme.colors.text,
+              // The three styled templates keep link values in --text.
+              ...(components.contactLinkAsText ? { color: theme.colors.text } : null),
               // `flex: 1` here shared the row's width with the label; on a
               // column axis it would instead stretch the value vertically.
               width: "100%",

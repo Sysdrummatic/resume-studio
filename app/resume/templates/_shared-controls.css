@@ -1,0 +1,108 @@
+/* Responsive and hero rules shared by the three original templates.
+   Imported after them: the order of these rules is part of the cascade. */
+
+@media screen and (max-width: 1023px) {
+  .resume-template--signal-grid .layout,
+  .resume-template--atelier-noir .layout,
+  .resume-template--terminal-stack .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .resume-template--signal-grid .sidebar {
+    padding: 24px 0 0;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+    background: transparent;
+  }
+
+  .resume-template--atelier-noir .sidebar {
+    padding: 24px 0 0;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+    background: transparent;
+  }
+
+  .resume-template--terminal-stack .sidebar {
+    padding: 24px 0 0;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+    background: transparent;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .resume-template--atelier-noir,
+  .resume-template--terminal-stack {
+    --hero-bleed-x: 22px;
+  }
+
+  .resume-template--signal-grid .resume {
+    padding-inline: 22px;
+  }
+
+  .resume-template--signal-grid .hero,
+  .resume-template--atelier-noir .hero,
+  .resume-template--terminal-stack .hero {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .resume-template--signal-grid .hero {
+    padding-inline: 0;
+  }
+
+  .resume-template--signal-grid .hero__title :is(h1, h2),
+  .resume-template--atelier-noir .hero__title :is(h1, h2),
+  .resume-template--terminal-stack .hero__title :is(h1, h2) {
+    font-size: 38px;
+  }
+
+  .resume-template--signal-grid .timeline {
+    padding-left: 0;
+  }
+
+  .resume-template--signal-grid .timeline-item__period {
+    position: static;
+    width: auto;
+    margin: 0 0 6px;
+  }
+
+  .resume-template--atelier-noir .timeline-item {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .resume-template--terminal-stack .timeline-item {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+/* Signal Grid uses a true editorial date rail. Each date belongs to its own
+   entry; without this positioning context all dates shared the timeline box. */
+.resume-template--signal-grid .timeline-item {
+  position: relative;
+}
+
+/* The hero stacks, as in the basic resume: the identity block is its only child. */
+.resume-template--signal-grid .hero,
+.resume-template--atelier-noir .hero,
+.resume-template--terminal-stack .hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 16px;
+}
+
+/* Embedded renderer (dashboard thumbnail, editor preview).
+   resume.css bleeds the hero by --space-lg there, with a selector that outranks a template's own.
+   A template's page padding is wider, so the hero stopped short of the page on both sides. These
+   rules put the template's own bleed back; keep them last. */
+.resume-view-page.resume-renderer--embedded.resume-template--signal-grid .hero,
+.resume-view-page.resume-renderer--embedded.resume-template--atelier-noir .hero,
+.resume-view-page.resume-renderer--embedded.resume-template--terminal-stack .hero {
+  inline-size: calc(100% + 2 * var(--hero-bleed-x));
+  margin-inline: calc(-1 * var(--hero-bleed-x));
+  padding-inline: var(--hero-bleed-x);
+}

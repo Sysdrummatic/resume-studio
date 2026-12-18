@@ -1,5 +1,26 @@
 # Tech debt
 
+## Tailwind nie jest kompilowany, choć reguły go wymagają (stan z 2026-12-13)
+
+`tailwind.config.js` istnieje, ale w `package.json` nie ma `tailwindcss`, a w CSS brak dyrektyw `@tailwind`.
+Klasy Tailwind nic nie stylują; `CLAUDE.md` każe ich używać. Do czasu decyzji style trafiają do zwykłych plików CSS.
+
+## Podział arkusza A4 na strony
+
+**Rozwiązane 2026-12-15 dla czterech szablonów z generowanym PDF (#312).**
+
+Pełny podgląd i LiveCV na komputerze używają układu stron z react-pdf (ADR 0014).
+Inny podział wierszy pozostaje możliwy w interaktywnym panelu edytora i w awaryjnym widoku HTML.
+
+## Publiczny LiveCV renderuje CV dwa razy na szerokim ekranie
+
+**Status (2026-12-14):** otwarte, świadomy skrót.
+
+`PublicResumeSheet` trzyma w dokumencie wersję responsywną (render serwerowy, roboty, druk) i
+od 768 px dokłada kopię w arkuszu A4. Arkusz pojawia się dopiero po hydratacji, więc przez
+chwilę widać puste tło. Jedna kopia wymagałaby zapytań kontenerowych w `resume.css` zamiast
+zapytań o szerokość okna.
+
 ## Osierocona migracja `auth_signup_policy_and_staff_mfa` (tylko na `test`)
 
 **Status (2026-10-03):** otwarte. Prod nie jest w pełni zgodny z test.
@@ -362,3 +383,9 @@ nie dało się zrobić bez decyzji albo co wykracza poza zakres.
   blokuje publikację (ADR 0024). Nie zmienione — to decyzja produktowa.
 - **Ikony i kolory w CV:** biały tekst na domyślnym turkusie (3,4:1) — patrz sekcja „Design review
   całego portalu” wyżej.
+
+## Punktory na granicy stron PDF
+
+**Rozwiązane 2026-12-15 w #312.** Krótkie punkty przechodzą na kolejną stronę
+wraz z tekstem. Testy w `tests/pdf-template-design.test.mjs` obejmują także
+pojedynczy punkt zajmujący kilka stron.

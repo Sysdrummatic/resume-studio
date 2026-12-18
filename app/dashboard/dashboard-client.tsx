@@ -16,6 +16,7 @@ import { buildPublishedResumeExportUrls, parseCanonicalPublicPath } from "../lib
 import { StatusToast, useStatusToast } from "../components/status-toast";
 import PublishSavedVersionModal, { type PublishDraft } from "../components/PublishSavedVersionModal";
 import PublicationLanguageFields, { validatePublicationLanguages, type PublicationLanguages } from "../components/PublicationLanguageFields";
+import { A4Sheet } from "../components/resume-renderer/A4Sheet";
 import { BasicResumeDocument } from "../components/resume-renderer/BasicResumeDocument";
 import ResumeLanguageSwitcher, { type ResumeLanguageOption } from "../components/resume-language-switcher";
 import { FileText, Globe, LockKeyhole, Plus, ArrowUpRight } from "lucide-react";
@@ -35,7 +36,7 @@ import {
   StatePill,
   TextInput,
 } from "../components/design-system/primitives";
-import { normalizeResumeStyle, presetStyleSource, RESUME_TEMPLATE_PALETTES, type ResumeStyleSettings, type ResumeVisualTemplate } from "../lib/resume-style";
+import { normalizeResumeStyle, presetStyleSource, RESUME_TEMPLATES, RESUME_TEMPLATE_PALETTES, type ResumeStyleSettings, type ResumeVisualTemplate } from "../lib/resume-style";
 import { useAppI18n } from "../components/app-i18n-provider";
 import { formatAppMessage } from "../i18n/locale";
 import type { AppDictionary } from "../i18n/types";
@@ -96,12 +97,11 @@ const PRESET_OPTION_KEYS: PresetOptionKey[] = [
   "tech_stack",
 ];
 
-const PRESET_TEMPLATE_OPTIONS: Array<{ value: ResumeVisualTemplate; labelKey: string }> = [
-  { value: "sample-two-column", labelKey: "template_sample_two_column" },
-  { value: "signal-grid", labelKey: "template_signal_grid" },
-  { value: "atelier-noir", labelKey: "template_atelier_noir" },
-  { value: "terminal-stack", labelKey: "template_terminal_stack" },
-];
+const PRESET_TEMPLATE_OPTIONS: Array<{ value: ResumeVisualTemplate; name: string; labelKey?: string }> = RESUME_TEMPLATES.map((template) => ({
+  value: template.id,
+  name: template.name,
+  labelKey: "labelKey" in template ? template.labelKey : undefined,
+}));
 
 type DashboardLabels = AppDictionary["dashboard"];
 
@@ -122,9 +122,24 @@ function useDialogValue<T>(value: T | null) {
   return { value: isOpen ? value : state.value, open: isOpen, key: state.opening };
 }
 
-type DocumentWithViewTransition = Document & {
-  startViewTransition?: (update: () => void) => { finished: Promise<void> };
-};
+// Opening the dialog mounts a new srcDoc. Capture it only after the portal is visible.
+// No `[open]` in the selector: the dialog may call showModal() after this runs, and the check would skip the wait.
+function waitForPreviewSheet() {
+  const frame = document.querySelector<HTMLIFrameElement>(".dashboard-preset-preview iframe");
+  if (!frame || frame.style.visibility === "visible") return;
+  return new Promise<void>((resolve) => {
+    const finish = () => {
+      observer.disconnect();
+      window.clearTimeout(timeout);
+      resolve();
+    };
+    const observer = new MutationObserver(() => {
+      if (frame.style.visibility === "visible") finish();
+    });
+    const timeout = window.setTimeout(finish, 1500);
+    observer.observe(frame, { attributes: true, attributeFilter: ["style"] });
+  });
+}
 
 /**
  * Runs a state change inside a view transition (dashboard.css names the elements for `kind`
@@ -134,9 +149,8 @@ type DocumentWithViewTransition = Document & {
 let latestViewTransition = 0;
 
 function withViewTransition(kind: "sheet" | "filter", update: () => void) {
-  const viewTransitionDocument = document as DocumentWithViewTransition;
   if (
-    typeof viewTransitionDocument.startViewTransition !== "function" ||
+    typeof document.startViewTransition !== "function" ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   ) {
     update();
@@ -145,7 +159,10 @@ function withViewTransition(kind: "sheet" | "filter", update: () => void) {
   const root = document.documentElement;
   const run = ++latestViewTransition;
   root.dataset.dashboardVt = kind;
-  const transition = viewTransitionDocument.startViewTransition(() => flushSync(update));
+  const transition = document.startViewTransition(async () => {
+    flushSync(update);
+    if (kind === "sheet") await waitForPreviewSheet();
+  });
   void transition.finished.catch(() => undefined).finally(() => {
     // A newer transition owns the attribute; clearing it here would drop its names mid-animation.
     if (run === latestViewTransition) delete root.dataset.dashboardVt;
@@ -421,7 +438,7 @@ function PresetModal({
               }}
             >
               {PRESET_TEMPLATE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>{labels[option.labelKey]}</option>
+                <option key={option.value} value={option.value}>{option.labelKey ? labels[option.labelKey] : option.name}</option>
               ))}
             </Select>
             <Field label={labels.primary_color}>
@@ -525,6 +542,7 @@ export function PresetPreviewModal({
     : masterResume.locale;
   const [activeLocale, setActiveLocale] = useState<ResumeLocale>(initialLocale);
   const previewContainerRef = useRef<HTMLDivElement>(null);
+  const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null);
   const activeDocument =
     availableDocuments.find((document) => document.locale === activeLocale) ||
     availableDocuments.find((document) => document.locale === masterResume.locale) ||
@@ -557,19 +575,21 @@ export function PresetPreviewModal({
           <p className={previewResult.status === "empty" ? "ocv-meta" : "dashboard-error"}>{fallbackMessage}</p>
         ) : (
           <div className="dashboard-thumb">
-            {/* ponytail: the real renderer at its natural width, zoomed down; inert, so the button is the only target */}
-            <div ref={previewContainerRef} className="dashboard-thumb__page" inert aria-hidden="true">
-              <BasicResumeDocument
-                locale={activeDocument.locale}
-                resume={previewResult.resume}
-                status={preset.is_public ? "public" : "draft"}
-                aiGenerated={preset.ai_generated}
-                mode="public"
-                showChrome={false}
-                cvStyle={cvStyle}
-                scrollContainerRef={previewContainerRef as React.RefObject<HTMLElement>}
-              />
-            </div>
+            {/* The real renderer on an A4 sheet at the desktop width, scaled down; inert, so the button is the only target */}
+            <A4Sheet title={preset.title} decorative>
+              <div ref={previewContainerRef} className="dashboard-thumb__page" inert aria-hidden="true">
+                <BasicResumeDocument
+                  locale={activeDocument.locale}
+                  resume={previewResult.resume}
+                  status={preset.is_public ? "public" : "draft"}
+                  aiGenerated={preset.ai_generated}
+                  mode="public"
+                  showChrome={false}
+                  cvStyle={cvStyle}
+                  scrollContainerRef={previewContainerRef as React.RefObject<HTMLElement>}
+                />
+              </div>
+            </A4Sheet>
             <button type="button" className="dashboard-thumb__open" aria-label={labels.open_cv} title={labels.open_cv} onClick={onClose} />
           </div>
         )}
@@ -599,22 +619,27 @@ export function PresetPreviewModal({
           <p className={previewResult.status === "empty" ? "ocv-meta" : "dashboard-error"}>{fallbackMessage}</p>
         </div>
       ) : (
-        <div ref={previewContainerRef} className="dashboard-preset-preview">
-          <BasicResumeDocument
-            locale={activeDocument.locale}
-            resume={previewResult.resume}
-            languages={cvLanguages}
-            onLanguageSelect={setActiveLocale}
-            status={preset.is_public ? "public" : "draft"}
-            aiGenerated={preset.ai_generated}
-            mode="public"
-            personSlug={publicLink?.personSlug}
-            publicId={publicLink?.publicId}
-            draftPdfEnabled={draftPdfEnabled}
-            cvStyle={cvStyle}
-            scrollContainerRef={previewContainerRef as React.RefObject<HTMLElement>}
-          />
+        <>
+        <div ref={setToolbarHost} data-resume-toolbar />
+        <div className="dashboard-preset-preview">
+          <A4Sheet mode="flow" title={preset.title} toolbarHost={toolbarHost}>
+            <BasicResumeDocument
+              locale={activeDocument.locale}
+              resume={previewResult.resume}
+              languages={cvLanguages}
+              onLanguageSelect={setActiveLocale}
+              status={preset.is_public ? "public" : "draft"}
+              aiGenerated={preset.ai_generated}
+              mode="public"
+              personSlug={publicLink?.personSlug}
+              publicId={publicLink?.publicId}
+              draftPdfEnabled={draftPdfEnabled}
+              cvStyle={cvStyle}
+              embedded
+            />
+          </A4Sheet>
         </div>
+        </>
       )}
     </Modal>
   );
@@ -957,7 +982,7 @@ export default function DashboardClient({
       return;
     }
 
-    window.open(exportUrls.pdfUrl, "_blank");
+    window.open(exportUrls.pdfActionUrl, "_blank", "noopener,noreferrer");
     showToast(labels.messages.preparing_pdf);
   }
 

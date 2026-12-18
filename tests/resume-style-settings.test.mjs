@@ -5,6 +5,8 @@ import path from "node:path";
 
 import {
   DEFAULT_RESUME_STYLE,
+  RESUME_TEMPLATES,
+  RESUME_TEMPLATE_PALETTES,
   DENSITY_SCALE,
   TEXT_SIZE_SCALE,
   applyResumeStyleToTheme,
@@ -131,15 +133,16 @@ test("the primary color is an independent, validated style setting", () => {
   assert.equal(themedTemplate.header?.logoTextColor, "#123456");
 });
 
-test("visual templates change PDF tokens without changing pagination geometry", () => {
+test("visual templates keep the print margin and take their columns from their own CSS", () => {
   const themed = applyResumeStyleToTheme(cvBasicDotTheme, { ...DEFAULT_RESUME_STYLE, template: "atelier-noir", accentColor: "#d7a24a" });
 
   assert.equal(themed.id, "cv-atelier-noir");
   assert.equal(themed.header?.backgroundColor, "#25232b");
   assert.equal(themed.colors.accent, "#d7a24a");
   assert.equal(themed.layout.pageMargin, cvBasicDotTheme.layout.pageMargin);
-  assert.equal(themed.layout.mainColumnFlex, cvBasicDotTheme.layout.mainColumnFlex);
-  assert.equal(themed.layout.sideColumnFlex, cvBasicDotTheme.layout.sideColumnFlex);
+  // atelier-noir.css: minmax(0, 1.62fr) minmax(205px, 0.72fr). Exact widths are
+  // pinned in pdf-template-design.test.mjs.
+  assert.ok(themed.layout.mainColumnFlex / themed.layout.sideColumnFlex > 2.25);
 });
 
 test("the renderer puts the style attributes on a descendant of the token root", () => {
@@ -193,4 +196,138 @@ test("published surfaces read the frozen style, not the editable document", () =
   assert.equal(server.includes("cvStyle: normalizeResumeStyle(activeLocaleRow.style_settings)"), true);
   assert.equal(pdfRoute.includes("applyResumeStyleToTheme(cvBasicDotTheme, exportData.cvStyle)"), true);
   assert.equal(publicPage.includes("cvStyle={published.cvStyle}"), true);
+});
+
+test("one manifest is the only list of templates", () => {
+  // Saved presets store the id as JSON, so an id may be added but never renamed
+  // or removed. The first four are the ones already stored in production.
+  assert.deepEqual(
+    RESUME_TEMPLATES.slice(0, 4).map((template) => template.id),
+    ["sample-two-column", "signal-grid", "atelier-noir", "terminal-stack"],
+  );
+  assert.equal(new Set(RESUME_TEMPLATES.map((template) => template.id)).size, RESUME_TEMPLATES.length);
+
+  const dashboardLabels = { en: read("app/i18n/locales/en/dashboard.yaml"), pl: read("app/i18n/locales/pl/dashboard.yaml") };
+  for (const template of RESUME_TEMPLATES) {
+    assert.ok(["standard", "premium", "tech", "bold"].includes(template.family), `${template.id} family`);
+    assert.ok(["two-column", "two-column-left", "single-column"].includes(template.pdfLayout), `${template.id} pdfLayout`);
+    assert.ok(template.experienceFit.length > 0, `${template.id} experienceFit`);
+    assert.ok(template.experienceFit.every((level) => ["beginner", "mid", "senior"].includes(level)));
+    assert.ok(template.bestFor.trim().length > 0, `${template.id} bestFor`);
+    assert.ok(template.name.trim().length > 0, `${template.id} name`);
+    assert.equal(RESUME_TEMPLATE_PALETTES[template.id], template.palette);
+    assert.equal(normalizeResumeStyle({ template: template.id }).template, template.id);
+    assert.equal(normalizeResumeStyle({ template: template.id }).accentColor, template.palette.accent);
+    if (!template.labelKey) continue;
+    for (const locale of ["en", "pl"]) {
+      assert.ok(dashboardLabels[locale].includes(`${template.labelKey}:`), `${template.labelKey} missing in ${locale} dashboard labels`);
+    }
+  }
+
+  // The selectors must read the manifest instead of restating the ids.
+  for (const file of ["app/master-resume/editor-canvas-client.tsx", "app/dashboard/dashboard-client.tsx"]) {
+    const source = read(file);
+    assert.ok(source.includes("RESUME_TEMPLATES"), `${file} must read RESUME_TEMPLATES`);
+    assert.equal(source.includes('"signal-grid"'), false, `${file} must not restate template ids`);
+  }
+});
+
+test("text on an accent stays readable whatever colour the user picks", async () => {
+  const { readableTextOn, contrastRatio } = await import("../app/lib/resume-style.ts");
+  // Light, dark, saturated, mid-grey, and every template default.
+  const accents = ["#ffe98a", "#0b1d33", "#ff0055", "#777777", ...RESUME_TEMPLATES.map((template) => template.palette.accent)];
+  for (const accent of accents) {
+    const text = readableTextOn(accent);
+    assert.ok(contrastRatio(text, accent) >= 4.5, `${text} on ${accent} is ${contrastRatio(text, accent).toFixed(2)}:1`);
+  }
+  assert.equal(readableTextOn("#ffffff"), "#000000");
+  assert.equal(readableTextOn("#000000"), "#ffffff");
+});
+
+test("Signal Grid's PDF follows its web design: flat ruled sections, stacked periods, bar meters", () => {
+  const theme = applyResumeStyleToTheme(cvBasicDotTheme, { template: "signal-grid" });
+  // Web: two columns, no card surface, hairline under each section title, period above the
+  // entry, 12x3 square meter dashes, 12x4 square section marker (signal-grid.css).
+  assert.deepEqual(theme.variant, { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" });
+  assert.equal(theme.layout.cardPadding, 0, "a flat section has no card padding");
+  assert.equal(theme.components.timelineRailWidth, 0, "a stacked timeline has no rail");
+  assert.equal(theme.components.timelineContentPaddingX, 0);
+  assert.equal(theme.components.timelineContentPaddingY, 0);
+  assert.ok(theme.components.sectionRuleWidth > 0 && theme.components.sectionRuleGap > 0, "ruled section needs its hairline");
+  assert.ok(theme.components.meterDotHeight < theme.components.meterDotSize, "bar, not dot");
+  assert.equal(theme.components.meterDotRadius, 0);
+  assert.ok(theme.components.sectionDotHeight < theme.components.sectionDotSize, "rectangular section marker");
+  assert.equal(theme.components.sectionDotRadius, 0);
+  // .pill-list li: 1px border, square corners, body-coloured text. Without a border token the tech-stack chips lose their outline.
+  assert.equal(theme.components.pillRadius, 0);
+  assert.ok(theme.components.pillBorderColor, "chips keep their border");
+});
+
+test("a template's PDF variant layout always matches the manifest's pdfLayout", () => {
+  for (const template of RESUME_TEMPLATES) {
+    const variant = applyResumeStyleToTheme(cvBasicDotTheme, { template: template.id }).variant;
+    if (variant?.layout) assert.equal(variant.layout, template.pdfLayout, `${template.id} variant layout drifted from the manifest`);
+  }
+});
+
+test("the other templates' PDF themes carry no variant yet (Basic output unchanged)", () => {
+  for (const id of ["sample-two-column"]) {
+    assert.equal(applyResumeStyleToTheme(cvBasicDotTheme, { template: id }).variant, undefined);
+  }
+});
+
+test("Atelier Noir's PDF follows its web design: ruled sections, diamond marker, stacked periods, bar meters, underlined chips", () => {
+  const theme = applyResumeStyleToTheme(cvBasicDotTheme, { template: "atelier-noir" });
+  // atelier-noir.css: two columns, no card surface, hairline under titles, 7x7 accent diamond,
+  // period above the entry, 13x3 meter dashes, chips that are only an underline.
+  assert.deepEqual(theme.variant, { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" });
+  assert.equal(theme.layout.cardPadding, 0);
+  assert.equal(theme.components.timelineRailWidth, 0);
+  assert.equal(theme.components.timelineContentPaddingX, 0);
+  assert.equal(theme.components.timelineContentPaddingY, 0);
+  assert.equal(theme.colors.rule, "#ddd7cd");
+  assert.ok(theme.components.sectionRuleWidth > 0 && theme.components.sectionRuleGap > 0);
+  assert.equal(theme.components.sectionDotSize, theme.components.sectionDotHeight, "the marker is a square, rotated into a diamond");
+  assert.equal(theme.components.sectionDotRadius, 0);
+  assert.equal(theme.components.sectionDotRotation, 45);
+  assert.ok(theme.components.meterDotHeight < theme.components.meterDotSize);
+  assert.equal(theme.components.meterDotRadius, 0);
+  assert.equal(theme.components.pillUnderline, true);
+  assert.equal(theme.components.pillPaddingX, 0);
+  assert.ok(theme.header.bleed && theme.header.backgroundColor, "the dark header band is kept");
+});
+
+test("the PDF renderer reads the diamond and underline tokens", () => {
+  const primitives = read("app/lib/pdf/primitives.tsx");
+  assert.match(primitives, /sectionDotRotation/);
+  assert.match(primitives, /pillUnderline/);
+});
+
+test("Terminal Stack's PDF follows its web design: ruled sections, dash marker, stacked periods, bar meters, boxed square chips", () => {
+  const theme = applyResumeStyleToTheme(cvBasicDotTheme, { template: "terminal-stack" });
+  // terminal-stack.css: two columns, no card surface, hairline under titles, 14x3 accent dash,
+  // period above the entry, 12x3 meter dashes, square 1px-bordered chips.
+  assert.deepEqual(theme.variant, { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" });
+  assert.equal(theme.layout.cardPadding, 0);
+  assert.equal(theme.components.timelineRailWidth, 0);
+  assert.equal(theme.components.timelineContentPaddingX, 0);
+  assert.equal(theme.components.timelineContentPaddingY, 0);
+  assert.equal(theme.colors.rule, "#cad7da");
+  assert.ok(theme.components.sectionRuleWidth > 0 && theme.components.sectionRuleGap > 0);
+  assert.ok(theme.components.sectionDotHeight < theme.components.sectionDotSize, "dash, not a dot");
+  assert.equal(theme.components.sectionDotRadius, 0);
+  assert.ok(theme.components.meterDotHeight < theme.components.meterDotSize);
+  assert.equal(theme.components.meterDotRadius, 0);
+  assert.equal(theme.components.pillRadius, 0);
+  assert.equal(theme.components.pillBorderColor, "#b8cdd1");
+  assert.notEqual(theme.components.pillUnderline, true, "boxed, not underlined");
+  assert.ok(theme.header.bleed && theme.header.backgroundColor, "the dark header band is kept");
+});
+
+test("every template's PDF theme now carries a variant except Basic", () => {
+  for (const template of RESUME_TEMPLATES) {
+    const variant = applyResumeStyleToTheme(cvBasicDotTheme, { template: template.id }).variant;
+    if (template.id === DEFAULT_RESUME_STYLE.template) assert.equal(variant, undefined);
+    else assert.ok(variant, `${template.id} has no PDF variant`);
+  }
 });
