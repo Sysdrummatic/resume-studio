@@ -1,7 +1,7 @@
 ---
 title: Importuj i eksportuj dane LiveCV
 description: Utwórz przenośną kopię YAML i bezpiecznie przywróć ją na swoim koncie.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 7
@@ -24,7 +24,7 @@ ostrożnie jak każdą kopię z danymi osobowymi i zawodowymi.
 
 ## Importuj kopię
 
-1. Otwórz **Panel** i wybierz **Importuj**.
+1. Otwórz **Panel** i wybierz **Importuj** w karcie **Baza doświadczeń**.
 2. Wskaż zaufany plik `.yaml` lub `.yml`.
 3. Przeczytaj okno potwierdzenia i zaakceptuj import.
 4. Po ponownym załadowaniu strony sprawdź Bazę doświadczeń, wersje językowe i wersje

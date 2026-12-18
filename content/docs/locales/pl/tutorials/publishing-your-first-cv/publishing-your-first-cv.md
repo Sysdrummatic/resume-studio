@@ -1,7 +1,7 @@
 ---
 title: Publikowanie pierwszego LiveCV
 description: Od Bazy doświadczeń do dopasowanego LiveCV, które możesz udostępnić pod publicznym linkiem.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 1
@@ -16,7 +16,13 @@ doświadczeń, a następnie publikujesz jako stronę, udostępniasz link lub pob
 
 ## Zanim zaczniesz
 
-Zaloguj się i przygotuj dane kontaktowe, historię zatrudnienia oraz ofertę pracy. Nie musisz znać YAML: do zwykłej edycji służy **Edytor formularzowy**.
+Zaloguj się i przygotuj dane kontaktowe, historię zatrudnienia oraz ofertę pracy. Nie musisz znać YAML: do zwykłej edycji służy **Formularz**.
+
+## Gdzie zacząć w panelu
+
+Karta **Baza doświadczeń** prowadzi do Twojego prywatnego dokumentu. W sekcji **Twoje LiveCV** wybierz zapisaną wersję, aby zobaczyć jej podgląd i działania. Nową wersję zaczniesz przyciskiem **Utwórz LiveCV** u góry. Na telefonie szczegóły wybranej wersji są pod listą.
+
+![Panel z kartą Baza doświadczeń i wybraną prywatną wersją w sekcji Twoje LiveCV](/docs/tutorials/publishing-your-first-cv/resources/redesign-dashboard-pl.webp)
 
 ## Cztery kroki
 

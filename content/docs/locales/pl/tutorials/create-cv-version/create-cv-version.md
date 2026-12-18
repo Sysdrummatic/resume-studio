@@ -1,7 +1,7 @@
 ---
 title: Utwórz wersję LiveCV pod konkretną rolę
 description: Wybierz z Bazy doświadczeń informacje potrzebne w jednej rekrutacji, pozostawiając resztę prywatną.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 4
@@ -19,19 +19,20 @@ dokumentu do przestrzeni publicznej: zapisuje tylko wybrane wpisy.
 
 ## Utwórz wersję
 
-1. Otwórz **Panel** i wybierz **Utwórz LiveCV**.
-2. Nadaj wersji rozpoznawalny tytuł, na przykład `Frontend Engineer - Acme`.
-3. Wybierz podsumowanie, role, doświadczenie, wykształcenie, kursy,
-   umiejętności i zainteresowania, które pasują do zgłoszenia.
+1. Otwórz **Panel** i u góry wybierz **Utwórz LiveCV**.
+2. W polu **Nazwa LiveCV** wpisz łatwy do rozpoznania tytuł, na przykład `Frontend Developer – Acme`.
+3. Zaznacz dokładnie jedno podsumowanie, a potem pozostałe wpisy, które chcesz uwzględnić.
 4. W polach **Szablon** i **Kolor główny** dobierz wygląd wersji.
 5. Kliknij **Utwórz LiveCV**.
 
-Nowy wpis pojawi się w **Twoje wersje LiveCV** jako prywatny szkic. Możesz go od razu
+![Okno Utwórz LiveCV z nazwą wersji, ustawieniami wyglądu i wyborem treści](/docs/tutorials/create-cv-version/resources/redesign-create-livecv-pl.webp)
+
+Nowy wpis pojawi się w sekcji **Twoje LiveCV** jako prywatny szkic. Możesz go od razu
 podglądać i edytować, ale publiczny URL powstanie dopiero po publikacji.
 
 ## Sprawdź wybór
 
-Otwórz podgląd i przełączaj dostępne języki LiveCV. Czytaj go jak rekruter: czy
+Wybierz wersję z listy **Twoje LiveCV** i kliknij **Otwórz LiveCV**, aby powiększyć podgląd i przełączać dostępne języki. Czytaj go jak rekruter: czy
 podsumowanie pasuje do roli, czy najważniejsze osiągnięcia są wysoko i czy nie
 udostępniasz informacji, które powinny pozostać prywatne?
 

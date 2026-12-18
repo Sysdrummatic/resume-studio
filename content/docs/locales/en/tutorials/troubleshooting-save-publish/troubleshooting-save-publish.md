@@ -1,7 +1,7 @@
 ---
 title: Troubleshoot save and publish problems
 description: Diagnose the most common validation, limit and publication errors without losing your draft.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 10
@@ -16,7 +16,7 @@ and do not repeatedly click an action that has already failed.
 
 1. Check the active language tab and the section named in the error.
 2. If you are in YAML mode, fix the invalid or incomplete YAML.
-3. Switch to the Human-friendly Editor if you need help finding a missing
+3. Switch to **Form** if you need help finding a missing
    value.
 4. Try **Save Experience Base** once more.
 

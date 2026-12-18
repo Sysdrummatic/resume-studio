@@ -1,7 +1,7 @@
 ---
 title: Publishing your first LiveCV
 description: From your Experience Base to a tailored LiveCV you can share under a public link.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 1
@@ -17,6 +17,12 @@ Base, then publish it as a browser page, share its link or download a PDF/ATS co
 ## Before you start
 
 Sign in and gather your contact details, career history and target job description. You do not need YAML knowledge: use the **Form** for everyday editing.
+
+## Find your way around the Dashboard
+
+The **Experience Base** card opens your private record. In **Your LiveCVs**, select a saved version to see its preview and actions. To start a new one, use **Create LiveCV** at the top. On a phone, the selected version’s details appear below the list.
+
+![Dashboard with the Experience Base card and a private LiveCV selected in Your LiveCVs](/docs/tutorials/publishing-your-first-cv/resources/redesign-dashboard-en.webp)
 
 ## Four steps
 

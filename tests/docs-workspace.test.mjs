@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readAppDictionary } from "./helpers/app-i18n.mjs";
 import { register } from "node:module";
 register("./helpers/ts-extension-resolve.mjs", import.meta.url);
-const { listDocNavGroups, getDoc } = await import("../app/lib/docs/content.ts");
+const { listDocNavGroups, getDoc, getDocResourcePath } = await import("../app/lib/docs/content.ts");
 const { renderMarkdownWithOutline } = await import("../app/lib/docs/markdown.ts");
 const { canViewTestScenarios } = await import("../app/lib/docs/access.ts");
 const { buildDocsTopics, buildDocsSections, filterDocs, docsHref } =
@@ -34,13 +34,21 @@ test("workflow steps resolve to current tutorial routes in both languages", () =
   assert.deepEqual(buildDocsTopics([], dictionaries[0].docs), []);
 });
 
-test("tutorial workflow links resolve to existing articles in each locale", () => {
+test("tutorial workflow links resolve to existing articles or assets in each locale", () => {
   for (const locale of ["en", "pl"]) {
-    for (const item of listDocNavGroups(false, locale).flatMap((group) => group.items)) {
-      const slug = item.href.split("/").at(-1);
-      const doc = getDoc("tutorials", slug, locale);
-      for (const match of doc.markdown.matchAll(/\]\(\/docs\/(tutorials|test-scenarios)\/([^\s)#]+)(?:#[^)]*)?\)/g)) {
-        assert.ok(getDoc(match[1], match[2], locale), `${locale}: ${slug} links to ${match[2]}`);
+    for (const item of listDocNavGroups(true, locale).flatMap((group) => group.items)) {
+      const [, , docCategory, slug] = item.href.split("/");
+      const doc = getDoc(docCategory, slug, locale);
+      for (const [, category, target, resource] of doc.markdown.matchAll(
+        /\]\(\/docs\/(tutorials|test-scenarios)\/([a-z0-9-]+)(?:\/resources\/([^\s)#]+))?(?:#[^)]*)?\)/g
+      )) {
+        assert.ok(getDoc(category, target, locale), `${locale}: ${slug} links to ${target}`);
+        if (resource) {
+          assert.ok(
+            getDocResourcePath(category, target, locale, resource.split("/")),
+            `${locale}: ${slug} links to missing asset ${resource}`
+          );
+        }
       }
     }
   }

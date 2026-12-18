@@ -1,7 +1,7 @@
 ---
 title: Przeglądaj zmiany i przywracaj rewizje
 description: Sprawdzaj historię zapisów i bezpiecznie przywracaj wcześniejszą wersję językową dokumentu.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 9
@@ -16,7 +16,7 @@ przydaje się, gdy chcesz sprawdzić starszy stan przed zmianą bieżącego.
 
 1. Otwórz **Bazę doświadczeń**.
 2. Wybierz język, który chcesz sprawdzić.
-3. Otwórz panel **Historia**.
+3. W prawym panelu wybierz kartę **Historia**. Na telefonie najpierw użyj przycisku **Podgląd** w pasku narzędzi.
 4. Wybierz rewizję i otwórz jej podgląd.
 
 Podgląd historii jest tylko do odczytu. Nie zastępuje bieżącego szkicu ani nie
@@ -25,7 +25,7 @@ usuwa niezapisanych zmian.
 ## Przywróć dokument
 
 1. Sprawdź w podglądzie treść i język rewizji.
-2. Wybierz przy tej rewizji **Przywróć tę wersję**.
+2. Wybierz przy tej rewizji **Przywróć ten stan**.
 3. Potwierdź i poczekaj na komunikat powodzenia.
 4. Sprawdź bieżący podgląd i zapisz ewentualne poprawki.
 

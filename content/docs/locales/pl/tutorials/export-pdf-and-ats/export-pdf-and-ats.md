@@ -1,7 +1,7 @@
 ---
 title: Eksportuj opublikowane LiveCV do PDF lub ATS
 description: Pobierz przyjazny rekruterom plik tekstowy albo drukowalny PDF z opublikowanej migawki.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 8
@@ -19,8 +19,8 @@ nie można ich eksportować tymi akcjami.
 
 ## Eksportuj ATS TXT
 
-1. Otwórz **Panel** i znajdź opublikowaną wersję LiveCV.
-2. Otwórz jej menu ustawień.
+1. Otwórz **Panel** i wybierz opublikowaną wersję z listy **Twoje LiveCV**.
+2. Otwórz menu ustawień w szczegółach tej wersji.
 3. Wybierz **ATS (TXT)**.
 4. Zapisz plik i sprawdź nagłówki, dane kontaktowe oraz wypunktowania w
    zwykłym edytorze tekstu.

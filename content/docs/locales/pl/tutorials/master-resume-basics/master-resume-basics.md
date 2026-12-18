@@ -1,7 +1,7 @@
 ---
 title: Poznaj i edytuj Bazę doświadczeń
 description: Dowiedz się, co należy do prywatnego dokumentu źródłowego i jak bezpiecznie go aktualizować.
-updatedAt: 2026-10-03
+updatedAt: 2026-12-12
 author: Łukasz Michta
 category: tutorials
 order: 3
@@ -20,13 +20,11 @@ z której tworzysz krótsze wersje LiveCV. Sam zapis nie publikuje żadnego pola
 
 1. Zaloguj się i otwórz **Panel**.
 2. W karcie **Baza doświadczeń** wybierz **Edytuj Bazę doświadczeń**.
-3. Użyj nawigacji sekcji, aby przejść do danych osobowych, podsumowań,
-   stanowisk, doświadczenia, wykształcenia, umiejętności, języków, kursów,
-   zainteresowań i danych kontaktowych.
+3. Wybierz sekcję po lewej lub użyj listy wyboru sekcji na telefonie.
 
-Do codziennych zmian wybierz **Edytor formularzowy**. Tryb **YAML** przydaje
-się, gdy pracujesz z danymi strukturalnymi albo chcesz sprawdzić dokładny
-dokument zapisywany na serwerze.
+![Edytor Bazy doświadczeń z listą sekcji po lewej, formularzem pośrodku i podglądem po prawej](/docs/tutorials/master-resume-basics/resources/redesign-experience-base-pl.webp)
+
+Do codziennych zmian użyj trybu **Formularz**. Tryb **YAML** pozwala przejrzeć i edytować ten sam dokument jako tekst. Na komputerze podgląd jest po prawej. Na telefonie wybierz **Podgląd** w pasku narzędzi.
 
 ## Zrozum stan edytora
 
@@ -41,8 +39,8 @@ dokument zapisywany na serwerze.
 
 1. Zmień pole albo dodaj lub usuń wpis.
 2. Sprawdź podgląd przy aktywnej właściwej karcie języka.
-3. Dodaj notatkę, na przykład `Aktualizacja doświadczenia React`.
-4. Kliknij **Zapisz Bazę doświadczeń** i poczekaj na potwierdzenie.
+3. Kliknij **Zapisz Bazę doświadczeń**. W oknie **Zapisz punkt w historii** dodaj krótką notatkę, na przykład `Aktualizacja doświadczenia React`.
+4. Potwierdź i poczekaj na komunikat o zapisie.
 
 Baza doświadczeń pozostaje prywatna. Gdy chcesz udostępnić tylko wybrane informacje,
 utwórz wersję LiveCV z poziomu panelu.
