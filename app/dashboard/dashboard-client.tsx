@@ -74,6 +74,20 @@ type PresetApiResponse = {
   preset?: ResumePresetRow;
 };
 
+async function requestPresetMutation(path: string, init: RequestInit): Promise<{
+  ok: boolean;
+  result: PresetApiResponse;
+}> {
+  try {
+    const response = await fetch(path, init);
+    const result = (await response.json()) as PresetApiResponse | null;
+    return { ok: response.ok, result: result ?? {} };
+  } catch {
+    // A disconnected request or a non-JSON upstream error uses the action's
+    // localized fallback, not an unhandled rejection.
+    return { ok: false, result: {} };
+  }
+}
 
 const EMPTY_SELECTION: ResumePresetSelection = {
   summary: [],
@@ -890,7 +904,7 @@ export default function DashboardClient({
     allowIndexing: boolean;
   }) {
     const { preset, selectedLocales, defaultLocale, allowIndexing } = payload;
-    const response = await fetch(`/api/resume/presets/${encodeURIComponent(preset.id)}/publish`, {
+    const { ok, result } = await requestPresetMutation(`/api/resume/presets/${encodeURIComponent(preset.id)}/publish`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -900,8 +914,7 @@ export default function DashboardClient({
         selectedLocales,
       }),
     });
-    const result = (await response.json()) as PresetApiResponse;
-    if (!response.ok || result.error || !result.preset) {
+    if (!ok || result.error || !result.preset) {
       showToast(
         result.error || labels.messages.publish_failed,
         "error",
@@ -918,11 +931,10 @@ export default function DashboardClient({
   }
 
   async function unpublishPreset(preset: ResumePresetRow) {
-    const response = await fetch(`/api/resume/presets/${encodeURIComponent(preset.id)}/unpublish`, {
+    const { ok, result } = await requestPresetMutation(`/api/resume/presets/${encodeURIComponent(preset.id)}/unpublish`, {
       method: "POST",
     });
-    const result = (await response.json()) as PresetApiResponse;
-    if (!response.ok || result.error || !result.preset) {
+    if (!ok || result.error || !result.preset) {
       showToast(result.error || labels.messages.unpublish_failed, "error");
       return;
     }
@@ -933,23 +945,26 @@ export default function DashboardClient({
     showToast(labels.messages.unpublished);
   }
 
-  async function deletePreset(preset: ResumePresetRow) {
+  async function deletePreset(preset: ResumePresetRow): Promise<boolean> {
     setDeletingPresetId(preset.id);
-    const response = await fetch(`/api/resume/presets/${encodeURIComponent(preset.id)}`, {
-      method: "DELETE",
-    });
-    const result = (await response.json()) as PresetApiResponse;
-    setDeletingPresetId(null);
-
-    if (!response.ok || result.error) {
-      showToast(result.error || labels.messages.delete_failed, "error");
-      return;
+    try {
+      const { ok, result } = await requestPresetMutation(
+        `/api/resume/presets/${encodeURIComponent(preset.id)}`,
+        { method: "DELETE" },
+      );
+      if (!ok || result.error || result.ok !== true) {
+        showToast(result.error || labels.messages.delete_failed, "error");
+        return false;
+      }
+    } finally {
+      setDeletingPresetId((id) => (id === preset.id ? null : id));
     }
 
     setPresets((current) => current.filter((item) => item.id !== preset.id));
     setPreviewPreset((current) => (current?.id === preset.id ? null : current));
     setActivePreset((current) => (current?.id === preset.id ? null : current));
     showToast(labels.messages.deleted, "error");
+    return true;
   }
 
   function copyPublicLink(preset: ResumePresetRow) {
@@ -1397,7 +1412,10 @@ export default function DashboardClient({
                 busy={deletingPresetId === deleteDialog.value.id}
                 onClick={() => {
                   const preset = deleteDialog.value;
-                  if (preset) void deletePreset(preset).then(() => setConfirmDeletePreset(null));
+                  if (!preset) return;
+                  void deletePreset(preset).then((deleted) => {
+                    if (deleted) setConfirmDeletePreset((current) => (current?.id === preset.id ? null : current));
+                  });
                 }}
               >
                 {deletingPresetId === deleteDialog.value.id ? labels.delete_modal.deleting : labels.delete_modal.delete}

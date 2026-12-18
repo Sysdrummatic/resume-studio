@@ -24,6 +24,7 @@ import { StatePill } from "../components/design-system/primitives";
 import ImportCvBanner from "./import-cv-banner";
 import ImportReviewModal from "./import-review-modal";
 import { shouldClearLocalDraft } from "./local-draft-policy";
+import type { MouseEvent } from "react";
 import type { ImportedResumeSections, ResumeImportResult } from "../lib/resume-import/parse-resume-file";
 import { mergeImportedResume } from "../lib/resume-import/merge-imported-resume";
 import EditorSectionNav, { type EditorNavGroup } from "./editor-section-nav";
@@ -564,16 +565,13 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
     return openEntryKey === null ? index === 0 : openEntryKey === `${field}:${index}`;
   }
 
-  function handleEntryToggle(field: string, index: number, open: boolean) {
+  function handleEntryActivation(event: MouseEvent<HTMLElement>, field: string, index: number) {
+    // Let React own the open state. A native toggle is deferred and can restore
+    // an older selection after a later action (like adding a new entry).
+    // Mouse and keyboard activations both dispatch a click on <summary>.
+    event.preventDefault();
     const key = `${field}:${index}`;
-    if (open) {
-      setOpenEntryKey(key);
-      return;
-    }
-    // Opening a card makes React close its sibling, which fires this handler a
-    // second time with open=false. Only the card that is actually the open one
-    // may clear the state, otherwise that echo would undo the new selection.
-    setOpenEntryKey((current) => (current === key || (current === null && index === 0) ? "" : current));
+    setOpenEntryKey((current) => (current === key || (current === null && index === 0) ? "" : key));
   }
 
   // Restrained motion (epic #190): the collapse plays before the structural op is applied; the class
@@ -925,10 +923,9 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                       <details
                         className={`resume-human-editor__card resume-human-editor__card--collapsible ${anotherDefaultSelected ? "resume-human-editor__card--muted" : ""}`}
                         open={isEntryOpen("summary", index)}
-                        onToggle={(event) => handleEntryToggle("summary", index, event.currentTarget.open)}
                         key={`summary-${index}`}
                       >
-                        <summary>
+                        <summary onClick={(event) => handleEntryActivation(event, "summary", index)}>
                           <span className="resume-human-editor__card-title">{item.position || editorText("Untitled summary")}</span>
                           <span className="resume-human-editor__card-meta">{cardMeta([item.default ? editorText("Default") : null])}</span>
                         </summary>
@@ -1132,10 +1129,9 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                     <details
                       className="resume-human-editor__card resume-human-editor__card--collapsible"
                       open={isEntryOpen("experience", index)}
-                      onToggle={(event) => handleEntryToggle("experience", index, event.currentTarget.open)}
                       key={`experience-${index}`}
                     >
-                      <summary>
+                      <summary onClick={(event) => handleEntryActivation(event, "experience", index)}>
                         <span className="resume-human-editor__card-title">{item.role || editorText("Untitled role")}</span>
                         <span className="resume-human-editor__card-meta">{cardMeta([item.company, item.period])}</span>
                       </summary>
@@ -1180,10 +1176,9 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                     <details
                       className="resume-human-editor__card resume-human-editor__card--collapsible"
                       open={isEntryOpen("education", index)}
-                      onToggle={(event) => handleEntryToggle("education", index, event.currentTarget.open)}
                       key={`education-${index}`}
                     >
-                      <summary>
+                      <summary onClick={(event) => handleEntryActivation(event, "education", index)}>
                         <span className="resume-human-editor__card-title">{item.school || editorText("Untitled school")}</span>
                         <span className="resume-human-editor__card-meta">{cardMeta([item.degree, item.period])}</span>
                       </summary>

@@ -78,16 +78,11 @@ test("only one entry card is open at a time", () => {
   const editor = read("app/master-resume/editor-canvas-client.tsx");
 
   assert.equal(editor.includes("function isEntryOpen"), true);
-  assert.equal(editor.includes("function handleEntryToggle"), true);
+  assert.equal(editor.includes("function handleEntryActivation"), true);
   for (const field of ["summary", "experience", "education"]) {
     assert.equal(editor.includes(`open={isEntryOpen("${field}", index)}`), true);
-    assert.equal(
-      editor.includes(`handleEntryToggle("${field}", index, event.currentTarget.open)`),
-      true
-    );
+    assert.equal(editor.includes(`handleEntryActivation(event, "${field}", index)`), true);
   }
-  // The close echo React fires on the previously-open sibling must not clear the
-  // freshly opened card, so the reset has to be a functional update.
   assert.match(editor, /setOpenEntryKey\(\(current\) =>/);
 });
 

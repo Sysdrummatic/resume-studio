@@ -216,19 +216,32 @@ test(
       const fixture = await page.evaluate(() => window.dashboardFixture);
       let saved = fixture.presets[1];
       const requests = [];
-      let failPublish = true;
+      const publishFailures = ["offline", "non-json", "api"];
+      const unpublishFailures = ["offline", "non-json"];
+      const deleteFailures = ["offline", "non-json", "api"];
+      const expectFailure = async (message) => {
+        await page.getByText(message, { exact: true }).waitFor();
+        await page.getByRole("button", { name: "Close notification" }).click();
+        await page.getByText(message, { exact: true }).waitFor({ state: "hidden" });
+      };
       await page.route("**/api/resume/presets/**", async (route) => {
         const request = route.request();
         const body = request.postDataJSON();
         requests.push({ url: request.url(), method: request.method(), body });
-        if (request.url().endsWith("/publish")) {
-          if (failPublish) {
-            failPublish = false;
-            await route.fulfill({ status: 500, json: { error: "Temporary publish failure" } });
-            return;
-          }
-          saved = { ...saved, is_public: true, canonical_public_path: "/ada-example/private-cv" };
-        } else if (request.url().endsWith("/unpublish")) saved = { ...saved, is_public: false };
+        const action = request.url().split("/").at(-1);
+        const failure = action === "publish" ? publishFailures.shift()
+          : action === "unpublish" ? unpublishFailures.shift()
+          : request.method() === "DELETE" ? deleteFailures.shift() : undefined;
+        if (failure === "offline") return route.abort("internetdisconnected");
+        if (failure === "non-json") return route.fulfill({ status: 500, contentType: "text/html", body: "<h1>Unavailable</h1>" });
+        if (failure === "api") {
+          return route.fulfill({
+            status: 500,
+            json: { error: action === "publish" ? "Temporary publish failure" : "Temporary delete failure" }
+          });
+        }
+        if (action === "publish") saved = { ...saved, is_public: true, canonical_public_path: "/ada-example/private-cv" };
+        else if (action === "unpublish") saved = { ...saved, is_public: false };
         else if (request.method() === "PATCH")
           saved = { ...saved, title: body.title, selection: body.selection, style_settings: body.styleSettings };
         await route.fulfill({ json: { ok: true, preset: saved } });
@@ -252,13 +265,11 @@ test(
       assert.equal(requests.at(-1).body.styleSettings.template, "signal-grid", "an explicit style edit must save a preset-owned style");
       await page.getByRole("button", { name: "Publish", exact: true }).click();
       const publish = page.getByRole("dialog", { name: "Publish LiveCV version", exact: true });
-      await publish.getByRole("button", { name: "Publish", exact: true }).click();
-      await page.getByText("Temporary publish failure", { exact: true }).waitFor();
-      assert.equal(
-        await publish.isVisible(),
-        true,
-        "Retry keeps the user's publish dialog and choices"
-      );
+      for (const message of ["LiveCV version publish failed.", "LiveCV version publish failed.", "Temporary publish failure"]) {
+        await publish.getByRole("button", { name: "Publish", exact: true }).click();
+        await expectFailure(message);
+        assert.equal(await publish.isVisible(), true, "Failed publish keeps the dialog and choices");
+      }
       await publish.getByRole("button", { name: "Publish", exact: true }).click();
       await page.getByRole("button", { name: "Copy LiveCV link", exact: true }).waitFor();
       assert.deepEqual(requests.at(-1).body.selectedLocales, ["en", "pl"]);
@@ -279,6 +290,12 @@ test(
       assert.equal(new URL(popup.url()).searchParams.get("personSlug"), "ada-example");
       assert.equal(new URL(popup.url()).searchParams.get("publicId"), "private-cv");
       await popup.close();
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await menu.locator("summary").click();
+        await menu.getByRole("menuitem", { name: "Unpublish", exact: true }).click();
+        await expectFailure("LiveCV version unpublish failed.");
+        assert.equal(await page.getByRole("button", { name: "Copy LiveCV link", exact: true }).isVisible(), true);
+      }
       await menu.locator("summary").click();
       await menu.getByRole("menuitem", { name: "Unpublish", exact: true }).click();
       await page.getByRole("button", { name: "Publish", exact: true }).waitFor();
@@ -294,12 +311,19 @@ test(
       await menu
         .getByRole("menuitem", { name: "Delete LiveCV version: Updated designer", exact: true })
         .click();
+      for (const message of ["LiveCV version delete failed.", "LiveCV version delete failed.", "Temporary delete failure"]) {
+        await deletion.getByRole("button", { name: "Delete", exact: true }).click();
+        await expectFailure(message);
+        assert.equal(await deletion.isVisible(), true, "Failed delete keeps the confirmation open");
+        assert.equal(await deletion.getByRole("button", { name: "Delete", exact: true }).isEnabled(), true);
+      }
       await deletion.getByRole("button", { name: "Delete", exact: true }).click();
       await page
         .locator(".dashboard-library-item")
         .filter({ hasText: "Updated designer" })
         .waitFor({ state: "detached" });
-      assert.equal(requests.filter((r) => r.method === "DELETE").length, 1);
+      await deletion.waitFor({ state: "hidden" });
+      assert.equal(requests.filter((r) => r.method === "DELETE").length, 4);
       await page.locator(".dashboard-library__detail").getByRole("heading", { name: "Published designer" }).waitFor();
       await page.locator('input[type="file"]').setInputFiles({
         name: "backup.yaml",
