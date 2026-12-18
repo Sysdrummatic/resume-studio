@@ -798,6 +798,23 @@
   box-shadow: inset 0 -2cqw 3cqw -1.6cqw #56617644;
 }
 
+/* three torn-edge outlines, so neighbouring sheets do not look like copies */
+.leaf[data-tear="1"] .marginTop {
+  clip-path: polygon(0 4%, 22% 1%, 47% 9%, 76% 2%, 100% 6%, 100% 100%, 0 100%);
+}
+
+.leaf[data-tear="2"] .marginTop {
+  clip-path: polygon(0 2%, 31% 8%, 64% 1%, 88% 5%, 100% 0, 100% 100%, 0 100%);
+}
+
+.leaf[data-tear="1"] .marginTip {
+  clip-path: polygon(0 0, 100% 0, 100% 96%, 78% 88%, 46% 97%, 14% 89%, 0 94%);
+}
+
+.leaf[data-tear="2"] .marginTip {
+  clip-path: polygon(0 0, 100% 0, 100% 91%, 70% 99%, 38% 87%, 9% 95%, 0 86%);
+}
+
 .indexMark {
   position: absolute;
   right: 0;
@@ -944,26 +961,6 @@
   display: block;
   font-weight: 500;
   color: var(--ocv-ink);
-}
-
-.labelUrl {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 10px 13px;
-  border: 1px solid var(--ocv-line-strong);
-  border-radius: 8px;
-  background: var(--ocv-raise);
-  color: var(--ocv-ink);
-  font-size: 12px;
-}
-
-.labelUrl::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ocv-teal);
 }
 
 /* ---------- Captions: one per stage, bottom left, real text ---------- */
@@ -2203,11 +2200,3 @@ h1.title > span {
   scroll-snap-type: none;
 }
 
-/* the sample LiveCV link: a real link, clickable while shown */
-a.labelUrl {
-  text-decoration: none;
-}
-
-a.labelUrl:hover {
-  border-color: var(--ocv-teal);
-}

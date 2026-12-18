@@ -107,7 +107,39 @@ test("the browser window traces round the hero in LiveCV? and once round the bui
   assert.equal(at(AT.livecv), "cycle");
   assert.equal(at(AT.ready), "once");
   assert.equal(at(AT.versions), "once");
-  assert.equal(at(AT.go), "off");
+  assert.equal(at(AT.history), "off");
+  assert.equal(at(AT.go), "once", "the window is drawn round the published LiveCV and stays (#331)");
+});
+
+test("no two resting sheets share a shape (#331)", () => {
+  const scene = buildScene(false, false, 11);
+  const shapes = [...scene.cards, ...scene.sheets, ...scene.snaps].map((thing) => {
+    const { top, bottom, twist } = model.restShape(thing);
+    return `${top.toFixed(2)}|${bottom.toFixed(2)}|${twist.toFixed(2)}`;
+  });
+  assert.equal(new Set(shapes).size, shapes.length);
+  const tops = scene.cards.map((card) => Math.sign(model.restShape(card).top));
+  assert.ok(tops.includes(1) && tops.includes(-1), "margins curl both ways");
+});
+
+test("a sheet in a whole browser window is pressed flat and gets its shape back after (#331)", () => {
+  const scene = buildScene(false, false, 11);
+  const live = scene.sheets[0];
+  live.air = [0.05, 0.03, 0.04];
+  scene.things.forEach((thing) => samplePose(thing, AT.ready));
+  assert.ok(model.pressFramed(scene, AT.ready, 1, 1 / 60), "still pressing");
+  for (let frame = 0; frame < 120; frame++) model.pressFramed(scene, AT.ready, 1, 1 / 60);
+  assert.equal(live.flat, 1);
+  assert.deepEqual(Object.values(model.paperBend(live)).map(Math.abs), [0, 0, 0]);
+  assert.deepEqual(model.airSway(live).map(Math.abs), [0, 0, 0]);
+  assert.equal(model.pressFramed(scene, AT.ready, 1, 1 / 60), false, "settled");
+  model.pressFramed(scene, AT.ready, 0, 0);
+  assert.equal(live.flat, 0, "a still frame jumps back");
+  assert.notEqual(model.paperBend(live).top, 0);
+  /* in LiveCV? the hero file is the one pressed; the LiveCV keeps its shape */
+  model.pressFramed(scene, AT.livecv, 1, 0);
+  assert.equal(scene.cards[3].flat, 1);
+  assert.equal(live.flat, 0);
 });
 
 test("the opening vortex starts tight and opens into the hovering files", () => {
@@ -284,9 +316,10 @@ test("inertia follows travel, settles after braking and resets for a still frame
     assert.ok(moving.twist < 0);
     assert.notEqual(moving.top, moving.bottom);
     model.feelAir(sheet, 1 / fps);
-    assert.ok(Math.abs(model.paperBend(sheet).twist) > 0.01, "trails the stop");
+    const rest = model.restShape(sheet).twist;
+    assert.ok(Math.abs(model.paperBend(sheet).twist - rest) > 0.01, "trails the stop");
     for (let frame = 0; frame < fps * 3; frame++) model.feelAir(sheet, 1 / fps);
-    assert.ok(Math.abs(model.paperBend(sheet).twist) < 0.001);
+    assert.ok(Math.abs(model.paperBend(sheet).twist - rest) < 0.001);
     sheet.pose.position[1] += 2;
     model.feelAir(sheet, 1 / fps);
     model.feelAir(sheet, 0);

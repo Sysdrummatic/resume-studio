@@ -310,14 +310,12 @@ test("landing polish (#290 review): copy, hero lines, browser window, chips, lin
   assert.ok(en.story.scene.picked.other.includes("{count}"));
   assert.equal(pl.story.scene.picked_note, undefined);
   assert.match(story, /new Intl\.PluralRules\(/);
-  /* 5. rounded chips (the free one was dropped again) and a real link from content/landing.yaml */
+  /* 5. rounded chips (the free one was dropped again) */
   assert.match(css, /\.box\[data-kind="format"\] :is\(\.face, \.layerPaper\) \{[^}]*border-radius:/);
   assert.equal(pl.story.scene.free, undefined);
   assert.doesNotMatch(css, /format-3/);
-  assert.match(story, /<a\b[^>]*href=\{sampleLink\.url\}/s);
-  const home = readFileSync("app/page.tsx", "utf8");
-  assert.match(home, /loadLandingConfig\(\)/);
-  assert.match(readFileSync("next.config.ts", "utf8"), /"\.\/content\/landing\.yaml"/);
+  /* the last stage has no address beside the LiveCV any more: its browser window says it (#331) */
+  assert.doesNotMatch(story, /sampleLink/);
   /* 6. phones: the feature cards drift slowly and a finger can take over */
   assert.match(story, /scrollLeft/);
   assert.match(story, /"pointerdown"/);

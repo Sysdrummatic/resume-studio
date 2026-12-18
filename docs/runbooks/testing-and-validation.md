@@ -88,9 +88,7 @@ runs every check and lists all failures; exit code 1 when any check fails.
 It checks the current CSS 3D landing (the old homepage iframe and
 `/animations/opencivera-animation.html` are gone):
 
-- Tab and Shift+Tab never land on a hidden or faded control; the sample LiveCV link in
-  the last stage is a real, focusable link outside the `aria-hidden` scene and uses the
-  URL from `content/landing.yaml`; closing a feature card (Escape or its button) gives
+- Tab and Shift+Tab never land on a hidden or faded control; closing a feature card (Escape or its button) gives
   the focus back to the button that opened it.
 - Without JavaScript the page opens at the top, scrolls to the footer, and `/#faq`
   shows the FAQ with native `<details>`.

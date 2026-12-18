@@ -52,7 +52,7 @@ export function SceneBox({
         {thing.kind === "pick" ? (
           <EntryStrip cv={cv} index={thing.index} />
         ) : (
-          <div className={styles.leaf} data-face="front">
+          <div className={styles.leaf} data-face="front" data-tear={(thing.index + (thing.kind === "card" ? 0 : 1)) % 3}>
             <i className={styles.marginTop} />
             <div className={styles.printArea}>
               {thing.face === "doc" ? <DocFace /> : <CvFace cv={cv} version={version} assemble={thing.key === "sheet-0"} />}

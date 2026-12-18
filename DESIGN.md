@@ -520,9 +520,13 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
 - **Landing story (#290)**: one pinned stage, nine stages (start → LiveCV as a link →
   Experience Base → select → build LiveCV → versions → history → features → public card),
   a port of the "OpenCiVera LiveCV 3D" mockup's scene to DOM. `scene-model.ts` holds the
-  timeline, cameras and distance haze. The opening fan settles into a stack of printed
-  sheets. A damped spring drives the sway and the bend of the margins while the print
-  stays flat. Six strips leave the stack and land on the matching localized rows of
+  timeline, cameras and distance haze. The opening fan, spread between the headline and
+  the rail, settles into a stack of printed sheets. Each sheet rests in a shape of its own
+  (`restShape`: margins curled either way, a slight twist, one of three torn edges), so no
+  two look like copies. A damped spring drives the sway and the bend of the margins while the print
+  stays flat. A sheet inside a whole browser window is pressed flat (`pressFramed`, its
+  timing read from the CSS animation that draws the window) and takes its own shape again
+  once the window has been taken off (#331). Six strips leave the stack and land on the matching localized rows of
   the LiveCV. Reversing the scroll reverses their flight and the text reveal.
   `landing-story.tsx` measures captions, navigation and printed rows on layout and font
   changes. It frames the papers between the caption and rail in landscape and above
@@ -545,9 +549,10 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   sheet always stays in front) is drawn round the CV from its top-left corner until whole,
   stays, and is taken off the same way round (`lp-trace-frame`: a conic mask, `--lp-trace`
   0 to 720deg), starting one second after the CV has come to rest in the middle (`data-trace="wait"`
-  until then); the last stage peels off rounded PDF, YAML and TXT
-  chips, and the link beside the LiveCV is a real link set in `content/landing.yaml`
-  (non-copy home page settings; copy stays in the landing dictionaries). The hero headline
+  until then). On "Your LiveCV", versions and the last stage the window is drawn once round
+  the LiveCV and stays; the last stage peels off rounded PDF, YAML and TXT chips. It has no
+  address label beside the LiveCV any more (removed in #331, with `content/landing.yaml`,
+  which only held that link). The hero headline
   is four lines (two from `hero.title`, a list, then the rotating word and the suffix), the
   rotating word sized to the word on screen. Idle loops (orbits, drift, dust, traced
   outlines, the ring round "scroll") pause off screen, on a hidden tab and while a tile is
@@ -557,8 +562,7 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   Without JavaScript (`@media (scripting: none)`) every caption is plain text, the
   scene is hidden, there is no scroll snap (the page opens at the top and runs to the
   footer) and the FAQ drawer is a plain section at `/#faq` with native `<details>`.
-  The scene's objects and labels are `aria-hidden`; the one real link (the sample LiveCV
-  in the last stage, `content/landing.yaml`) sits outside them. Captions are real headings;
+  The scene's objects and labels are `aria-hidden`. Captions are real headings;
   a caption or label that has faded out is `inert`, so Tab and Shift+Tab only reach what is
   on screen and the rail (each button named by its stage label, `aria-current` on the
   active one) reaches every stage. The feature tiles have a real button list (visually

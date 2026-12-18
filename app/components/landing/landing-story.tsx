@@ -29,6 +29,7 @@ import {
   matrix3d,
   objectMatrix,
   placeBrowserFrame,
+  pressFramed,
   samplePose,
   smooth,
   toScreen,
@@ -49,12 +50,13 @@ import styles from "../../landing.module.css";
 type Landing = AppDictionary["landing"];
 type Props = Pick<Landing, "hero" | "story" | "features" | "cta"> & {
   cv: SceneCv;
-  /** the link beside the published LiveCV in the last stage (content/landing.yaml) */
-  sampleLink: { url: string; label: string };
   locale: string;
 };
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
+/* the share of lp-trace-frame (landing.module.css) during which the window is whole: drawn by 23%, erased by 87% */
+const WHOLE_FROM = 0.23;
+const WHOLE_UNTIL = 0.87;
 const CAPTION_TRAVEL = 46;
 const FLOOR_Y = -3.6;
 const CARD_ID = "lp-feature-card";
@@ -89,7 +91,7 @@ const DUST = (() => {
   }));
 })();
 
-export default function LandingStory({ hero, story, features, cta, cv, sampleLink, locale }: Props) {
+export default function LandingStory({ hero, story, features, cta, cv, locale }: Props) {
   const rootRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
   const [openFeature, setOpenFeature] = useState<number | null>(null);
@@ -191,7 +193,6 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
         {story.scene.saved}
       </>
     ),
-    url: sampleLink.label,
   };
 
   const scrollToStage = useCallback((stage: number) => {
@@ -320,6 +321,7 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
     let shownStage = -1;
     let hovered = -1;
     let trace = "";
+    let pressing = false;
     let fade = 0;
     let pendingStage: number | null = null;
     let captions: { reach: number; right: number }[] = [];
@@ -429,6 +431,20 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
       });
     }
 
+    /* 1 while the browser window stands whole round its sheet, read from the CSS animation that draws it */
+    function windowWhole() {
+      if (trace !== "cycle" && trace !== "once") return 0;
+      const drawing = boxes
+        .get("frame")
+        ?.el.getAnimations({ subtree: true })
+        .find((a): a is CSSAnimation => a instanceof CSSAnimation && /lp-trace-(frame|once)/.test(a.animationName));
+      /* reduced motion draws the window whole, without an animation */
+      if (!drawing) return 1;
+      const share = drawing.effect?.getComputedTiming().progress ?? 0;
+      if (trace === "once") return share >= 1 ? 1 : 0;
+      return share >= WHOLE_FROM && share < WHOLE_UNTIL ? 1 : 0;
+    }
+
     function render(dt: number) {
       if (!fit()) return;
       clock.time += dt;
@@ -452,6 +468,8 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
         trace = nextTrace;
         boxes.get("frame")?.el.setAttribute("data-trace", trace);
       }
+      const whole = windowWhole();
+      pressing = pressFramed(scene, clock.progress, whole, dt) || (trace === "once" && !whole);
       scene.things.forEach((thing) => paintThing(thing, view));
       dustEls.forEach((el) => {
         const dot = DUST[Number(el.dataset.dust)];
@@ -485,7 +503,6 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
             ? 0
             : clamp(1 - distanceFrom(clock.progress, label.from, label.to) * 2.6) * clamp(pose.alpha * 1.6);
         el.style.opacity = fixed(opacity);
-        /* the link to the sample LiveCV can be clicked only while it is shown */
         /* faded labels (the link among them) cannot be clicked or reached with Tab */
         el.inert = opacity <= 0.5;
         if (opacity && point) {
@@ -545,6 +562,7 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
         stage === AT.livecv ||
         stage === AT.feats ||
         airMoving ||
+        pressing ||
         Math.abs(gaze.x - pointer.x) + Math.abs(gaze.y - pointer.y) > 0.001
       );
     }
@@ -763,23 +781,11 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
             ))}
           </div>
           <div className={styles.labels} aria-hidden="true">
-            {labels
-              .filter((label) => !label.url)
-              .map((label) => (
-                <div key={label.key} className={styles.label} data-label={label.key} data-anchor={label.anchor ?? "start"}>
-                  {labelContent[label.key]}
-                </div>
-              ))}
-          </div>
-          {/* the one real link of the scene, outside the decorative labels so assistive tech can reach it */}
-          <div className={styles.labels}>
-            {labels
-              .filter((label) => label.url)
-              .map((label) => (
-                <a key={label.key} href={sampleLink.url} className={`${styles.label} ${styles.labelUrl}`} data-label={label.key} data-anchor={label.anchor ?? "middle"}>
-                  {labelContent[label.key]}
-                </a>
-              ))}
+            {labels.map((label) => (
+              <div key={label.key} className={styles.label} data-label={label.key} data-anchor={label.anchor ?? "start"}>
+                {labelContent[label.key]}
+              </div>
+            ))}
           </div>
         </div>
 
