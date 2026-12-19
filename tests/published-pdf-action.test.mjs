@@ -16,7 +16,7 @@ function pdfRoute(snapshot) {
     "../../../../lib/rate-limit": { enforceRateLimit: () => null },
     "../../../../lib/client-ip": { getClientIp: () => "localhost" },
     "../../../../lib/resume-style": {
-      usesBrowserPrint,
+      usesBrowserPrint: (id) => id === "print-demo" || usesBrowserPrint(id),
       applyResumeStyleToTheme: () => ({}),
     },
     "../../../../lib/pdf/theme": {},
@@ -25,14 +25,14 @@ function pdfRoute(snapshot) {
 }
 
 test("the PDF action follows the resolved snapshot and locale, while direct API calls still return PDF", async () => {
-  const snapshot = { canonicalPath: "/ada/abc", locale: "pl", cvStyle: { template: "folio-one" } };
+  const snapshot = { canonicalPath: "/ada/abc", locale: "pl", cvStyle: { template: "print-demo" } };
   const get = pdfRoute(snapshot);
   const printed = await get("&mode=template&template=signal-grid");
   assert.equal(printed.status, 307);
   assert.equal(printed.headers.get("location"), "/ada/abc?lang=pl&print=true");
   assert.match(printed.headers.get("cache-control"), /no-store/);
   assert.equal(await (await get()).text(), "generated");
-  const generated = pdfRoute({ ...snapshot, cvStyle: { template: "signal-grid" } });
-  assert.equal(await (await generated("&mode=template&template=folio-one")).text(), "generated");
+  const generated = pdfRoute({ ...snapshot, cvStyle: { template: "folio-one" } });
+  assert.equal(await (await generated("&mode=template&template=print-demo")).text(), "generated");
   assert.equal((await pdfRoute(null)("&mode=template")).status, 404);
 });

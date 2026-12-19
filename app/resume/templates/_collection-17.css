@@ -349,6 +349,9 @@
     display: none;
   }
   @media print {
+    & .qr-card {
+      max-width: min(120px, 100%);
+    }
     & .resume {
       width: var(--resume-max-width);
     }

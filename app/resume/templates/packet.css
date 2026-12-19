@@ -46,7 +46,4 @@
     border-radius: 0;
     background: none;
   }
-  & .meter {
-    display: none;
-  }
 }

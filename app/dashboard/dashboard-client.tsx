@@ -36,7 +36,7 @@ import {
   StatePill,
   TextInput,
 } from "../components/design-system/primitives";
-import { normalizeResumeStyle, presetStyleSource, RESUME_TEMPLATES, RESUME_TEMPLATE_PALETTES, type ResumeStyleSettings, type ResumeVisualTemplate } from "../lib/resume-style";
+import { normalizeResumeStyle, presetStyleSource, RESUME_TEMPLATES, switchResumeTemplate, type ResumeStyleSettings, type ResumeVisualTemplate } from "../lib/resume-style";
 import { useAppI18n } from "../components/app-i18n-provider";
 import { formatAppMessage } from "../i18n/locale";
 import type { AppDictionary } from "../i18n/types";
@@ -444,11 +444,7 @@ function PresetModal({
               onChange={(event) => {
                 const template = event.target.value as ResumeVisualTemplate;
                 setStyleEdited(true);
-                setStyleSettings({
-                  ...styleSettings,
-                  template,
-                  accentColor: RESUME_TEMPLATE_PALETTES[template].accent,
-                });
+                setStyleSettings((current) => switchResumeTemplate(current, template));
               }}
             >
               {PRESET_TEMPLATE_OPTIONS.map((option) => (

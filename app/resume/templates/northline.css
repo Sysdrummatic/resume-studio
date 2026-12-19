@@ -25,7 +25,11 @@
     font-weight: 400;
   }
   & .logo-circle {
-    display: none;
+    width: 58px;
+    height: 58px;
+    font-size: 21px;
+    border: 1px solid var(--ink);
+    background: var(--paper);
   }
   & .section-title {
     padding: 0;
@@ -43,9 +47,6 @@
   & .timeline--courses .timeline-item + .timeline-item {
     border: 0;
     padding: 0;
-  }
-  & .meter {
-    display: none;
   }
   & .pill-list li {
     border-radius: 0;

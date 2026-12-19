@@ -25,7 +25,11 @@
     font-style: italic;
   }
   & .logo-circle {
-    display: none;
+    width: 58px;
+    height: 58px;
+    font-size: 21px;
+    border: 1px solid var(--ink);
+    background: var(--paper);
   }
   & .contact-list {
     justify-content: center;
@@ -41,9 +45,6 @@
     font:
       italic 1.08em Georgia,
       serif;
-  }
-  & .meter {
-    display: none;
   }
   & .pill-list li {
     background: none;

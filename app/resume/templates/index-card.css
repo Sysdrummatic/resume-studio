@@ -34,9 +34,6 @@
     grid-template-columns: 134px minmax(0, 1fr);
     gap: 12px;
   }
-  & .meter {
-    display: none;
-  }
   & .pill-list li {
     border-radius: 30px;
   }

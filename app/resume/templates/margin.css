@@ -55,9 +55,6 @@
       gap: 2px;
     }
   }
-  & .meter {
-    display: none;
-  }
   & .meter-list {
     gap: 5px 14px;
   }

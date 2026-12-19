@@ -33,6 +33,7 @@ import { buildQrMatrix, clampQrSize, QR_CODE_LIMITS } from "../lib/qr-code";
 import {
   DEFAULT_RESUME_STYLE,
   RESUME_TEMPLATES,
+  switchResumeTemplate,
   type ResumeDensity,
   type ResumeStyleSettings,
   type ResumeTextSize,
@@ -1737,7 +1738,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                       const nextStyle = event.target.value as ResumeEditorStyle;
                       setSelectedStyle(nextStyle);
                       if (nextStyle !== "empty") {
-                        setCvStyle({ ...cvStyle, template: nextStyle as ResumeVisualTemplate });
+                        setCvStyle(switchResumeTemplate(cvStyle, nextStyle as ResumeVisualTemplate));
                       }
                     }}
                   >

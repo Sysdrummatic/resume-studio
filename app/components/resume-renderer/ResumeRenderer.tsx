@@ -15,11 +15,14 @@ import BulletText from "./BulletText";
 import QrCodeSvg, { QrCodeLink } from "./QrCodeSvg";
 import { sanitizeExternalHref } from "../../lib/safe-url";
 import {
+  getResumeTemplate,
   normalizeResumeStyle,
   resumeStyleCssVariables,
   resumeStyleDataAttributes,
   type ResumeStyleSettings,
-  type ResumeVisualTemplate, usesBrowserPrint } from "../../lib/resume-style";
+  type ResumeVisualTemplate,
+  usesBrowserPrint,
+} from "../../lib/resume-style";
 import {
   buildResumeRenderConfig,
   buildResumeRendererLabels,
@@ -259,7 +262,7 @@ export default function ResumeRenderer({
     "resume-renderer",
     templateClassName,
     "resume-theme--cv-basic-dot",
-    usesBrowserPrint(selectedTemplate) ? "resume-print-faithful" : "",
+    usesBrowserPrint(selectedTemplate) || "design" in getResumeTemplate(selectedTemplate) ? "resume-print-faithful" : "",
     `resume-render-mode--${config.mode}`,
     sheetMode !== "phone" && (config.mode === "editor" || config.mode === "preview") ? "resume-editor-basic" : "",
     sheetMode !== "phone" && !config.chrome.visible ? "resume-editor-basic--plain resume-renderer--plain" : "",

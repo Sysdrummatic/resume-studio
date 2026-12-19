@@ -31,9 +31,6 @@
   & [data-cv-dividers="off"] .section-title::after {
     display: none;
   }
-  & .meter {
-    display: none;
-  }
   & .meter-item:not(:last-child)::after {
     content: "·";
     margin-left: 10px;

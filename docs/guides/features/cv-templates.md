@@ -19,19 +19,26 @@ is the cascade order.
    `.resume-template--<id>`.
 2. Add `@import "./<id>.css";` to `app/resume/templates/index.css`.
 3. Add an entry to `RESUME_TEMPLATES` in `app/lib/resume-style.ts` with
-   `pdfMode: "print"`. `labelKey` can be left out; the selectors show `name`.
+   `pdfMode: "generated"` and the matching PDF tokens described below. Use
+   `pdfMode: "print"` only for a browser-only design. The selectors show
+   `name` when `labelKey` is absent.
 
 ## LiveCV creation and gallery
 
 The gallery at `/cv-templates`, the LiveCV creation dialog and the editor all read
 `RESUME_TEMPLATES`. Keep the same product name in English and Polish unless a
-`labelKey` is needed. The dashboard applies the new template's accent on selection
-and saves the choice in the LiveCV version independently of the master document.
+`labelKey` is needed. The dashboard and editor use `switchResumeTemplate`.
+When the current accent matches the previous template's default, they switch to the new
+palette. A custom accent stays in place. The LiveCV version saves its choice independently
+of the master document.
 
 The 17 designs added for #277 share layout rules in `_collection-17.css` and phone
 overrides in `_collection-17-mobile.css`. Keep the individual imports between these
-two files. Both shared files scope their rules to this collection. The designs use
-browser printing and render as HTML in the A4 preview.
+two files. Both shared files scope their rules to this collection. Each entry's `design`
+object holds the header, type and spacing values in CSS pixels. Update those values
+alongside the stylesheet. The manifest's `pdfLayout` chooses the column structure.
+The A4 worker and both export routes use the same PDF theme. The phone view, interactive
+editor and browser print fallback use CSS.
 
 To check a design, open it in the gallery, then select it when creating a LiveCV.
 Save, reopen and compare the name and accent. Try a custom colour and verify that
@@ -46,7 +53,9 @@ the expanded preview at 390 px and desktop width.
 - `pdfMode: "generated"`: the react-pdf file (ADR 0014). It does not read CSS.
   It follows the template's structure through `PdfTheme.variant` plus numeric
   tokens set per template in `applyResumeTemplateToTheme` (`app/lib/resume-style.ts`,
-  ADR 0027). Every value is the CSS pixel value times 0.625. Done for Signal Grid, Atelier Noir and Terminal Stack (structure, columns and the Geist, Geist Mono and Fraunces faces) (#312).
+  ADR 0027). Multiply CSS pixel lengths by 0.625 to obtain points. All 21 built-in
+  templates use this mode. Draft export requires the admin role and the
+  `pdf_draft_enabled` flag. Published PDF downloads use the saved style.
 
 The PDF is always A4 and does not depend on the reader's screen: print takes the
 desktop layout at its desktop width (`--resume-max-width`) and scales it to fill the
