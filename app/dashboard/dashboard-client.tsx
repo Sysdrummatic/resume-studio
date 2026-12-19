@@ -771,7 +771,7 @@ export default function DashboardClient({
   const importFileInputRef = useRef<HTMLInputElement | null>(null);
   const [pendingImport, setPendingImport] = useState<{ fileName: string; yamlContent: string } | null>(null);
   const [isImporting, setIsImporting] = useState(false);
-  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
+  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(initialPresets[0]?.id ?? null);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<DashboardFilter>("all");
   const [yamlReady, setYamlReady] = useState(false);
@@ -836,13 +836,13 @@ export default function DashboardClient({
       return;
     }
     if (!window.jsyaml) {
-      showToast("The document reader is still loading. Try again in a moment.", "error");
+      showToast(labels.messages.reader_loading, "error");
       return;
     }
     try {
       setOptions(buildPresetOptionsFromDocument(asObject(window.jsyaml.load(source.yaml_content)), labels.option_labels));
     } catch {
-      showToast("Your Experience Base could not be read. Open the editor to review it.", "error");
+      showToast(labels.messages.master_read_failed, "error");
       return;
     }
     setModalDocument(source);
@@ -968,6 +968,9 @@ export default function DashboardClient({
     }
 
     setPresets((current) => current.filter((item) => item.id !== preset.id));
+    setSelectedPresetId((id) =>
+      id === preset.id ? visiblePresets.find((item) => item.id !== preset.id)?.id ?? null : id,
+    );
     setPreviewPreset((current) => (current?.id === preset.id ? null : current));
     setActivePreset((current) => (current?.id === preset.id ? null : current));
     showToast(labels.messages.deleted, "error");

@@ -91,6 +91,13 @@ test(
         assert.ok(await sheet.evaluate(el => el.scrollWidth === el.clientWidth));
       });
       await page.setViewportSize({ width: 1440, height: 1100 });
+      await page.goto(`${base}/?pl&invalid-preset-source`);
+      await page.locator(".dashboard-library-item").filter({ hasText: "Private designer" }).click();
+      const invalidSourceMenu = page.locator(".dashboard-preset-menu");
+      await invalidSourceMenu.locator("summary").click();
+      await invalidSourceMenu.getByRole("menuitem", { name: "Edytuj", exact: true }).click();
+      await page.getByText("Nie udało się odczytać Bazy doświadczeń. Otwórz edytor i sprawdź dane.", { exact: true }).waitFor();
+      assert.equal(await page.getByRole("dialog").count(), 0, "editing does not open when the source is invalid");
       await page.goto(base);
       try {
         await page
@@ -251,6 +258,25 @@ test(
           saved = { ...saved, title: body.title, selection: body.selection, style_settings: body.styleSettings };
         await route.fulfill({ json: { ok: true, preset: saved } });
       });
+      const visibilityFilters = page.getByRole("group", { name: "Filter LiveCV versions" });
+      await visibilityFilters.getByRole("button", { name: "Public", exact: true }).click();
+      // The filter applies inside a view transition, so the list updates after the click resolves.
+      await page.locator(".dashboard-library-item").nth(1).waitFor({ state: "detached" });
+      assert.equal(await page.locator(".dashboard-library-item").count(), 1);
+      assert.equal(
+        await actionBar.count(),
+        0,
+        "Filtering out the selected private CV must not silently retarget actions to another CV"
+      );
+      const detailTitle = page.locator("#dashboard-detail-title").getByText("Private designer", { exact: true });
+      await visibilityFilters.getByRole("button", { name: "All", exact: true }).click();
+      await detailTitle.waitFor();
+      await search.fill("Published designer");
+      await page.getByText("No LiveCV selected", { exact: true }).waitFor();
+      await search.clear();
+      await detailTitle.waitFor();
+      assert.deepEqual(requests, [], "Filtering and searching never persist a change");
+
       await editSelectionFromSettings();
       const edit = page.getByRole("dialog", { name: "Edit LiveCV version", exact: true });
       await edit.locator("input:not([type])").first().fill("Updated designer");
