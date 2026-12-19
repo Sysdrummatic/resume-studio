@@ -51,7 +51,7 @@ export default function ResumeViewClient({ initialLocale, data, showChrome = tru
     <BasicResumeDocument
       locale={active.code}
       resume={active.resume}
-      cvStyle={template ? normalizeResumeStyle({ template, columns }) : undefined}
+      cvStyle={template || columns ? normalizeResumeStyle({ template, columns }) : undefined}
       mode="public"
       showChrome={showChrome}
       embedded={embedded}

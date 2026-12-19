@@ -32,6 +32,15 @@ When the current accent matches the previous template's default, they switch to 
 palette. A custom accent stays in place. The LiveCV version saves its choice independently
 of the master document.
 
+The sample CV at `/resume` has a template carousel (`app/resume/resume-template-preview.tsx`).
+Selecting a thumbnail restyles the sample in place and saves nothing; the column switch below it
+does the same for the sample and the thumbnail. From 768 px the sample
+is the same `A4Sheet` flow sheet as the previews (actual size up to 952 px, scaled below), so
+lines break as in the PDF and the template's page background stays inside the sheet. Phones,
+the server render and print keep the reflowing HTML CV. From 1440 px the
+carousel is fixed beside the CV, so the CV keeps its position. Narrower screens show it
+below the CV. Contract: `tests/resume-template-carousel.test.mjs`.
+
 Every template supports one or two columns. The gallery switch previews both layouts
 without saving. The editor's Style tab and the LiveCV create/edit dialog save the
 choice in `style_settings.columns` (number `1` or `2`). Missing or invalid values
