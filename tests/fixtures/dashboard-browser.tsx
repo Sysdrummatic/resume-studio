@@ -93,6 +93,10 @@ const presets = [
   updated_at: "2026-09-08T12:00:00Z"
 }));
 const query = new URLSearchParams(location.search);
+if (query.has("invalid-preset-source")) {
+  documents[1].yaml_content = "experience: [invalid";
+  presets[1].document_id = documents[1].id;
+}
 if (query.has("pl-default")) {
   const polishContent = content("pl");
   polishContent.summary = polishContent.summary.slice(0, 1);
