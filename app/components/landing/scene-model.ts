@@ -134,9 +134,9 @@ function track(keys: KeyInput[]): Key[] {
   return keys.map((key) => (previous = { ...previous, late: 0, ...key }));
 }
 
-export type ThingKind = "card" | "pick" | "sheet" | "snap" | "tile" | "frame" | "format";
+export type ThingKind = "card" | "pick" | "sheet" | "snap" | "tile" | "frame";
 /** what the front face shows: a plain CV file, one of the three LiveCVs, the browser window, a feature tile */
-export type Face = "doc" | "fe" | "pf" | "ai" | "web" | "tile" | "format" | "none";
+export type Face = "doc" | "fe" | "pf" | "ai" | "web" | "tile" | "none";
 
 export type Thing = {
   key: string;
@@ -326,19 +326,6 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
       { at: AT.feats - TILES_HIDDEN, position: [centre + (n === 1 ? -0.8 : 0.8), 0.12, 0.8 - 0.35 * n], rotation: [0, -0.1, n === 1 ? 0.09 : -0.09], dim: 0.7 },
       { at: AT.feats + TILES_HIDDEN },
       { at: AT.go, position: [pileX - 0.26 * n, -0.16 * n, 0.6 - 0.5 * n], rotation: [0.1, -0.32, 0], dim: 1 - 0.19 * n },
-    ]),
-  );
-
-  /* PDF, YAML and TXT peel off the published LiveCV in the last stage (issue #290; not in the mockup) */
-  [0, 1, 2].forEach((k) =>
-    add({ key: `format-${k}`, kind: "format", index: k, face: "format", lag: k * 0.08 }, [
-      { at: AT.history, position: [pileX, 0.6 - k * 0.6, 0.62], rotation: [0.1, -0.32, 0], size: [1.1, 0.52, 0.03], alpha: 0, texture: 1 },
-      { at: AT.go - 0.45 },
-      {
-        at: AT.go,
-        position: narrow ? [pileX + 1.15, 1.5 - k * 0.75, 1.4 + k * 0.2] : [pileX + 1.3, 1.2 - k * 0.85, 1.4 + k * 0.25],
-        rotation: [0.1, -0.32, -0.1 + k * 0.1], alpha: 1, late: 0.3,
-      },
     ]),
   );
 

@@ -553,7 +553,8 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   stays, and is taken off the same way round (`lp-trace-frame`: a conic mask, `--lp-trace`
   0 to 720deg), starting one second after the CV has come to rest in the middle (`data-trace="wait"`
   until then). On "Your LiveCV", versions and the last stage the window is drawn once round
-  the LiveCV and stays; the last stage peels off rounded PDF, YAML and TXT chips. It has no
+  the LiveCV and stays. The last stage has no PDF, YAML and TXT chips in the scene (removed in
+  #331); only its copy lists the formats. It has no
   address label beside the LiveCV any more (removed in #331, with `content/landing.yaml`,
   which only held that link). The hero headline
   is four lines (two from `hero.title`, a list, then the rotating word and the suffix), the

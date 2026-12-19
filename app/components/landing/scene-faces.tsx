@@ -18,10 +18,9 @@ export const BASE: Record<Thing["kind"], Vec3> = {
   snap: [PAPER[0] * K * SHARP, PAPER[1] * K * SHARP, PAPER[2] * K],
   tile: [TILE_WIDTH * K * SHARP, TILE_WIDTH * TILE_RATIO * K * SHARP, 3],
   frame: [PAPER[0] * BROWSER.grow[0] * K * SHARP, PAPER[1] * BROWSER.grow[1] * K * SHARP, 2],
-  format: [110 * SHARP, 52 * SHARP, 3],
 };
 /* The decorative login cards retain their original backing. */
-export const DEPTH_OF: Record<Thing["kind"], number> = { card: 0.22, pick: STRIP[2], sheet: 0.03, snap: 0.03, tile: 0.03, frame: 0.02, format: 0.03 };
+export const DEPTH_OF: Record<Thing["kind"], number> = { card: 0.22, pick: STRIP[2], sheet: 0.03, snap: 0.03, tile: 0.03, frame: 0.02 };
 /* faces of a box and their normals in the box's own axes (front is +z) */
 export const FACES: Array<{ name: string; normal: Vec3 }> = [
   { name: "front", normal: [0, 0, 1] },
@@ -75,7 +74,6 @@ export function SceneBox({
     if (thing.face === "fe" || thing.face === "pf" || thing.face === "ai") return cv ? <CvFace cv={cv} version={thing.face} /> : <DocFace />;
     if (thing.face === "web") return <WebFace />;
     if (thing.face === "tile" && feature) return <TileFace feature={feature} />;
-    if (thing.face === "format") return <span className={styles.formatFace}>{FORMATS[thing.index]}</span>;
     return null;
   })();
   return (

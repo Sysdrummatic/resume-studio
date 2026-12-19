@@ -248,12 +248,6 @@
   --d: 2px;
 }
 
-.box[data-kind="format"] {
-  --w: 220px;
-  --h: 104px;
-  --d: 3px;
-}
-
 .face {
   position: absolute;
   inset: 0;
@@ -331,14 +325,9 @@
 }
 
 .box[data-kind="tile"] .layerPaper,
-.box[data-kind="frame"] .layerPaper,
-.box[data-kind="format"] .layerPaper {
+.box[data-kind="frame"] .layerPaper {
   background: var(--ocv-raise);
   box-shadow: none;
-}
-
-.box[data-kind="format"] :is(.face, .layerPaper) {
-  border-radius: 14px;
 }
 
 /* a browser window has rounded corners, like the browser drawn on the other screens */
@@ -691,17 +680,6 @@
 .stage[data-stage="7"] .box[data-kind="tile"] {
   pointer-events: auto;
   cursor: pointer;
-}
-
-.formatFace {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--ocv-line-strong);
-  border-radius: 14px;
-  color: var(--ocv-ink);
-  font: 500 17cqw / 1 var(--ocv-font-mono);
 }
 
 /* Printed sheets. Only the margins flex, so the document and its row anchors

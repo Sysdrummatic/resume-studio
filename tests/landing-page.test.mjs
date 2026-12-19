@@ -310,10 +310,9 @@ test("landing polish (#290 review): copy, hero lines, browser window, chips, lin
   assert.ok(en.story.scene.picked.other.includes("{count}"));
   assert.equal(pl.story.scene.picked_note, undefined);
   assert.match(story, /new Intl\.PluralRules\(/);
-  /* 5. rounded chips (the free one was dropped again) */
-  assert.match(css, /\.box\[data-kind="format"\] :is\(\.face, \.layerPaper\) \{[^}]*border-radius:/);
+  /* 5. no chips in the scene: the PDF, YAML and TXT chips are only in the copy (the free one was dropped earlier) */
+  assert.doesNotMatch(css, /data-kind="format"|\.formatFace/);
   assert.equal(pl.story.scene.free, undefined);
-  assert.doesNotMatch(css, /format-3/);
   /* the last stage has no address beside the LiveCV any more: its browser window says it (#331) */
   assert.doesNotMatch(story, /sampleLink/);
   /* 6. phones: the feature cards drift slowly and a finger can take over */

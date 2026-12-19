@@ -236,10 +236,9 @@ test("the scene modules stay pure and no animation library is installed (decisio
   }
 });
 
-test("the last stage peels off three chips: PDF, YAML and TXT", () => {
-  for (const { narrow, lite } of [{ narrow: false, lite: false }, { narrow: true, lite: true }]) {
-    const chips = buildScene(narrow, lite, 11).things.filter((thing) => thing.kind === "format");
-    assert.equal(chips.length, 3);
+test("the last stage shows no PDF, YAML and TXT chips in the scene: the copy beside it lists them", () => {
+  for (const { narrow, lite } of LAYOUTS) {
+    assert.deepEqual(buildScene(narrow, lite, 11).things.filter((thing) => thing.key.startsWith("format")), []);
   }
 });
 
