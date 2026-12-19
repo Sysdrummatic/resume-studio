@@ -175,12 +175,13 @@ const TILES_HIDDEN = 0.5;
 /* the opening fan spread over the space between the headline and the stage rail */
 const FAN_SPREAD = [2.05, 1.7] as const;
 export const TILE_RATIO = 264 / 512;
-// A loose fan, front sheet nearest the camera. Background pages are smaller in projection.
+// A loose fan, front sheet nearest the camera. The plain files sit behind the three described CVs,
+// each deep enough that no two tilted sheets cut into each other (tests/landing-scene.test.mjs).
 const HOVER: Vec3[] = (
   [
     [-0.86, 0.09, -0.48], [1.07, 0.25, -0.8], [-1.96, -0.75, -1.6], [0.2, 0, 0.76],
-    [2.11, -0.78, -2.05], [-1.98, 1.07, -2.06], [1.86, 1.32, -2.3], [-0.31, -0.49, -0.27],
-    [0.4, 0.24, -0.13], [0.04, -0.28, -1.6], [-0.46, 0, -1.33], [0, 0, -1.92],
+    [2.11, -0.78, -2.05], [-1.98, 1.07, -2.06], [1.86, 1.32, -2.3], [-0.31, -0.49, -2.1],
+    [0.4, 0.24, -1.65], [0.04, -0.28, -2.8], [-0.46, 0, -1.38], [0, 0, -3.42],
   ] as Vec3[]
 ).map(([x, y, z]) => [(x + 0.25) * FAN_SPREAD[0], (y - 0.27) * FAN_SPREAD[1], z]);
 const TILT: Vec3[] = [
@@ -261,10 +262,11 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
       rotation: [0, Math.sin(angle) * 0.5, 0], size: scale3(SHEET, 0.85), dim: 0.5, orbit: 0.5,
     };
     const upFront: KeyInput = { at: AT.livecv, position: [0.4, 0, 4.2], rotation: [0, -0.1, 0], size: [2, 2.83, 0.02] };
-    const face = isHero || i === 0 ? "fe" : i === 1 ? "ai" : i === 7 ? "pf" : "doc";
+    /* three described CVs, all from the same base: frontend in front, AI behind it on the left, platform on the right */
+    const face = isHero ? "fe" : i === 0 ? "ai" : i === 1 ? "pf" : "doc";
     const turn = 0.045 * jitter;
     return add({ key: `card-${i}`, kind: "card", index: i, face, tone: "file", sheet: true, lag: i * 0.012, introOrder: i + 1 }, [
-      { at: AT.start, position, rotation: TILT[i], size: scale3(PAPER, isHero ? 0.96 : i < 2 || i === 7 ? 0.92 : 0.52), texture: 1, drift: 0.48 },
+      { at: AT.start, position, rotation: TILT[i], size: scale3(PAPER, isHero ? 0.96 : face === "doc" ? 0.52 : 0.92), texture: 1, drift: 0.48 },
       { ...(isHero ? upFront : aroundHero), swirl: TAU, drift: 0.35 },
       { at: AT.base, position: [0.042 * jitter, y, -i * 0.044], rotation: [-0.88, 0, 0.46 + turn],
         size: scale3(PAPER, lite ? 1.1 : 0.99), dim: 1 - i * 0.012, swirl: TAU * 2, orbit: 0, drift: 0, edges: 1 },
@@ -503,6 +505,24 @@ export function applyMotion(thing: Thing, dt: number, clock: Clock) {
     pose.rotation[1] += Math.sin(clock.time * 0.4 + phase) * 0.09 * pose.drift;
     pose.rotation[0] += Math.cos(clock.time * 0.5 + phase * 2.1) * 0.05 * pose.drift;
   }
+}
+
+/* how far a dragged CV turns toward the pointer: radians per share of the scene's height, and at most */
+const TURN = { yaw: 0.9, pitch: 0.7, max: 0.32 };
+/**
+ * A CV held by the pointer turns its front gently toward it. toward: the pointer's offset from the CV's centre
+ * on screen, as shares of the scene's height (x right, y down). tug: 0 at rest .. 1 held.
+ */
+export function turnToward(pose: Pick<Pose, "rotation">, toward: [number, number], tug: number) {
+  if (!tug) return;
+  pose.rotation[1] += tug * clamp(toward[0] * TURN.yaw, -TURN.max, TURN.max);
+  pose.rotation[0] += tug * clamp(toward[1] * TURN.pitch, -TURN.max, TURN.max);
+}
+/** eases the tug in while the pointer holds the CVs and out when it lets go; dt 0 (a still frame) jumps there */
+export function tugToward(tug: number, held: boolean, dt: number) {
+  const goal = held ? 1 : 0;
+  const next = dt ? tug + (goal - tug) * (1 - Math.exp(-dt * 6)) : goal;
+  return Math.abs(goal - next) < 0.002 ? goal : next;
 }
 
 /** the wind a sheet feels is its own movement turned round, along its three axes; a spring makes the bend lag and swing */

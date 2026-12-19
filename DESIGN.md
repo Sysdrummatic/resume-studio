@@ -521,7 +521,12 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   Experience Base → select → build LiveCV → versions → history → features → public card),
   a port of the "OpenCiVera LiveCV 3D" mockup's scene to DOM. `scene-model.ts` holds the
   timeline, cameras and distance haze. The opening fan, spread between the headline and
-  the rail, settles into a stack of printed sheets. Each sheet rests in a shape of its own
+  the rail, shows three described CVs from the same base (frontend in front, AI behind it on
+  the left, platform on the right); the other sheets are small plain files of lines, all
+  behind those three and deep enough apart that no two tilted sheets cut into each other. On Start a mouse
+  can hold a CV and drag: the CVs turn gently toward the pointer (`turnToward`, eased by
+  `tugToward`) and turn back when it lets go (not on touch or with reduced motion). The fan
+  settles into a stack of printed sheets. Each sheet rests in a shape of its own
   (`restShape`: margins curled either way, a slight twist, one of three torn edges), so no
   two look like copies. A damped spring drives the sway and the bend of the margins while the print
   stays flat. A sheet inside a whole browser window becomes a rigid tile (`pressFramed`, its

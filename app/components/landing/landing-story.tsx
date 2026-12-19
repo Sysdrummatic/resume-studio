@@ -31,6 +31,8 @@ import {
   placeBrowserFrame,
   pressFramed,
   pressedPose,
+  tugToward,
+  turnToward,
   samplePose,
   smooth,
   toScreen,
@@ -332,6 +334,8 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     const labelWidths = new Map<string, number>();
     const pointer = { x: 0, y: 0 };
     const gaze = { x: 0, y: 0 };
+    /* Start: a CV held with the mouse; the CVs turn toward the pointer (client px) while it is held */
+    const grab = { held: false, tug: 0, x: 0, y: 0 };
 
     const fixed = (value: number) => String(Number(value.toFixed(3)));
     const set = (box: Box, name: string, value: string) => {
@@ -453,6 +457,12 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       return share >= WHOLE_FROM && share < WHOLE_UNTIL ? 1 : 0;
     }
 
+    function lookAtPointer(thing: Thing, view: View, lensBox: DOMRect) {
+      const point = toScreen(view, width, height, ...thing.pose.position);
+      if (!point) return;
+      turnToward(thing.pose, [(grab.x - lensBox.left - point[0]) / height, (grab.y - lensBox.top - point[1]) / height], grab.tug);
+    }
+
     function render(dt: number) {
       if (!fit()) return;
       clock.time += dt;
@@ -462,10 +472,12 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       world!.style.transform = matrix3d(worldMatrix(view, K));
       const held = hovered >= 0 || openRef.current !== null;
       clock.orbitFlow += ((held ? 0 : 1) - clock.orbitFlow) * (1 - Math.exp(-dt * 9));
+      const lensBox = grab.tug ? lens!.getBoundingClientRect() : null;
       scene.things.forEach((thing) => {
         if (thing.kind === "frame") return;
         samplePose(thing, clock.progress);
         applyMotion(thing, dt, clock);
+        if (lensBox && thing.kind === "card") lookAtPointer(thing, view, lensBox);
         if (thing.sheet) feelAir(thing, dt);
       });
       assemble();
@@ -571,6 +583,8 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
         stage === AT.feats ||
         airMoving ||
         pressing ||
+        grab.held ||
+        grab.tug > 0 ||
         Math.abs(gaze.x - pointer.x) + Math.abs(gaze.y - pointer.y) > 0.001
       );
     }
@@ -584,6 +598,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       clock.intro = clamp(clock.intro + dt / INTRO_SECONDS);
       gaze.x += (pointer.x - gaze.x) * 0.05;
       gaze.y += (pointer.y - gaze.y) * 0.05;
+      grab.tug = tugToward(grab.tug, grab.held, dt);
       render(dt);
       if (restless()) frame = window.requestAnimationFrame(tick);
       else running = false;
@@ -645,7 +660,31 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       pointer.y = (event.clientY - rect.top) / rect.height - 0.5;
       const tileEl = (event.target as HTMLElement).closest<HTMLElement>("[data-tile]");
       hovered = tileEl && stageEl.dataset.stage === String(AT.feats) ? Number(tileEl.dataset.tile) : -1;
-      stageEl.dataset.pointing = hovered >= 0 ? "tile" : "";
+      if (!grab.held) stageEl.dataset.pointing = hovered >= 0 ? "tile" : "";
+      wake();
+    };
+    /* Start: press on a CV and drag; letting go (or losing the pointer) lets the CVs turn back */
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || event.button !== 0 || reduced.matches) return;
+      if (stageEl.dataset.stage !== String(AT.start)) return;
+      if (!(event.target as HTMLElement).closest('[data-kind="card"]')) return;
+      event.preventDefault();
+      stageEl.setPointerCapture(event.pointerId);
+      grab.held = true;
+      grab.x = event.clientX;
+      grab.y = event.clientY;
+      stageEl.dataset.pointing = "grab";
+      wake();
+    };
+    const onGrabMove = (event: PointerEvent) => {
+      if (!grab.held) return;
+      grab.x = event.clientX;
+      grab.y = event.clientY;
+    };
+    const onLetGo = () => {
+      if (!grab.held) return;
+      grab.held = false;
+      stageEl.dataset.pointing = "";
       wake();
     };
     const onPointerLeave = () => {
@@ -697,6 +736,11 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     document.addEventListener("visibilitychange", onVisibility);
     stageEl.addEventListener("pointermove", onPointerMove, { passive: true });
     stageEl.addEventListener("pointerleave", onPointerLeave);
+    stageEl.addEventListener("pointerdown", onPointerDown);
+    stageEl.addEventListener("pointermove", onGrabMove, { passive: true });
+    stageEl.addEventListener("pointerup", onLetGo);
+    stageEl.addEventListener("pointercancel", onLetGo);
+    stageEl.addEventListener("lostpointercapture", onLetGo);
     reduced.addEventListener("change", onMotion);
     /* fonts can settle after this effect was torn down (React runs it twice in development): a late call must not start a second loop */
     let disposed = false;
@@ -713,6 +757,11 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       document.removeEventListener("visibilitychange", onVisibility);
       stageEl.removeEventListener("pointermove", onPointerMove);
       stageEl.removeEventListener("pointerleave", onPointerLeave);
+      stageEl.removeEventListener("pointerdown", onPointerDown);
+      stageEl.removeEventListener("pointermove", onGrabMove);
+      stageEl.removeEventListener("pointerup", onLetGo);
+      stageEl.removeEventListener("pointercancel", onLetGo);
+      stageEl.removeEventListener("lostpointercapture", onLetGo);
       reduced.removeEventListener("change", onMotion);
     };
   }, [cv, featureCount, labels, superset]);

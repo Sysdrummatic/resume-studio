@@ -682,6 +682,19 @@
   cursor: pointer;
 }
 
+/* Start: the CVs can be held with the mouse and turn toward it while dragged */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .stage[data-stage="0"] .box[data-kind="card"] {
+    pointer-events: auto;
+    cursor: grab;
+  }
+
+  .stage[data-pointing="grab"],
+  .stage[data-pointing="grab"] .box[data-kind="card"] {
+    cursor: grabbing;
+  }
+}
+
 /* Printed sheets. Only the margins flex, so the document and its row anchors
    always share one coordinate system. Small overlaps prevent hairline gaps. */
 .box[data-paper] {

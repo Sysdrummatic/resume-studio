@@ -161,6 +161,68 @@ test("a pressed CV is a rigid tile filling the browser window's screen, a loose 
   assert.ok(along(2) > 0 && along(2) < 0.05, "just in front of the window, not floating ahead of it: " + along(2));
 });
 
+test("Start shows three described CVs: frontend in front, AI on the left behind it, platform on the right", () => {
+  for (const { narrow, lite } of LAYOUTS) {
+    const scene = buildScene(narrow, lite, 11);
+    const at = (card) => poseAt(card, AT.start).position;
+    const described = scene.cards.filter((card) => card.face !== "doc");
+    assert.deepEqual(described.map((card) => card.face).sort(), ["ai", "fe", "pf"]);
+    const [hero, ai, pf] = ["fe", "ai", "pf"].map((face) => described.find((card) => card.face === face));
+    assert.ok(at(ai)[0] < at(hero)[0] && at(ai)[2] < at(hero)[2], "AI is to the left of and behind the front CV");
+    assert.ok(at(pf)[0] > at(hero)[0], "platform is to the right");
+  }
+});
+
+test("on Start the plain files stay small and behind the described CVs, and no two sheets cut into each other", () => {
+  /* a sheet's reach along each axis at rest: its half size turned by its tilt, plus the sway drift adds */
+  const reach = (pose) => {
+    const [rx, ry] = pose.rotation.map(Math.abs);
+    const [w, h] = [pose.size[0] / 2, pose.size[1] / 2];
+    const slack = 0.1;
+    return {
+      x: [pose.position[0] - w * Math.cos(ry) - slack, pose.position[0] + w * Math.cos(ry) + slack],
+      y: [pose.position[1] - h - slack, pose.position[1] + h + slack],
+      z: [pose.position[2] - w * Math.sin(ry + 0.05) - h * Math.sin(rx + 0.03) - slack,
+        pose.position[2] + w * Math.sin(ry + 0.05) + h * Math.sin(rx + 0.03) + slack],
+    };
+  };
+  const overlap = (a, b) => a[0] < b[1] && b[0] < a[1];
+  for (const { narrow, lite } of LAYOUTS) {
+    const cards = buildScene(narrow, lite, 11).cards.map((card) => ({ card, pose: structuredClone(poseAt(card, AT.start)) }));
+    const described = cards.filter(({ card }) => card.face !== "doc");
+    const files = cards.filter(({ card }) => card.face === "doc");
+    const smallest = Math.min(...described.map(({ pose }) => pose.size[0]));
+    const nearest = Math.min(...described.map(({ pose }) => pose.position[2]));
+    for (const { card, pose } of files) {
+      assert.ok(pose.size[0] < smallest * 0.7, `file ${card.index} is small`);
+      assert.ok(pose.position[2] < nearest, `file ${card.index} is behind the described CVs`);
+    }
+    cards.forEach((a, i) => cards.slice(i + 1).forEach((b) => {
+      const [ra, rb] = [reach(a.pose), reach(b.pose)];
+      const crossing = overlap(ra.x, rb.x) && overlap(ra.y, rb.y) && overlap(ra.z, rb.z);
+      assert.ok(!crossing, `cards ${a.card.index} and ${b.card.index} cut into each other`);
+    }));
+  }
+});
+
+test("dragged CVs turn gently toward the pointer and come back when let go", () => {
+  const pose = () => ({ rotation: [0.1, -0.2, 0.05] });
+  const rest = pose();
+  model.turnToward(rest, [0.4, -0.3], 0);
+  assert.deepEqual(rest.rotation, [0.1, -0.2, 0.05], "not tugged: unchanged");
+  const right = pose();
+  model.turnToward(right, [0.4, 0], 1);
+  assert.ok(right.rotation[1] > -0.2, "a pointer to the right turns the front to the right");
+  const below = pose();
+  model.turnToward(below, [0, 0.4], 1);
+  assert.ok(below.rotation[0] > 0.1, "a pointer below tips the front down");
+  const far = pose();
+  model.turnToward(far, [50, 50], 1);
+  assert.ok(Math.abs(far.rotation[1] + 0.2) <= 0.5 && Math.abs(far.rotation[0] - 0.1) <= 0.5, "gently: never more than a small turn");
+  assert.equal(model.tugToward(1, false, 0), 0, "a still frame lets go at once");
+  assert.ok(model.tugToward(0, true, 1 / 60) > 0 && model.tugToward(0, true, 1 / 60) < 1, "eases in");
+});
+
 test("the opening vortex starts tight and opens into the hovering files", () => {
   const scene = buildScene(false, false, 11);
   const card = scene.cards[0];
