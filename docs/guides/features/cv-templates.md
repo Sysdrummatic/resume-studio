@@ -21,6 +21,23 @@ is the cascade order.
 3. Add an entry to `RESUME_TEMPLATES` in `app/lib/resume-style.ts` with
    `pdfMode: "print"`. `labelKey` can be left out; the selectors show `name`.
 
+## LiveCV creation and gallery
+
+The gallery at `/cv-templates`, the LiveCV creation dialog and the editor all read
+`RESUME_TEMPLATES`. Keep the same product name in English and Polish unless a
+`labelKey` is needed. The dashboard applies the new template's accent on selection
+and saves the choice in the LiveCV version independently of the master document.
+
+The 17 designs added for #277 share layout rules in `_collection-17.css` and phone
+overrides in `_collection-17-mobile.css`. Keep the individual imports between these
+two files. Both shared files scope their rules to this collection. The designs use
+browser printing and render as HTML in the A4 preview.
+
+To check a design, open it in the gallery, then select it when creating a LiveCV.
+Save, reopen and compare the name and accent. Try a custom colour and verify that
+the master document keeps its own style. Repeat in English and Polish and check
+the expanded preview at 390 px and desktop width.
+
 ## PDF
 
 - `pdfMode: "print"`: the PDF button opens the browser print dialog, so the PDF

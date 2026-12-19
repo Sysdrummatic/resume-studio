@@ -1,0 +1,60 @@
+/* Northline · Legal and procurement */
+.resume-view-page.resume-template--northline {
+  --name: 51px;
+  --gap: 22px;
+  --caps: none;
+  --label: 19px;
+  --ls: -0.03em;
+  --pad: 44px;
+  & .resume .hero {
+    border-bottom: 5px solid var(--ink);
+    padding-top: 36px;
+  }
+  & .hero__title {
+    align-items: center;
+  }
+  & .hero__identity {
+    flex: 1;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  & .hero__title p {
+    font-weight: 400;
+  }
+  & .logo-circle {
+    display: none;
+  }
+  & .section-title {
+    padding: 0;
+    border: none;
+  }
+  & .section-dot {
+    display: block;
+    width: 4px;
+    height: 19px;
+  }
+  & .timeline .timeline-item + .timeline-item {
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+  & .timeline--courses .timeline-item + .timeline-item {
+    border: 0;
+    padding: 0;
+  }
+  & .meter {
+    display: none;
+  }
+  & .pill-list li {
+    border-radius: 0;
+    background: none;
+    padding: 0 6px 0 0;
+    font-weight: 500;
+    font-size: 0.95em;
+  }
+  & .pill-list li:not(:last-child):after {
+    content: " /";
+  }
+}

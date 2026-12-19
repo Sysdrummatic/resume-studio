@@ -1,0 +1,71 @@
+/* Relay · Systems engineering and automation */
+.resume-view-page.resume-template--relay {
+  --name: 58px;
+  --weight: 770;
+  --label: 15px;
+  --ls: 0.04em;
+  --gap: 27px;
+  --text: #21272b;
+  --side: 31%;
+  --col: 28px;
+  & .resume .hero {
+    border-bottom: 0;
+    padding: 36px 0 28px;
+  }
+  & .hero:after {
+    position: absolute;
+    content: "";
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 10px;
+    background: repeating-linear-gradient(120deg, var(--accent) 0 6px, transparent 6px 11px);
+  }
+  & .logo-circle {
+    font-family: var(--mono);
+    border-radius: 0;
+    background: #222933;
+    color: #fff;
+    border-bottom: 9px solid var(--accent);
+  }
+  & .hero__title p {
+    font: 500 1.1em var(--mono);
+  }
+  & .section-title {
+    border-bottom: 2px solid var(--text);
+    color: var(--text);
+  }
+  & .section-dot {
+    display: block;
+    background: var(--accent);
+    height: 13px;
+    width: 13px;
+  }
+  & .timeline-item__period {
+    font: 500 0.84em/1.35 var(--mono);
+    color: var(--ink);
+  }
+  & .sidebar {
+    gap: 16px;
+  }
+  & .sidebar .resume-section.card {
+    padding: 15px;
+    border: 1px solid #bcc3c8;
+    border-top: 4px solid var(--text);
+  }
+  & .sidebar .section-title {
+    border-bottom: 0;
+    padding: 0;
+  }
+  & .pill-list li {
+    border-radius: 0;
+    font: 500 0.85em var(--mono);
+    color: var(--text);
+    background: #edf0f3;
+  }
+  & .meter__dot {
+    width: 5px;
+    height: 11px;
+    border-radius: 0;
+  }
+}

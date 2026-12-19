@@ -1,0 +1,52 @@
+/* Packet · Backend and networking */
+.resume-view-page.resume-template--packet {
+  --section: var(--mono);
+  --label: 14px;
+  --ls: 0.015em;
+  --gap: 19px;
+  --name: 54px;
+  --pad: 39px;
+  & .resume .hero {
+    padding-top: 32px;
+    border-top: 11px solid var(--accent);
+    border-bottom: 1px solid var(--accent);
+  }
+  & .logo-circle {
+    font: 600 24px var(--mono);
+    width: 68px;
+    height: 62px;
+    border-radius: 0;
+    background: transparent;
+    border-inline: 4px solid var(--accent);
+  }
+  & .hero__title p {
+    font-family: var(--mono);
+    font-size: 1.1em;
+  }
+  & .resume-section--tech-stack {
+    order: -2;
+  }
+  & .section-title {
+    border: none;
+    padding: 4px 9px;
+    background: var(--wash);
+  }
+  & .section-dot {
+    display: block;
+    width: 7px;
+    height: 13px;
+  }
+  & .timeline-item__period {
+    font: 500 0.85em var(--mono);
+    color: var(--ink);
+  }
+  & .pill-list li {
+    font-family: var(--mono);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: none;
+  }
+  & .meter {
+    display: none;
+  }
+}

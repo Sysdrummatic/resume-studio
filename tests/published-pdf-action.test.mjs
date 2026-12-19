@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { usesBrowserPrint } from "../app/lib/resume-style.ts";
 import { loadRoute } from "./helpers/load-route.mjs";
 
 function pdfRoute(snapshot) {
@@ -15,7 +16,7 @@ function pdfRoute(snapshot) {
     "../../../../lib/rate-limit": { enforceRateLimit: () => null },
     "../../../../lib/client-ip": { getClientIp: () => "localhost" },
     "../../../../lib/resume-style": {
-      usesBrowserPrint: (id) => id === "print-demo",
+      usesBrowserPrint,
       applyResumeStyleToTheme: () => ({}),
     },
     "../../../../lib/pdf/theme": {},
@@ -24,7 +25,7 @@ function pdfRoute(snapshot) {
 }
 
 test("the PDF action follows the resolved snapshot and locale, while direct API calls still return PDF", async () => {
-  const snapshot = { canonicalPath: "/ada/abc", locale: "pl", cvStyle: { template: "print-demo" } };
+  const snapshot = { canonicalPath: "/ada/abc", locale: "pl", cvStyle: { template: "folio-one" } };
   const get = pdfRoute(snapshot);
   const printed = await get("&mode=template&template=signal-grid");
   assert.equal(printed.status, 307);
@@ -32,6 +33,6 @@ test("the PDF action follows the resolved snapshot and locale, while direct API 
   assert.match(printed.headers.get("cache-control"), /no-store/);
   assert.equal(await (await get()).text(), "generated");
   const generated = pdfRoute({ ...snapshot, cvStyle: { template: "signal-grid" } });
-  assert.equal(await (await generated("&mode=template&template=print-demo")).text(), "generated");
+  assert.equal(await (await generated("&mode=template&template=folio-one")).text(), "generated");
   assert.equal((await pdfRoute(null)("&mode=template")).status, 404);
 });

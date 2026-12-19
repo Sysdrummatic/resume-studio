@@ -1,0 +1,50 @@
+/* Folio One · General and operations roles */
+.resume-view-page.resume-template--folio-one {
+  --name: 56px;
+  --gap: 19px;
+  --weight: 660;
+  & .resume .hero {
+    border-bottom: 3px solid var(--accent);
+  }
+  & .hero__title {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+  & .logo-circle {
+    width: 63px;
+    height: 63px;
+    background: transparent;
+    border: 2px solid var(--accent);
+    font-size: 22px;
+  }
+  & .section-title {
+    border: none;
+    padding: 0;
+    gap: 12px;
+  }
+  & .section-title::after {
+    content: "";
+    height: 1px;
+    background: var(--border);
+    flex: 1;
+  }
+  & [data-cv-dividers="off"] .section-title::after {
+    display: none;
+  }
+  & .meter {
+    display: none;
+  }
+  & .meter-item:not(:last-child)::after {
+    content: "·";
+    margin-left: 10px;
+  }
+  & .pill-list li {
+    padding: 0 6px 0 0;
+    background: none;
+    color: var(--text);
+    font-size: 0.96em;
+  }
+  & .pill-list li:not(:last-child)::after {
+    content: ",";
+  }
+}

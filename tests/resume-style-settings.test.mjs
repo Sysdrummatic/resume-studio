@@ -324,10 +324,13 @@ test("Terminal Stack's PDF follows its web design: ruled sections, dash marker, 
   assert.ok(theme.header.bleed && theme.header.backgroundColor, "the dark header band is kept");
 });
 
-test("every template's PDF theme now carries a variant except Basic", () => {
+test("only generated templates other than Basic need a react-pdf variant", () => {
   for (const template of RESUME_TEMPLATES) {
     const variant = applyResumeStyleToTheme(cvBasicDotTheme, { template: template.id }).variant;
-    if (template.id === DEFAULT_RESUME_STYLE.template) assert.equal(variant, undefined);
-    else assert.ok(variant, `${template.id} has no PDF variant`);
+    if (template.pdfMode === "print" || template.id === DEFAULT_RESUME_STYLE.template) {
+      assert.equal(variant, undefined, template.id);
+    } else {
+      assert.ok(variant, `${template.id} has no PDF variant`);
+    }
   }
 });
