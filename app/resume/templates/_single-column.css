@@ -1,0 +1,89 @@
+/* Full-width sections flow in reading order, with contact details under the name. */
+.resume-view-page .resume[data-cv-columns="1"] {
+  --font-size-lg-sidebar: var(--font-size-lg);
+  & .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl);
+  }
+  & :is(.main-column, .sidebar) {
+    display: contents;
+  }
+  & .resume-section--personal {
+    order: -5;
+  }
+  & .resume-section--personal .section-title {
+    display: none;
+  }
+  & .resume-section--personal .contact-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-sm) var(--space-md);
+    align-items: stretch;
+    text-align: left;
+  }
+  & .contact-list .contact-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    gap: 2px;
+    align-items: start;
+    overflow-wrap: anywhere;
+  }
+  & .hero {
+    padding-bottom: 18px;
+    margin-bottom: 14px;
+  }
+  & .section-title {
+    margin-bottom: 9px;
+    padding-bottom: 5px;
+  }
+  & .timeline {
+    gap: var(--space-md);
+  }
+  & .timeline--courses {
+    gap: 6px;
+  }
+  & .meter-list {
+    display: flex;
+    flex-flow: row wrap;
+    gap: 7px 21px;
+  }
+  & .meter-item--plain {
+    gap: 7px;
+  }
+  & .meter-item__label {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  & .meter {
+    gap: 2px;
+  }
+  & .pill-list li {
+    padding: 2px 8px;
+  }
+  & .qr-list {
+    flex-direction: row;
+    justify-content: center;
+  }
+  & .qr-card {
+    min-width: min(86px, 100%);
+  }
+  & .qr-card figcaption {
+    contain: inline-size;
+    overflow-wrap: anywhere;
+  }
+  @media screen and (max-width: 767px) {
+    & .resume-section--personal .contact-list {
+      column-gap: var(--space-xs);
+    }
+    & .qr-list {
+      flex-wrap: wrap;
+    }
+    & .qr-card:not(:only-child) {
+      max-width: calc(50% - 6px);
+    }
+  }
+}

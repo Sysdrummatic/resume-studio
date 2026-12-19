@@ -70,6 +70,7 @@ const dependencies = {
     }),
   },
   "../lib/resume-style": { RESUME_TEMPLATES: [], normalizeResumeStyle: () => ({}), presetStyleSource: (preset, document) => preset ?? document },
+  "../components/resume-columns-control": await import("../app/components/resume-columns-control.tsx"),
   "../components/status-toast": {
     StatusToast: () => null,
     useStatusToast: () => ({ toast: null, showToast() {}, closeToast() {} }),

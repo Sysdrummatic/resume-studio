@@ -10,7 +10,7 @@ register("./helpers/ts-extension-resolve.mjs", import.meta.url);
 const { defaultResumeDocument } = await import("../app/lib/resume-schema.ts");
 const { CvPdfDocument } = await import("../app/lib/pdf/CvPdfDocument.tsx");
 const { loadPdfFonts } = await import("../app/lib/pdf/engine-react-pdf.ts");
-const { applyResumeStyleToTheme } = await import("../app/lib/resume-style.ts");
+const { RESUME_TEMPLATES, applyResumeStyleToTheme } = await import("../app/lib/resume-style.ts");
 const { cvBasicDotTheme, REFERENCE_LAYOUT_PX } = await import("../app/lib/pdf/theme.ts");
 const { measureText, sidebarTextWidth } = await import("../app/lib/pdf/metrics.ts");
 const { estimatePillListHeight, planCard } = await import("../app/lib/pdf/pagination.ts");
@@ -215,7 +215,8 @@ test("desktop sheets follow exported pages and line positions for every template
     company: "Employer" + i, role: "Developer", period: "2019–2023",
     highlights: ["Worked with a team of developers on a CV editor.".repeat(3)]
   }));
-  for (const template of ["sample-two-column", ...TEMPLATES]) {
+  for (const { id: template, pdfMode } of RESUME_TEMPLATES) {
+    if (pdfMode !== "generated") continue;
     const pages = await layoutSheets({ resume, locale: "pl", style: { template } });
     const output = await textItems(await renderToBuffer(React.createElement(CvPdfDocument, {
       resume, locale: "pl", theme: themeFor(template)

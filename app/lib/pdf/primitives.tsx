@@ -68,6 +68,7 @@ export function PdfSectionCard({
   children,
 }: PdfSectionCardProps) {
   const { typography } = theme;
+  const titleColumn = theme.components.titleColumn ?? 0;
   const titleSize = sidebar ? typography.sizes.lgSidebar : typography.sizes.lg;
   const [firstChild, ...restChildren] = React.Children.toArray(children);
 
@@ -94,7 +95,8 @@ export function PdfSectionCard({
         alignItems: "center",
         gap: theme.components.sectionTitleGap,
         marginBottom: theme.components.sectionTitleSpacing ?? theme.spacing.spaceSm,
-        ...(ruled
+        ...(titleColumn ? { position: "absolute" as const, left: -titleColumn, width: titleColumn - theme.spacing.spaceSm } : null),
+        ...(ruled && !titleColumn
           ? {
               paddingBottom: theme.components.sectionRuleGap ?? 0,
               borderBottomWidth: theme.components.sectionRuleWidth ?? 0,
@@ -116,6 +118,7 @@ export function PdfSectionCard({
       <Text id={`heading-section-${title}`}
         style={{
           fontSize: titleSize,
+          textTransform: theme.components.titleUppercase ? "uppercase" : undefined,
           fontFamily: typography.families?.title,
           fontWeight: typography.headingWeight ?? typography.weights.bold,
           letterSpacing: titleSize * (typography.letterSpacing?.title ?? 0.01),
@@ -140,8 +143,13 @@ export function PdfSectionCard({
         backgroundColor: ruled ? undefined : theme.colors.cardBg,
         borderRadius: theme.radii.lg,
         padding: theme.layout.cardPadding,
+        ...(titleColumn ? { paddingLeft: titleColumn, paddingTop: theme.spacing.spaceMd } : null),
       }}
     >
+      {titleColumn && theme.components.sectionRuleWidth ? (
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0,
+          height: theme.components.sectionRuleWidth, backgroundColor: theme.colors.rule }} />
+      ) : null}
       {keepTitleWithFirstChild ? (
         <View wrap={false}>
           {titleRow}

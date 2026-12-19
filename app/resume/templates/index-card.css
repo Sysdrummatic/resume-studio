@@ -1,0 +1,40 @@
+/* Index Card · People operations and coordination */
+.resume-view-page.resume-template--index-card {
+  --name: 50px;
+  --weight: 560;
+  --gap: 20px;
+  --ls: 0.045em;
+  --text: #392c29;
+  & .resume .hero {
+    border-bottom: 1px solid var(--border);
+  }
+  & .logo-circle {
+    width: 58px;
+    height: 58px;
+    border-radius: 12px;
+    background: var(--accent-light);
+    font-weight: 500;
+  }
+  & .resume .resume-section--summary {
+    padding: 18px 22px;
+    background: var(--wash);
+    border-radius: 12px;
+  }
+  & .section-title {
+    padding: 0;
+    border: 0;
+  }
+  & .timeline:not(.timeline--courses) .timeline-item {
+    display: grid;
+    grid-template-columns: 134px minmax(0, 1fr);
+    gap: 12px;
+    align-items: baseline;
+  }
+  & .timeline--courses .timeline-item {
+    grid-template-columns: 134px minmax(0, 1fr);
+    gap: 12px;
+  }
+  & .pill-list li {
+    border-radius: 30px;
+  }
+}

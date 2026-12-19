@@ -167,18 +167,3 @@ test("compact rows put the wide field before the narrow field", () => {
       coursesRow.indexOf('aria-label={editorText("Year")}')
   );
 });
-
-test("a public LiveCV is the A4 sheet on wide screens and reflows on a phone and on paper", () => {
-  const sheet = read("app/components/resume-renderer/PublicResumeSheet.tsx");
-  const css = read("app/resume/resume.css");
-
-  assert.match(read("app/[personSlug]/[publicId]/page.tsx"), /<PublicResumeSheet>\s*<BasicResumeDocument/);
-  const viewport = read("app/components/resume-renderer/a4-sheet-context.ts");
-  assert.match(viewport, /\(min-width: 768px\)/);
-  assert.match(sheet, /<A4Sheet mode="flow"[^>]*linksLeaveSheet/);
-  // The server render has no window: it must be the reflowing CV, with the text in the document.
-  assert.match(viewport, /useSyncExternalStore\([\s\S]*?\(\) => false\)/);
-  assert.match(css.slice(css.indexOf('@media print {')), /\.public-cv-sheet,[^{]*\{\s*display:\s*none/);
-  assert.match(css, /@media screen\s*\{\s*\.public-cv-reflow--replaced/);
-  assert.match(read("app/components/resume-renderer/A4Sheet.tsx"), /<base target="_top">/);
-});

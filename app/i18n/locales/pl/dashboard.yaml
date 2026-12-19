@@ -29,7 +29,7 @@ dashboard:
     style_aria: Wygląd wersji LiveCV
     template: Szablon
     primary_color: Kolor główny
-    template_sample_two_column: Podstawowy dwukolumnowy
+    template_sample_two_column: Podstawowy
     template_signal_grid: Signal Grid
     template_atelier_noir: Atelier Noir
     template_terminal_stack: Terminal Stack

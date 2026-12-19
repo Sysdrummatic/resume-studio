@@ -1,6 +1,5 @@
 import { createRoot } from "react-dom/client";
 import { A4Sheet } from "../../app/components/resume-renderer/A4Sheet";
-import { PublicResumeSheet } from "../../app/components/resume-renderer/PublicResumeSheet";
 import ResumeRenderer from "../../app/components/resume-renderer/ResumeRenderer";
 import { normalizeResumeStyle } from "../../app/lib/resume-style";
 import type { SheetInput } from "../../app/lib/pdf/sheet-layout";
@@ -21,12 +20,13 @@ function render({ resume, locale, style }: SheetInput, preview: boolean) {
   );
   root.render(
     <>
-      <PublicResumeSheet>{cv(false)}</PublicResumeSheet>
-      {preview && (
-        <section id="preview">
-          <A4Sheet mode="flow">{cv(true)}</A4Sheet>
-        </section>
-      )}
+      {/* Keep the pixel comparison independent of fractional line heights in the public HTML. */}
+      <section id="preview">
+        {preview && <A4Sheet mode="flow">{cv(true)}</A4Sheet>}
+      </section>
+      <main className="container pb-8 public-resume-route cv-domain-page">
+        {cv(false)}
+      </main>
     </>
   );
 }
@@ -50,4 +50,9 @@ function renderThumbnails({ resume, style }: SheetInput) {
   );
 }
 
-Object.assign(window, { renderCV: render, renderThumbnails });
+function renderHtml({ resume, locale, style }: SheetInput) {
+  root.render(<ResumeRenderer resume={resume} locale={locale === "pl" ? "pl" : "en"}
+    cvStyle={normalizeResumeStyle(style)} mode="editor" embedded />);
+}
+
+Object.assign(window, { renderCV: render, renderThumbnails, renderHtml });

@@ -26,7 +26,6 @@ type TwoColumnTemplateProps = {
 
 export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumnTemplateProps) {
   const defaultSummary = getDefaultSummary(resume.summary);
-  // ADR 0027: the manifest picks one of three page structures per template.
   const layout = theme.variant?.layout ?? "two-column";
 
   const contactSection =
@@ -34,7 +33,13 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
       <PdfPersonalInfo key="contact" contact={resume.contact} title={labels.personalInfo} theme={theme} />
     ) : null;
 
+  const techSection =
+    resume.tech_stack.length > 0 ? (
+      <PdfTechStack key="tech" techStack={resume.tech_stack} title={labels.techStack} theme={theme} />
+    ) : null;
+
   const mainSections = [
+    theme.components.techFirst ? techSection : null,
     defaultSummary?.description ? (
       <PdfSummary key="summary" summary={defaultSummary} title={labels.summary} theme={theme} />
     ) : null,
@@ -60,9 +65,7 @@ export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumn
     resume.skills.length > 0 ? (
       <PdfSkills key="skills" skills={resume.skills} title={labels.skills} theme={theme} />
     ) : null,
-    resume.tech_stack.length > 0 ? (
-      <PdfTechStack key="tech" techStack={resume.tech_stack} title={labels.techStack} theme={theme} />
-    ) : null,
+    theme.components.techFirst ? null : techSection,
     resume.languages.length > 0 ? (
       <PdfLanguages key="languages" languages={resume.languages} title={labels.languages} theme={theme} />
     ) : null,

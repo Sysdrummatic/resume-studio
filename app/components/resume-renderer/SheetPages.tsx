@@ -12,14 +12,18 @@ const fontRules = ["SpaceGrotesk", "Geist", "GeistMono", "Fraunces"].flatMap(fam
   )
 ).join("\n");
 
-function drawItem(item: SheetItem, index: number, resume: SheetInput["resume"]) {
+function drawItem(item: SheetItem, index: number, resume: SheetInput["resume"], pageWidth: number) {
   const { x, y, width } = item;
   if (item.kind === "box") {
     const inset = (item.thickness ?? 0) / 2;
+    // Chrome rounds the SVG and its scaled iframe separately. Bleed only edge-to-edge fills
+    // into the clipped margin, keeping the page geometry and text positions unchanged.
+    const bleed = x === 0 && width >= pageWidth - 0.01 && !inset ? 1 : 0;
+    const radius = Math.min(item.radius ?? 0, width / 2, item.height / 2);
     return (
-      <rect key={index} x={x + inset} y={y + inset} width={Math.max(0, width - inset * 2)}
+      <rect key={index} x={x + inset} y={y + inset} width={Math.max(0, width - inset * 2) + bleed}
         height={Math.max(0, item.height - inset * 2)} fill={item.fill ?? "none"}
-        stroke={item.stroke} strokeWidth={item.thickness ?? 0} rx={Math.max(0, (item.radius ?? 0) - inset)}
+        stroke={item.stroke} strokeWidth={item.thickness ?? 0} rx={Math.max(0, radius - inset)}
         transform={item.rotation ? `rotate(${item.rotation} ${x + width / 2} ${y + item.height / 2})` : undefined} />
     );
   }
@@ -112,9 +116,26 @@ function serverSnapshot() {
   return undefined;
 }
 
-export function SheetPages({ input, children, firstPageOnly }: { input: SheetInput; children: ReactNode; firstPageOnly: boolean }) {
+export function SheetPages({ input, children, firstPageOnly, editing }: {
+  input: SheetInput;
+  children: ReactNode;
+  firstPageOnly: boolean;
+  editing: boolean;
+}) {
   const key = JSON.stringify(input);
-  const subscribe = useCallback((notify: () => void) => subscribeLayout(key, notify), [key]);
+  const subscribe = useCallback((notify: () => void) => {
+    if (!editing || activeLayouts.has(key)) return subscribeLayout(key, notify);
+    // Keep HTML section feedback while typing. Avoid restarting the PDF worker on every keystroke.
+    let release: (() => void) | undefined;
+    const timer = window.setTimeout(() => {
+      release = subscribeLayout(key, notify);
+      notify();
+    }, 350);
+    return () => {
+      window.clearTimeout(timer);
+      release?.();
+    };
+  }, [key, editing]);
   const result = useSyncExternalStore(subscribe, () => activeLayouts.get(key)?.pages, serverSnapshot);
   if (result === null && !firstPageOnly) {
     return (
@@ -135,7 +156,7 @@ export function SheetPages({ input, children, firstPageOnly }: { input: SheetInp
       <style>{fontRules}</style>
       {pages.map(({ width, height, items }, page) => (
         <svg key={page} className="cv-paper" viewBox={`0 0 ${width} ${height}`} role="group">
-          {items.map((item, index) => drawItem(item, index, input.resume))}
+          {items.map((item, index) => drawItem(item, index, input.resume, width))}
         </svg>
       ))}
     </div>

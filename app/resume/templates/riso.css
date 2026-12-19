@@ -1,0 +1,93 @@
+/* Riso · Art direction and branding */
+.resume-view-page.resume-template--riso {
+  --name: 79px;
+  --weight: 860;
+  --track: -0.078em;
+  --text: #101558;
+  --label: 18px;
+  --ls: -0.05em;
+  --sw: 820;
+  --gap: 25px;
+  --side: 30%;
+  --paper: #fffaf0;
+  --muted: #4b4766;
+  & .resume .hero {
+    margin-inline: calc(-1 * var(--pad));
+    padding: 44px var(--pad) 38px;
+    background: #252ac9;
+    overflow: hidden;
+    border: none;
+    color: #fff7d8;
+  }
+  & .hero__title {
+    position: relative;
+    z-index: 1;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+  & .hero__title p {
+    display: inline-block;
+    align-self: start;
+    padding: 4px 11px;
+    background: #ff673c;
+    color: #161340;
+    font-weight: 780;
+    transform: rotate(-2deg);
+  }
+  & .logo-circle {
+    border-radius: 50%;
+    width: 112px;
+    height: 112px;
+    font: 850 43px/1 var(--sans);
+    color: #141450;
+    background: #ff7040;
+    transform: rotate(13deg);
+    box-shadow:
+      -15px 10px 0 #f6db4f,
+      -30px 20px 0 #ff7040;
+  }
+  & .hero:after {
+    content: "";
+    position: absolute;
+    right: -78px;
+    top: -60px;
+    width: 330px;
+    height: 330px;
+    background: repeating-radial-gradient(circle, #fffbd633 0 2px, transparent 3px 9px);
+  }
+  & .section-title {
+    border-bottom: 3px solid;
+    color: #2328ba;
+  }
+  & .section-dot {
+    display: block;
+    width: 15px;
+    height: 15px;
+    border-radius: 100%;
+  }
+  & .sidebar {
+    border-top: 12px solid var(--accent);
+    padding: 20px;
+    background: #ffefbe;
+  }
+  & .pill-list li {
+    background: #2925a6;
+    color: #fffdfa;
+    border-radius: 40px;
+  }
+  & .timeline-item__content h3 {
+    font-weight: 820;
+    font-size: 1.38em;
+    letter-spacing: -0.05em;
+  }
+  & .meter__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  @media screen and (max-width: 767px) {
+    & .logo-circle {
+      box-shadow: -5px 4px #f6db4f;
+    }
+  }
+}

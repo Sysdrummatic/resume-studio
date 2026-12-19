@@ -3679,6 +3679,126 @@ a {
   text-underline-offset: 3px;
 }
 
+/* /resume from 768 px: the CV as the preview sheet, so every line breaks as it does in the PDF.
+   952.448px is SHEET_PAGE_WIDTH_PX (A4Sheet.tsx): actual size when there is room, scaled below. */
+.public-cv-sheet {
+  width: min(100%, 952.448px);
+  margin: 0 auto;
+}
+
+/* The toolbar stays sticky against the whole sheet, not against its own host element. */
+.public-cv-sheet__toolbar {
+  display: contents;
+}
+
+@media screen {
+  .public-cv-reflow--replaced {
+    display: none;
+  }
+}
+
+/* Hidden, not removed, until hydration picks a layout; without scripts it appears after 5 s. */
+@media screen and (min-width: 768px) and (scripting: enabled) {
+  .public-cv-reflow {
+    visibility: hidden;
+    animation: public-cv-reveal 0s 5s forwards;
+  }
+}
+
+@keyframes public-cv-reveal {
+  to {
+    visibility: visible;
+  }
+}
+
+.resume-template-carousel {
+  display: grid;
+  gap: 0.75rem;
+  width: min(100%, 220px);
+  margin: 2rem auto 0;
+}
+
+.resume-template-carousel__title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ocv-ink);
+}
+
+.resume-template-carousel__item {
+  position: relative;
+}
+
+.resume-template-carousel__paper {
+  overflow: hidden;
+  border: 1px solid var(--ocv-line-strong);
+  border-radius: 4px;
+  box-shadow: var(--ocv-shadow-paper);
+}
+
+.resume-template-carousel__select {
+  width: 100%;
+  padding: 0.6rem 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--ocv-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The whole thumbnail is the hit area. */
+.resume-template-carousel__select::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+}
+
+.resume-template-carousel__select:hover,
+.resume-template-carousel__select:focus-visible,
+.resume-template-carousel__select[aria-pressed="true"] {
+  color: var(--ocv-indigo-ink);
+}
+
+.resume-template-carousel__select:focus-visible::after,
+.resume-template-carousel__item:hover .resume-template-carousel__paper {
+  outline: 2px solid var(--ocv-focus);
+  outline-offset: 4px;
+}
+
+.resume-template-carousel__select[aria-pressed="true"]::before {
+  content: "\2713  ";
+}
+
+.resume-template-carousel__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@media print {
+  .public-cv-sheet,
+  .resume-template-carousel {
+    display: none;
+  }
+}
+
+/* Wide enough for a free column beside the CV: fixed, so the CV does not move. */
+@media (min-width: 1440px) {
+  .resume-template-carousel {
+    position: fixed;
+    /* Below the sticky CV toolbar (51 px), whose strip spans the whole window and would cover it. */
+    top: calc(var(--app-header-height, 64px) + 51px + 1.5rem);
+    right: 1rem;
+    /* At 1440 px: the 952 px sheet ends at 1196 px, this column starts at 1224 px. */
+    width: 200px;
+    z-index: 5;
+    max-height: calc(100dvh - var(--app-header-height, 64px) - 51px - 3rem);
+    margin: 0;
+    overflow-y: auto;
+  }
+}
+
 @media print {
   .public-resume-route__cta {
     display: none;

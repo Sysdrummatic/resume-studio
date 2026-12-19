@@ -4,7 +4,6 @@ import { useState, type KeyboardEvent } from "react";
 import type { ResumeDocument, ResumeLocale } from "../lib/resume-schema";
 import type { ResumeLanguageOption } from "../components/resume-language-switcher";
 import { A4Sheet } from "../components/resume-renderer/A4Sheet";
-import { useDesktopSheet } from "../components/resume-renderer/a4-sheet-context";
 import { BasicResumeDocument } from "../components/resume-renderer/BasicResumeDocument";
 import { useAppI18n } from "../components/app-i18n-provider";
 import { omitBlankLinkedTranslationSlots } from "../lib/preset-selection";
@@ -47,17 +46,20 @@ export default function ResumeLivePreview({
   const { dictionary } = useAppI18n();
   const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null);
   const [actualSize, setActualSize] = useState(true);
-  // Below the sheet breakpoint the CV reflows, so there is no sheet to zoom.
-  const showsSheet = useDesktopSheet();
   const text = dictionary.editor.text;
   const visibleResume = translation ? omitBlankLinkedTranslationSlots(resume) : resume;
+
+  function expand() {
+    setActualSize(window.matchMedia("(min-width: 768px)").matches);
+    onExpand();
+  }
 
   function handleFrameKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== "Enter" && event.key !== " ") {
       return;
     }
     event.preventDefault();
-    onExpand();
+    expand();
   }
 
   if (styleCode === "empty") {
@@ -70,11 +72,11 @@ export default function ResumeLivePreview({
         className="resume-editor-preview-frame"
         role="button"
         tabIndex={0}
-        onClick={onExpand}
+        onClick={expand}
         onKeyDown={handleFrameKeyDown}
         aria-label={text["Open enlarged CV preview"]}
       >
-        <A4Sheet mode="flow" inlineEditor title={text["Open enlarged CV preview"]}>
+        <A4Sheet mode="flow" title={text["Open enlarged CV preview"]}>
           <BasicResumeDocument
             locale={locale}
             resume={visibleResume}
@@ -97,11 +99,9 @@ export default function ResumeLivePreview({
           <button type="button" className="resume-editor-preview-modal__backdrop" onClick={onClose} aria-label={text["Close preview"]}></button>
           <div className="resume-editor-preview-modal__body">
             <div className="resume-editor-preview-modal__actions">
-              {showsSheet && (
-                <button type="button" className="ocv-btn ocv-btn--small resume-editor-preview-modal__zoom" onClick={() => setActualSize(!actualSize)}>
-                  {actualSize ? text["Fit to width"] : text["Actual size"]}
-                </button>
-              )}
+              <button type="button" className="ocv-btn ocv-btn--small resume-editor-preview-modal__zoom" onClick={() => setActualSize(!actualSize)}>
+                {actualSize ? text["Fit to width"] : text["Actual size"]}
+              </button>
               <button type="button" className="ocv-btn ocv-btn--small" onClick={onClose}>
                 {text["Close"]}
               </button>

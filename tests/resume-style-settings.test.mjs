@@ -34,6 +34,8 @@ test("defaults reproduce the unstyled CV, hiding nothing the renderer draws", ()
 
 test("normalizeResumeStyle never returns an unusable object", () => {
   assert.deepEqual(normalizeResumeStyle(null), DEFAULT_RESUME_STYLE);
+  // Save retries and the editor compare serialized normalized styles.
+  assert.equal(JSON.stringify(normalizeResumeStyle({})), JSON.stringify(normalizeResumeStyle(null)));
   assert.deepEqual(normalizeResumeStyle("nonsense"), DEFAULT_RESUME_STYLE);
   assert.deepEqual(normalizeResumeStyle([]), DEFAULT_RESUME_STYLE);
   assert.equal(normalizeResumeStyle({ textSize: "enormous" }).textSize, "medium");
@@ -210,7 +212,7 @@ test("one manifest is the only list of templates", () => {
   const dashboardLabels = { en: read("app/i18n/locales/en/dashboard.yaml"), pl: read("app/i18n/locales/pl/dashboard.yaml") };
   for (const template of RESUME_TEMPLATES) {
     assert.ok(["standard", "premium", "tech", "bold"].includes(template.family), `${template.id} family`);
-    assert.ok(["two-column", "two-column-left", "single-column"].includes(template.pdfLayout), `${template.id} pdfLayout`);
+    assert.ok(["two-column", "two-column-left"].includes(template.pdfLayout), `${template.id} pdfLayout`);
     assert.ok(template.experienceFit.length > 0, `${template.id} experienceFit`);
     assert.ok(template.experienceFit.every((level) => ["beginner", "mid", "senior"].includes(level)));
     assert.ok(template.bestFor.trim().length > 0, `${template.id} bestFor`);
@@ -263,10 +265,17 @@ test("Signal Grid's PDF follows its web design: flat ruled sections, stacked per
   assert.ok(theme.components.pillBorderColor, "chips keep their border");
 });
 
-test("a template's PDF variant layout always matches the manifest's pdfLayout", () => {
+test("all templates default to two columns and respect the author's choice in HTML and PDF", () => {
+  assert.equal(normalizeResumeStyle({ columns: 3 }).columns, 2);
   for (const template of RESUME_TEMPLATES) {
-    const variant = applyResumeStyleToTheme(cvBasicDotTheme, { template: template.id }).variant;
-    if (variant?.layout) assert.equal(variant.layout, template.pdfLayout, `${template.id} variant layout drifted from the manifest`);
+    const style = normalizeResumeStyle({ template: template.id });
+    assert.equal(style.columns, 2, template.id);
+    for (const columns of [1, 2]) {
+      const saved = normalizeResumeStyle({ ...style, columns });
+      assert.equal(resumeStyleDataAttributes(saved)["data-cv-columns"], String(columns));
+      const theme = applyResumeStyleToTheme(cvBasicDotTheme, saved);
+      assert.equal(theme.variant?.layout ?? "two-column", columns === 1 ? "single-column" : template.pdfLayout, template.id);
+    }
   }
 });
 
@@ -324,10 +333,13 @@ test("Terminal Stack's PDF follows its web design: ruled sections, dash marker, 
   assert.ok(theme.header.bleed && theme.header.backgroundColor, "the dark header band is kept");
 });
 
-test("every template's PDF theme now carries a variant except Basic", () => {
+test("only generated templates other than Basic need a react-pdf variant", () => {
   for (const template of RESUME_TEMPLATES) {
     const variant = applyResumeStyleToTheme(cvBasicDotTheme, { template: template.id }).variant;
-    if (template.id === DEFAULT_RESUME_STYLE.template) assert.equal(variant, undefined);
-    else assert.ok(variant, `${template.id} has no PDF variant`);
+    if (template.pdfMode === "print" || template.id === DEFAULT_RESUME_STYLE.template) {
+      assert.equal(variant, undefined, template.id);
+    } else {
+      assert.ok(variant, `${template.id} has no PDF variant`);
+    }
   }
 });

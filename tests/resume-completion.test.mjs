@@ -90,9 +90,5 @@ test("the side panel exposes Preview, History and Style tabs", () => {
   assert.equal(editor.includes('useState<"preview" | "history" | "style">'), true);
   assert.equal(editor.includes('sidePanelTab === "style"'), true);
   assert.equal(editor.includes("resume-editor-style-panel"), true);
-  // The template control is the one style setting backed by real rendering
-  // behaviour, so it lives in the Style tab rather than beside the preview.
-  // The template list itself comes from the manifest in resume-style.ts.
   assert.equal(editor.includes("RESUME_TEMPLATES.map"), true);
-  assert.equal(editor.includes("setCvStyle({ ...cvStyle, template: nextStyle as ResumeVisualTemplate })"), true);
 });

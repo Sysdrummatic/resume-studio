@@ -1,0 +1,70 @@
+/* Lido · Hospitality and client services */
+.resume-view-page.resume-template--lido {
+  --head: var(--serif);
+  --section: var(--serif);
+  --paper: #fffcf6;
+  --name: 60px;
+  --weight: 400;
+  --sw: 500;
+  --label: 21px;
+  --ls: -0.02em;
+  --caps: none;
+  --gap: 29px;
+  --text: #382c23;
+  --muted: #645343;
+  & .resume .hero {
+    padding: 33px 0 24px;
+    border-bottom: 1px solid var(--accent);
+  }
+  & .hero__title {
+    flex-direction: column;
+    gap: 17px;
+    text-align: center;
+  }
+  & .hero__title p {
+    font-size: 0.94em;
+    letter-spacing: 0.21em;
+    text-transform: uppercase;
+  }
+  & .logo-circle {
+    height: 62px;
+    width: 62px;
+    background: none;
+    border: 1px solid;
+    box-shadow:
+      0 0 0 5px var(--paper),
+      0 0 0 6px var(--accent);
+    font-size: 22px;
+    font-weight: 400;
+  }
+  & .sidebar {
+    padding: 22px;
+    background: #f5eee3;
+    text-align: center;
+    border-block: 1px solid var(--accent);
+  }
+  & .sidebar :is(.section-title, .pill-list) {
+    justify-content: center;
+  }
+  & .sidebar :is(.contact-item, .meter-item) {
+    flex-direction: column;
+    align-items: center;
+  }
+  & .meter__dot {
+    height: 5px;
+    width: 5px;
+    border-radius: 50%;
+  }
+  & .timeline-item__period {
+    color: var(--ink);
+  }
+  & .pill-list li {
+    background: none;
+    padding: 0 3px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--accent);
+  }
+  & .section-title {
+    border-bottom: 1px solid #d6c9b8;
+  }
+}

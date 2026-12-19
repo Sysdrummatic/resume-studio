@@ -19,7 +19,9 @@ import {
   resumeStyleCssVariables,
   resumeStyleDataAttributes,
   type ResumeStyleSettings,
-  type ResumeVisualTemplate, usesBrowserPrint } from "../../lib/resume-style";
+  type ResumeVisualTemplate,
+  usesBrowserPrint,
+} from "../../lib/resume-style";
 import {
   buildResumeRenderConfig,
   buildResumeRendererLabels,
@@ -259,10 +261,10 @@ export default function ResumeRenderer({
     "resume-renderer",
     templateClassName,
     "resume-theme--cv-basic-dot",
-    usesBrowserPrint(selectedTemplate) ? "resume-print-faithful" : "",
+    "resume-print-faithful",
     `resume-render-mode--${config.mode}`,
-    sheetMode !== "phone" && (config.mode === "editor" || config.mode === "preview") ? "resume-editor-basic" : "",
-    sheetMode !== "phone" && !config.chrome.visible ? "resume-editor-basic--plain resume-renderer--plain" : "",
+    config.mode === "editor" || config.mode === "preview" ? "resume-editor-basic" : "",
+    !config.chrome.visible ? "resume-editor-basic--plain resume-renderer--plain" : "",
     isEmbedded ? "resume-renderer--embedded" : "",
   ]
     .filter(Boolean)
@@ -576,8 +578,8 @@ export default function ResumeRenderer({
     <>
       {toolbar && sheetToolbar ? createPortal(toolbar, sheetToolbar) : toolbar}
       <StatusToast toast={toast} onClose={closeToast} />
-      {sheetMode && sheetMode !== "phone" && mode !== "editor" && !usesBrowserPrint(selectedTemplate) ? (
-        <SheetPages firstPageOnly={sheetMode === "first-page"} input={{ resume, locale, style: { ...cvStyle, template: selectedTemplate } }}>
+      {sheetMode && !usesBrowserPrint(selectedTemplate) ? (
+        <SheetPages editing={mode === "editor"} firstPageOnly={sheetMode === "first-page"} input={{ resume, locale, style: { ...cvStyle, template: selectedTemplate } }}>
           {documentView}
         </SheetPages>
       ) : documentView}

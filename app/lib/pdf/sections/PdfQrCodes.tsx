@@ -2,6 +2,7 @@ import React from "react";
 import { Path, Svg, Text, View } from "@react-pdf/renderer";
 import type { PdfTheme } from "../theme";
 import { PX_TO_PT } from "../theme";
+import { wrapAtBreakPoints } from "../metrics";
 import { PdfSectionCard } from "../primitives";
 import { estimateQrListHeight, planCard, QR_BORDER_PT, qrInnerWidth } from "../pagination";
 import { buildQrMatrix, buildQrGeometry } from "../../qr-code";
@@ -17,34 +18,37 @@ type PdfQrCodesProps = {
 // one buildQrGeometry() helper the web SVG renderer also draws from — same
 // payload, same quiet zone, same module coordinates on both surfaces.
 export function PdfQrCodes({ qrCodes, title, theme }: PdfQrCodesProps) {
-  const available = qrInnerWidth(theme);
-  const rendered = qrCodes
-    .map((item, sourceIndex) => {
-      const built = buildQrMatrix(item.value);
-      if (built.status !== "ok") return null;
-      const sizePt = Math.min(available, Math.max(1, item.size) * PX_TO_PT);
-      return { item, sourceIndex, sizePt, geometry: buildQrGeometry(built.matrix) };
-    })
-    .filter((entry): entry is { item: ResumeQrCode; sourceIndex: number; sizePt: number; geometry: ReturnType<typeof buildQrGeometry> } => entry !== null);
-
-  const pagination = planCard(
-    theme,
-    estimateQrListHeight(theme, rendered.map(({ item, sizePt }) => ({ label: item.label, qrSize: sizePt }))),
-    true,
-  );
-
-  if (rendered.length === 0) return null;
+  const codes = qrCodes.flatMap((item, sourceIndex) => {
+    const built = buildQrMatrix(item.value);
+    return built.status === "ok" ? [{ item, sourceIndex, geometry: buildQrGeometry(built.matrix) }] : [];
+  });
+  if (!codes.length) return null;
+  const row = theme.variant?.layout === "single-column";
+  const available = qrInnerWidth(theme, codes.length);
+  const rendered = codes.map(({ item, sourceIndex, geometry }) => {
+    const qrSize = Math.min(available, Math.max(1, item.size) * PX_TO_PT);
+    const label = item.label.replace(/\S+/gu, word =>
+      wrapAtBreakPoints([word], row ? qrSize : available, theme.typography.sizes.note, theme.typography.fontFamily),
+    );
+    return { label, sourceIndex, geometry, qrSize };
+  });
+  const pagination = planCard(theme, estimateQrListHeight(theme, rendered), true);
 
   return (
     <PdfSectionCard title={title} theme={theme} sidebar {...pagination}>
-      <View style={{ flexDirection: "column", gap: theme.spacing.spaceSm }}>
-        {rendered.map(({ item, sourceIndex, sizePt, geometry }, index) => (
+      <View style={{
+        flexDirection: row ? "row" : "column",
+        justifyContent: row ? "center" : "flex-start",
+        gap: theme.spacing.spaceSm,
+      }}>
+        {rendered.map(({ label, sourceIndex, qrSize, geometry }) => (
           // wrap={false}: a QR card must never split across a page break —
           // half a symbol on each page cannot be scanned.
           <View
-            key={`${item.label}-${index}`}
+            key={sourceIndex}
             wrap={false}
             style={{
+              width: row ? qrSize + 2 * (theme.spacing.spaceSm + QR_BORDER_PT) : undefined,
               alignItems: "center",
               backgroundColor: theme.colors.qrCardBg,
               borderWidth: QR_BORDER_PT,
@@ -53,11 +57,11 @@ export function PdfQrCodes({ qrCodes, title, theme }: PdfQrCodesProps) {
               padding: theme.spacing.spaceSm,
             }}
           >
-            <Svg id={`qr-${sourceIndex}`} width={sizePt} height={sizePt} viewBox={`0 0 ${geometry.viewBoxSize} ${geometry.viewBoxSize}`}>
+            <Svg id={`qr-${sourceIndex}`} width={qrSize} height={qrSize} viewBox={`0 0 ${geometry.viewBoxSize} ${geometry.viewBoxSize}`}>
               <Path d={`M0,0h${geometry.viewBoxSize}v${geometry.viewBoxSize}h${-geometry.viewBoxSize}Z`} fill={theme.colors.white} />
               <Path d={geometry.path} fill={theme.colors.text} />
             </Svg>
-            {item.label ? (
+            {label ? (
               <Text
                 style={{
                   marginTop: theme.spacing.spaceXs,
@@ -67,7 +71,7 @@ export function PdfQrCodes({ qrCodes, title, theme }: PdfQrCodesProps) {
                   textAlign: "center",
                 }}
               >
-                {item.label}
+                {label}
               </Text>
             ) : null}
           </View>

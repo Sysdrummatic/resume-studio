@@ -49,7 +49,10 @@ function rowHeight(theme: PdfTheme, label: string, wrappedValue: string): number
 
 export function PdfPersonalInfo({ contact, title, theme }: PdfPersonalInfoProps) {
   const { components, typography } = theme;
-  const valueWidth = sidebarTextWidth(theme);
+  const inline = components.inlineContacts;
+  const gap = theme.spacing.spaceMd;
+  const width = sidebarTextWidth(theme);
+  const valueWidth = inline ? (width - 2 * gap) / 3 : width;
   const values = contact.map((item) =>
     wrapAtBreakPoints(
       splitContactValueForWrapping(item.value),
@@ -73,59 +76,71 @@ export function PdfPersonalInfo({ contact, title, theme }: PdfPersonalInfoProps)
     rowHeight(theme, contact[0].label, values[0]) + sectionTitleHeight(theme, true) <=
       pageContentHeight(theme);
 
+  const rows = contact.map((item, index) => (
+    <View
+      key={index}
+      style={{
+        width: inline ? valueWidth : undefined,
+        flexDirection: "column",
+        alignItems: "flex-start",
+        gap: components.contactLabelGap,
+        marginBottom:
+          inline || index === contact.length - 1 ? theme.spacing.spaceSm : components.contactRowGap,
+      }}
+    >
+      <Text
+        style={{
+          fontSize: typography.sizes.contactLabel ?? typography.sizes.base,
+          lineHeight: typography.lineHeightTight,
+          fontWeight: typography.weights.bold,
+          color: theme.colors.muted,
+          fontFamily: typography.families?.mono,
+          textTransform: components.contactLabelUppercase ? "uppercase" : undefined,
+          letterSpacing: (typography.letterSpacing?.label ?? 0) * (typography.sizes.contactLabel ?? typography.sizes.base),
+        }}
+      >
+        {item.label}
+      </Text>
+      <Text
+        id={`contact-${index}`}
+        style={{
+          fontSize: typography.sizes.contactValue,
+          lineHeight: typography.lineHeightTight,
+          // .contact-list dd inherits --text; only .contact-list a is
+          // --accent-dark. Colouring every value accent-dark here painted
+          // entries with no link — Location — green in the PDF and black
+          // on the web.
+          color: item.link ? theme.colors.accentDark : theme.colors.text,
+          // The three styled templates keep link values in --text.
+          ...(components.contactLinkAsText ? { color: theme.colors.text } : null),
+          // `flex: 1` here shared the row's width with the label; on a
+          // column axis it would instead stretch the value vertically.
+          width: "100%",
+        }}
+      >
+        {/* The same break points the web marks with <wbr>, applied only
+            when the value genuinely overflows this column. */}
+        {values[index]}
+      </Text>
+    </View>
+  ));
+
+  if (inline) {
+    const list = <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: gap }}>{rows}</View>;
+    return components.titleColumn ? (
+      <PdfSectionCard title={title} theme={theme} sidebar wrap keepTitleWithFirstChild={false}>
+        {list}
+      </PdfSectionCard>
+    ) : list;
+  }
+
   return (
     // `wrap`, because the schema caps neither the number of contacts nor their
     // length. In a card that cannot split, everything past the page edge is
     // simply not drawn; the rows are direct children so a break lands between
     // two of them.
     <PdfSectionCard title={title} theme={theme} sidebar wrap keepTitleWithFirstChild={bindTitle}>
-      {contact.map((item, index) => (
-        <View
-          key={index}
-          style={{
-            flexDirection: "column",
-            alignItems: "flex-start",
-            gap: components.contactLabelGap,
-            marginBottom:
-              index === contact.length - 1 ? theme.spacing.spaceSm : components.contactRowGap,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: typography.sizes.contactLabel ?? typography.sizes.base,
-              lineHeight: typography.lineHeightTight,
-              fontWeight: typography.weights.bold,
-              color: theme.colors.muted,
-              fontFamily: typography.families?.mono,
-              textTransform: components.contactLabelUppercase ? "uppercase" : undefined,
-              letterSpacing: (typography.letterSpacing?.label ?? 0) * (typography.sizes.contactLabel ?? typography.sizes.base),
-            }}
-          >
-            {item.label}
-          </Text>
-          <Text
-            id={`contact-${index}`}
-            style={{
-              fontSize: typography.sizes.contactValue,
-              lineHeight: typography.lineHeightTight,
-              // .contact-list dd inherits --text; only .contact-list a is
-              // --accent-dark. Colouring every value accent-dark here painted
-              // entries with no link — Location — green in the PDF and black
-              // on the web.
-              color: item.link ? theme.colors.accentDark : theme.colors.text,
-              // The three styled templates keep link values in --text.
-              ...(components.contactLinkAsText ? { color: theme.colors.text } : null),
-              // `flex: 1` here shared the row's width with the label; on a
-              // column axis it would instead stretch the value vertically.
-              width: "100%",
-            }}
-          >
-            {/* The same break points the web marks with <wbr>, applied only
-                when the value genuinely overflows this column. */}
-            {values[index]}
-          </Text>
-        </View>
-      ))}
+      {rows}
     </PdfSectionCard>
   );
 }

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { usesBrowserPrint } from "../app/lib/resume-style.ts";
 import { loadRoute } from "./helpers/load-route.mjs";
 
 function pdfRoute(snapshot) {
@@ -15,7 +16,7 @@ function pdfRoute(snapshot) {
     "../../../../lib/rate-limit": { enforceRateLimit: () => null },
     "../../../../lib/client-ip": { getClientIp: () => "localhost" },
     "../../../../lib/resume-style": {
-      usesBrowserPrint: (id) => id === "print-demo",
+      usesBrowserPrint: (id) => id === "print-demo" || usesBrowserPrint(id),
       applyResumeStyleToTheme: () => ({}),
     },
     "../../../../lib/pdf/theme": {},
@@ -31,7 +32,7 @@ test("the PDF action follows the resolved snapshot and locale, while direct API 
   assert.equal(printed.headers.get("location"), "/ada/abc?lang=pl&print=true");
   assert.match(printed.headers.get("cache-control"), /no-store/);
   assert.equal(await (await get()).text(), "generated");
-  const generated = pdfRoute({ ...snapshot, cvStyle: { template: "signal-grid" } });
+  const generated = pdfRoute({ ...snapshot, cvStyle: { template: "folio-one" } });
   assert.equal(await (await generated("&mode=template&template=print-demo")).text(), "generated");
   assert.equal((await pdfRoute(null)("&mode=template")).status, 404);
 });

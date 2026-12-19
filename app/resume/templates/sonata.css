@@ -1,0 +1,70 @@
+/* Sonata · Consulting and communications */
+.resume-view-page.resume-template--sonata {
+  --head: var(--serif);
+  --section: Georgia, serif;
+  --label: 21px;
+  --weight: 400;
+  --sw: 400;
+  --caps: none;
+  --ls: -0.01em;
+  --gap: 19px;
+  --pad: 53px;
+  --name: 54px;
+  --text: #342334;
+  & .resume .hero {
+    padding: 24px 0 19px;
+    border-bottom: 1px solid;
+  }
+  & .hero__title {
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    gap: 12px;
+  }
+  & .hero__title p {
+    font-size: 1.03em;
+    letter-spacing: 0.1em;
+  }
+  & .logo-circle {
+    width: 66px;
+    height: 40px;
+    background: none;
+    border: 1px solid;
+    font:
+      italic 21px Georgia,
+      serif;
+  }
+  & .contact-list {
+    justify-content: center;
+  }
+  & .section-title {
+    justify-content: center;
+    gap: 16px;
+    padding: 0;
+    border: none;
+  }
+  & .section-title :is(h2, h3) {
+    font-style: italic;
+  }
+  & .section-title:before,
+  & .section-title:after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  & [data-cv-dividers="off"] .section-title:before,
+  & [data-cv-dividers="off"] .section-title:after {
+    display: none;
+  }
+  & .summary-text {
+    font: 400 1.1em/1.42 var(--serif);
+    text-align: center;
+  }
+  & :is(.meter-list, .pill-list) {
+    justify-content: center;
+  }
+  & .pill-list li {
+    border-radius: 24px;
+  }
+}

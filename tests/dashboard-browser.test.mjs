@@ -66,13 +66,14 @@ test(
         });
         assert.equal(new Set(widths).size, 1, widths.join(","));
       });
-      await t.test("enlarged editor preview: a pannable sheet on tablets, a reflowed CV with no zoom on phones", async () => {
+      await t.test("inline and enlarged editor previews keep A4 pages and allow zoom on phones", async () => {
         await page.setViewportSize({ width: 800, height: 1000 });
         await page.goto(`${base}/?expanded`);
         const sheet = page.locator(".resume-editor-preview-modal__sheet");
-        const summary = sheet.frameLocator("iframe").locator(".summary-text");
+        const summary = sheet.frameLocator("iframe").locator(".cv-paper").getByText("Selected profile");
         await summary.waitFor();
-        const font = await summary.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+        await page.frameLocator(".resume-editor-preview-frame iframe").locator(".cv-paper").getByText("Selected profile").waitFor();
+        const font = await summary.evaluate(el => parseFloat(getComputedStyle(el).fontSize) * el.getScreenCTM().a);
         const scale = await sheet.locator("iframe").evaluate(el => el.getBoundingClientRect().width / el.offsetWidth);
         assert.ok(font * scale >= 14, `effective font ${font * scale}px`);
         assert.ok(await sheet.evaluate(el => el.scrollWidth > el.clientWidth));
@@ -85,8 +86,9 @@ test(
         assert.ok(await sheet.evaluate(el => el.scrollWidth > el.clientWidth));
 
         await page.setViewportSize({ width: 390, height: 844 });
-        await page.locator(".resume-editor-preview-modal .cv-phone-preview").waitFor();
-        assert.equal(await page.getByRole("button", { name: /Fit to width|Actual size/ }).count(), 0);
+        await page.getByRole("button", { name: "Fit to width" }).click();
+        await summary.waitFor();
+        assert.ok(await sheet.evaluate(el => el.scrollWidth === el.clientWidth));
       });
       await page.setViewportSize({ width: 1440, height: 1100 });
       await page.goto(base);
@@ -221,7 +223,10 @@ test(
       const deleteFailures = ["offline", "non-json", "api"];
       const expectFailure = async (message) => {
         await page.getByText(message, { exact: true }).waitFor();
-        await page.getByRole("button", { name: "Close notification" }).click();
+        // Native dialogs make the background inert. Let the toast expire in that case.
+        if (!await page.locator("dialog:modal").count()) {
+          await page.getByRole("button", { name: "Close notification" }).click();
+        }
         await page.getByText(message, { exact: true }).waitFor({ state: "hidden" });
       };
       await page.route("**/api/resume/presets/**", async (route) => {
@@ -259,10 +264,22 @@ test(
       assert.deepEqual(requests.at(-1).body.styleSettings, {}, "renaming an inherited-style CV must keep its inheritance marker");
       await editSelectionFromSettings();
       const styleEdit = edit;
+      const single = styleEdit.getByRole("button", { name: "One column" });
+      assert.equal(await styleEdit.getByRole("button", { name: "Two columns" }).getAttribute("aria-pressed"), "true");
+      await single.focus();
+      await page.keyboard.press("Space");
       await styleEdit.locator(".dashboard-preset-style select").selectOption("signal-grid");
+      assert.equal(await single.getAttribute("aria-pressed"), "true");
       await styleEdit.getByRole("button", { name: "Save LiveCV", exact: true }).click();
       await styleEdit.waitFor({ state: "hidden" });
       assert.equal(requests.at(-1).body.styleSettings.template, "signal-grid", "an explicit style edit must save a preset-owned style");
+      assert.equal(requests.at(-1).body.styleSettings.columns, 1);
+      await editSelectionFromSettings();
+      assert.equal(await single.getAttribute("aria-pressed"), "true");
+      await styleEdit.getByRole("button", { name: "Two columns" }).click();
+      await styleEdit.getByRole("button", { name: "Save LiveCV", exact: true }).click();
+      await styleEdit.waitFor({ state: "hidden" });
+      assert.equal(requests.at(-1).body.styleSettings.columns, 2);
       await page.getByRole("button", { name: "Publish", exact: true }).click();
       const publish = page.getByRole("dialog", { name: "Publish LiveCV version", exact: true });
       for (const message of ["LiveCV version publish failed.", "LiveCV version publish failed.", "Temporary publish failure"]) {
@@ -364,6 +381,7 @@ test(
       );
       await page.getByRole("button", { name: "Create LiveCV", exact: true }).first().click();
       const create = page.getByRole("dialog", { name: "Create LiveCV", exact: true });
+      assert.equal(await create.getByRole("button", { name: "Two columns" }).getAttribute("aria-pressed"), "true");
       await create.getByLabel("LiveCV name", { exact: true }).fill("New opportunity");
       await create.getByRole("button", { name: "Create LiveCV", exact: true }).click();
       await page
@@ -386,10 +404,10 @@ test(
         await page.locator(".dashboard-library__actions").getByRole("button", { name: "Open LiveCV", exact: true }).click();
         const mobilePreview = page.getByRole("dialog", { name: "LiveCV version preview", exact: true });
         await mobilePreview.waitFor();
-        assert.equal(await mobilePreview.locator("iframe").count(), 0, "A phone gets the reflowing CV");
-        const layout = mobilePreview.locator(".resume .layout");
+        const layout = mobilePreview.frameLocator("iframe").locator(".cv-paper").first();
         await layout.waitFor();
-        assert.equal(await layout.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length), 1);
+        const paper = await layout.boundingBox();
+        assert.ok(Math.abs(paper.width / paper.height - 210 / 297) < 0.002);
         assert.ok(await mobilePreview.evaluate(el => el.scrollWidth <= el.clientWidth), "No horizontal scrolling");
         const pdfLink = mobilePreview.getByRole("link", { name: "PDF", exact: true });
         const phonePdf = await pdfLink.getAttribute("href");
@@ -406,7 +424,7 @@ test(
           .boundingBox();
         assert.ok(
           languageButton.height >= 24,
-          "Mobile CV controls stay readable above the reflowing document"
+          "Mobile CV controls stay readable above the scaled document"
         );
         await page.keyboard.press("Escape");
         await mobilePreview.waitFor({ state: "hidden" });
@@ -419,6 +437,18 @@ test(
         );
         await page.setViewportSize({ width: 1440, height: 1100 });
       }
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${base}/?pl`);
+      await page.getByRole("button", { name: "Utwórz LiveCV", exact: true }).first().click();
+      const columns = page.getByRole("group", { name: "Układ CV" });
+      for (const [theme, label] of [["dark", "Jedna kolumna"], ["light", "Dwie kolumny"]]) {
+        await page.evaluate(theme => document.documentElement.dataset.appTheme = theme, theme);
+        const choice = columns.getByRole("button", { name: label });
+        await choice.click();
+        assert.equal(await choice.getAttribute("aria-pressed"), "true");
+        assert.ok(await columns.evaluate(el => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth));
+      }
+      await page.setViewportSize({ width: 1440, height: 1100 });
       await page.goto(`${base}/?pl-default`);
       await page.getByRole("progressbar", { name: "Experience Base completeness" }).waitFor();
       await page.locator(".dashboard-library-item").filter({ hasText: "Private designer" }).click();
@@ -495,6 +525,13 @@ test(
         "/dashboard"
       );
       assert.equal(await breadcrumbs.locator('[aria-current="page"]').innerText(), "Experience Base");
+      await page.getByRole("tab", { name: "Style", exact: true }).click();
+      const stylePanel = page.locator(".resume-editor-style-panel");
+      await stylePanel.getByRole("button", { name: "One column" }).click();
+      await stylePanel.getByRole("combobox").selectOption("riso");
+      assert.equal(await stylePanel.getByRole("button", { name: "One column" }).getAttribute("aria-pressed"), "true");
+      await page.getByRole("tab", { name: "Preview", exact: true }).click();
+      await page.frameLocator(".resume-editor-preview iframe").locator('[data-cv-template="riso"][data-cv-columns="1"]').waitFor();
       await page.getByLabel("First name", { exact: true }).fill("Ada edited");
       const localeButtons = page.locator(".locale-tab-strip");
       await localeButtons.getByRole("tab", { name: /^PL\b/ }).click();

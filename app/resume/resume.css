@@ -1706,7 +1706,6 @@ img {
   }
 
   .app-header,
-  .public-cv-sheet,
   .resume-toolbar,
   .hero__actions,
   .hero__export-group,
@@ -1736,8 +1735,9 @@ img {
     page-break-inside: avoid;
   }
 
+  /* Keep the width attribute as the requested maximum, including on wide single-column cards. */
   .qr-card svg {
-    width: 100%;
+    max-width: 100%;
     height: auto;
   }
 
@@ -2036,25 +2036,17 @@ img {
   width: calc(595.28px / 0.625);
 }
 
-/* PublicResumeSheet. `scripting` hides the reflowing copy before hydration, so a desktop never sees
-   it flash; a phone gets it back below, and without JavaScript and on paper it is the CV. */
+/* A single responsive document owns the full surface, including full-bleed headers. */
 @media screen {
-  .public-cv-reflow--replaced {
-    display: none;
+  .public-resume-route > .resume-view-page.resume-renderer {
+    width: min(100%, var(--resume-max-width));
+    min-height: 0;
+    margin-inline: auto;
   }
-}
 
-/* Invisible rather than removed: if hydration never happens, the CV appears after a few seconds. */
-@media screen and (scripting: enabled) {
-  .public-cv-reflow {
-    visibility: hidden;
-    animation: public-cv-reveal 0s 5s forwards;
-  }
-}
-
-@keyframes public-cv-reveal {
-  to {
-    visibility: visible;
+  .public-resume-route .resume-view-page .resume {
+    width: 100%;
+    min-height: 0;
   }
 }
 
@@ -2066,28 +2058,6 @@ img {
   .resume .hero__identity {
     overflow-wrap: anywhere;
   }
-
-  .public-cv-reflow {
-    visibility: visible;
-    animation: none;
-  }
-}
-
-/* The toolbar stays sticky against the whole sheet, not against its own host element. */
-.public-cv-sheet__toolbar {
-  display: contents;
-}
-
-/* Preview dialogs are narrower than the viewport. Keep the document inside them. */
-.cv-phone-preview .resume-view-page,
-.cv-phone-preview .resume-view-page .resume {
-  width: 100%;
-  min-height: 0;
-  margin: 0;
-}
-
-.cv-phone-preview .resume-view-page .hero {
-  position: static;
 }
 
 .resume-view-page .sidebar .card {
@@ -2110,10 +2080,13 @@ img {
   display: grid;
   gap: 18px;
   background: var(--ocv-bg);
+  box-shadow: 2px 0 var(--ocv-bg);
 }
 
 .cv-paper {
   display: block;
+  overflow: visible;
+  clip-path: inset(0 -2px 0 0);
   text-rendering: geometricPrecision;
   width: 100%;
   height: auto;

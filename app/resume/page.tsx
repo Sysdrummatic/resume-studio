@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import ResumeViewClient from "./resume-view-client";
+import ResumeTemplatePreview from "./resume-template-preview";
 import { getRequestAppI18n } from "../i18n/server";
 import { publicPageMetadata } from "../lib/seo-metadata";
 import { getLanguageAlternatesMetadata } from "../lib/language-alternates";
@@ -21,7 +21,7 @@ export default async function SampleResumePage() {
   const [{ locale, dictionary }, data] = await Promise.all([getRequestAppI18n(), loadSampleResumeData()]);
   return (
     <main className="container pb-8 cv-domain-page">
-      <ResumeViewClient initialLocale={locale} data={data} />
+      <ResumeTemplatePreview initialLocale={locale} data={data} />
       <p className="public-resume-route__cta">
         <Link href="/login?mode=signup" className={buttonClassName("primary")}>
           {dictionary.landing.cta.primary_action}

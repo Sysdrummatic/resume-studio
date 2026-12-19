@@ -33,7 +33,12 @@ surface.
 2. **Three PDF page structures**, selected by `PdfTheme.variant.layout`: `two-column` (the
    original), `two-column-left` (sidebar first) and `single-column` (contact, then the main
    sections, then the former sidebar sections at full width). All three are rendered by
-   `app/lib/pdf/templates/TwoColumnTemplate.tsx`.
+   `app/lib/pdf/templates/TwoColumnTemplate.tsx`. The author selects `columns` in the saved
+   style. Only numeric `1` selects a single column. Otherwise the manifest's `pdfLayout`
+   selects the right or left sidebar for the default two-column layout. HTML follows the
+   same choice through `data-cv-columns`. Public LiveCV flows continuously and may
+   stack the columns on narrow screens. Document previews keep the PDF columns
+   and page breaks even on phones, as specified by ADR 0014.
 
 3. **Paint switches, not second components.** `PdfTheme.variant` also carries `section`
    (`card` | `rule`), `timeline` (`rail` | `stacked`), `meter` (`dots` | `bars` | `none`) and
@@ -48,7 +53,7 @@ surface.
    section-title rule (`sectionRuleHeight`).
 
 5. **An absent variant is the original design.** `cvBasicDotTheme` declares none, so Basic keeps
-   its PDF output. `signal-grid`, `atelier-noir` and `terminal-stack` declare a variant and
+   its default two-column PDF output. Selecting one column applies a variant to Basic as well. `signal-grid`, `atelier-noir` and `terminal-stack` declare a variant and
    override sizes, spacing and column widths with their CSS values × `PX_TO_PT` (#312). They are set
    in Geist and Geist Mono, with Fraunces for Atelier Noir’s serif text (static TTFs in `public/fonts/`), so
    every text measurement takes the face it is drawn in.

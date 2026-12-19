@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import Link from "../../components/localized-link";
 import { getRequestAppI18n } from "../../i18n/server";
 import { BasicResumeDocument } from "../../components/resume-renderer/BasicResumeDocument";
-import { PublicResumeSheet } from "../../components/resume-renderer/PublicResumeSheet";
 import PrintTrigger from "../../components/print-trigger";
 import { getAppBaseUrl } from "../../lib/env";
 import { fetchPublishedResumePresetByPublicLink } from "../../lib/resume-server";
@@ -133,19 +132,17 @@ export default async function PublicResumeByPublicIdPage({ params, searchParams 
         />
       ) : null}
       <PrintTrigger />
-      <PublicResumeSheet>
-        <BasicResumeDocument
-          locale={published.document.locale}
-          resume={published.resume}
-          languages={published.languages}
-          status="public"
-          aiGenerated={published.preset.ai_generated}
-          personSlug={canonicalPersonSlug}
-          publicId={canonicalPublicId}
-          mode="public"
-          cvStyle={published.cvStyle}
-        />
-      </PublicResumeSheet>
+      <BasicResumeDocument
+        locale={published.document.locale}
+        resume={published.resume}
+        languages={published.languages}
+        status="public"
+        aiGenerated={published.preset.ai_generated}
+        personSlug={canonicalPersonSlug}
+        publicId={canonicalPublicId}
+        mode="public"
+        cvStyle={published.cvStyle}
+      />
       <p className="public-resume-route__cta">
         <Link href="/" className={buttonClassName("primary")}>
           {dictionary.landing.cta.primary_action}
