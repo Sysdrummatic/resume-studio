@@ -17,6 +17,11 @@ import {
   distanceFrom,
   faceLight,
   feelAir,
+  paperBend,
+  entryInk,
+  pickTiming,
+  PAPER,
+  lerp,
   fogAt,
   follow,
   FOLLOW,
@@ -24,6 +29,10 @@ import {
   matrix3d,
   objectMatrix,
   placeBrowserFrame,
+  pressFramed,
+  pressedPose,
+  tugToward,
+  turnToward,
   samplePose,
   smooth,
   toScreen,
@@ -36,7 +45,7 @@ import {
   type Vec3,
   type View,
 } from "./scene-model";
-import { versionPath, type SceneCv } from "./scene-cv";
+import { VERSION_PICKS, versionPath, type SceneCv } from "./scene-cv";
 import ShortWindowScreen from "./short-window-screen";
 import { BASE, DEPTH_OF, FACES, FORMATS, K, SceneBox } from "./scene-faces";
 import styles from "../../landing.module.css";
@@ -44,13 +53,13 @@ import styles from "../../landing.module.css";
 type Landing = AppDictionary["landing"];
 type Props = Pick<Landing, "hero" | "story" | "features" | "cta"> & {
   cv: SceneCv;
-  /** the link beside the published LiveCV in the last stage (content/landing.yaml) */
-  sampleLink: { url: string; label: string };
   locale: string;
 };
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
-const FILES = ["CV_final.pdf", "CV_EN_2024.docx", "CV_frontend.pdf", "CV_final_v2.pdf"];
+/* the share of lp-trace-frame (landing.module.css) during which the window is whole: drawn by 23%, erased by 87% */
+const WHOLE_FROM = 0.23;
+const WHOLE_UNTIL = 0.87;
 const CAPTION_TRAVEL = 46;
 const FLOOR_Y = -3.6;
 const CARD_ID = "lp-feature-card";
@@ -61,10 +70,10 @@ const SETTLED = 0.002;
 type Layout = "wide" | "stacked" | "side";
 
 function layoutFor(width: number, height: number): Layout {
-  if (window.innerWidth <= 767 && width < height) return "stacked";
+  if (window.innerWidth <= window.innerHeight) return "stacked";
   /* any short landscape window, phone or computer: the wide layout needs more than 560px of height */
   if (window.innerHeight <= 560 && width >= height) return "side";
-  return "wide";
+  return window.innerWidth <= 767 ? "stacked" : "wide";
 }
 
 
@@ -85,7 +94,7 @@ const DUST = (() => {
   }));
 })();
 
-export default function LandingStory({ hero, story, features, cta, cv, sampleLink, locale }: Props) {
+export default function LandingStory({ hero, story, features, cta, cv, locale }: Props) {
   const rootRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
   const [openFeature, setOpenFeature] = useState<number | null>(null);
@@ -152,10 +161,6 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
   const pickedText = (story.scene.picked[new Intl.PluralRules(locale).select(picked)] ?? story.scene.picked.other).replace("{count}", String(picked));
 
   const labelContent: Record<string, ReactNode> = {
-    "file-0": FILES[0],
-    "file-1": FILES[1],
-    "file-3": FILES[2],
-    "file-4": FILES[3],
     base: <b>{story.scene.base}</b>,
     picked: <b>{pickedText}</b>,
     "version-0": (
@@ -191,7 +196,6 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
         {story.scene.saved}
       </>
     ),
-    url: sampleLink.label,
   };
 
   const scrollToStage = useCallback((stage: number) => {
@@ -212,7 +216,7 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
    * The frame loop (ADR 0026, amended for #290): the page snaps stage by stage, the timeline position
    * follows the scroll as the mockup's does (slower in SLOW_SEGMENTS), and every frame poses the scene there.
    * The loop sleeps once a stage has settled and nothing restless is on screen, off screen,
-   * and on a hidden tab. Only transform and opacity are written.
+   * and on a hidden tab. Row geometry is cached outside the frame loop.
    */
   useEffect(() => {
     const root = rootRef.current;
@@ -234,6 +238,58 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
       }));
       boxes.set(el.dataset.obj as string, { el, faces, last: {} });
     });
+    // Cache untransformed row positions. A locale or font can change line wraps.
+    const print = boxes.get("sheet-0")!.el;
+    const rows = VERSION_PICKS.fe.picks.map((id) => ({
+      el: print.querySelector<HTMLElement>(`[data-entry="${id}"]`),
+      x: 0, y: 0, width: 0, ink: "", flash: "",
+    }));
+    function measureRows() {
+      for (const row of rows) {
+        const el = row.el;
+        if (!el) continue;
+        let x = el.offsetWidth / 2;
+        let y = el.offsetHeight / 2;
+        for (let parent: HTMLElement | null = el; parent && parent !== print; parent = parent.offsetParent as HTMLElement | null) {
+          x += parent.offsetLeft;
+          y += parent.offsetTop;
+        }
+        row.x = (x / BASE.sheet[0] - 0.5) * PAPER[0];
+        row.y = (0.5 - y / BASE.sheet[1]) * PAPER[1];
+        row.width = (el.offsetWidth / BASE.sheet[0]) * PAPER[0];
+      }
+    }
+
+    function assemble() {
+      const page = scene.sheets[0].pose;
+      if (page.alpha <= 0) return;
+      scene.picks.forEach(({ pose }, index) => {
+        const row = rows[index];
+        if (!row.el) {
+          pose.alpha = 0;
+          return;
+        }
+        const { fly, land } = pickTiming(index);
+        const ink = entryInk(index, clock.progress);
+        const opacity = fixed(ink);
+        const flash = fixed(ink * (1 - smooth((clock.progress - land - 0.06) / 0.07)));
+        if (row.ink !== opacity) {
+          row.el.style.opacity = opacity;
+          row.ink = opacity;
+        }
+        if (row.flash !== flash) {
+          row.el.style.setProperty("--flash", flash);
+          row.flash = flash;
+        }
+        if (pose.alpha <= 0 || clock.progress < fly) return;
+        const align = smooth((clock.progress - fly) / (land - fly));
+        pose.position[0] += row.x * align;
+        pose.position[1] = lerp(pose.position[1], page.position[1] + row.y, align);
+        pose.size[0] = lerp(pose.size[0], row.width, align);
+        pose.size[1] = lerp(pose.size[1], Math.min(row.width / 5, 0.34), align);
+      });
+    }
+
     const labelEls = new Map<string, HTMLElement>();
     root.querySelectorAll<HTMLElement>("[data-label]").forEach((el) => labelEls.set(el.dataset.label as string, el));
     const captionEls = [...root.querySelectorAll<HTMLElement>("[data-caption]")];
@@ -268,13 +324,18 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
     let shownStage = -1;
     let hovered = -1;
     let trace = "";
+    let pressing = false;
     let fade = 0;
-    let reaches: number[] = [];
+    let pendingStage: number | null = null;
+    let captions: { reach: number; right: number }[] = [];
+    let railBottom = 0;
+    let railLeft = 0;
     let cardSize = { open: null as number | null, w: 0, h: 0 };
     const labelWidths = new Map<string, number>();
-    let reachesFor = 0;
     const pointer = { x: 0, y: 0 };
     const gaze = { x: 0, y: 0 };
+    /* Start: a CV held with the mouse; the CVs turn toward the pointer (client px) while it is held */
+    const grab = { held: false, tug: 0, x: 0, y: 0 };
 
     const fixed = (value: number) => String(Number(value.toFixed(3)));
     const set = (box: Box, name: string, value: string) => {
@@ -285,7 +346,18 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
       else box.el.style.setProperty(name, value);
     };
 
-    /* sizes, layout and, on an upright phone, the band above the text the scene is drawn into */
+    /* Cache untransformed caption and navigation bounds after layout and font changes. */
+    function measureLayout() {
+      measureRows();
+      captions = captionEls.map((el) => ({
+        reach: el.offsetHeight + (parseFloat(getComputedStyle(el).bottom) || 0),
+        right: el.offsetLeft + el.offsetWidth,
+      }));
+      railBottom = railEl!.offsetTop + railEl!.offsetHeight;
+      railLeft = railEl!.offsetLeft > stageEl!.clientWidth / 2 ? railEl!.offsetLeft : stageEl!.clientWidth;
+      labelEls.forEach((el, key) => labelWidths.set(key, el.offsetWidth));
+    }
+
     function fit() {
       const stageWidth = stageEl!.clientWidth;
       const stageHeight = stageEl!.clientHeight;
@@ -295,23 +367,19 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
       let bandHeight = stageHeight;
       if (nextLayout === "stacked") {
         /* as in the mockup: the band above the text of the stages on either side, eased between them */
-        if (!reaches.length || reachesFor !== stageWidth) {
-          reaches = captionEls.map((el) => el.offsetHeight + (parseFloat(getComputedStyle(el).bottom) || 0));
-          reachesFor = stageWidth;
-        }
-        const i = Math.min(reaches.length - 2, Math.floor(clock.progress));
-        const reach = reaches[i] + (reaches[i + 1] - reaches[i]) * smooth(clock.progress - i);
-        top = railEl!.offsetTop + railEl!.offsetHeight + 6;
-        bandHeight = Math.round(Math.max(140, stageHeight - reach - 14 - top));
+        const i = Math.min(captions.length - 2, Math.floor(clock.progress));
+        const reach = lerp(captions[i].reach, captions[i + 1].reach, smooth(clock.progress - i));
+        top = railBottom + 6;
+        bandHeight = Math.round(Math.max(1, stageHeight - reach - 14 - top));
         const veil = `${Math.round(reach + 10)}px`;
         if (stageEl!.style.getPropertyValue("--veil") !== veil) stageEl!.style.setProperty("--veil", veil);
       }
-      if (width !== stageWidth || height !== bandHeight) {
+      if (width !== stageWidth || height !== bandHeight || layout !== nextLayout) {
         lens!.style.top = `${top}px`;
         lens!.style.height = `${bandHeight}px`;
       }
       const narrow = stageWidth / stageHeight < 0.8;
-      const lite = nextLayout !== "wide";
+      const lite = window.innerWidth <= 767 || nextLayout === "side";
       if (narrow !== scene.narrow || lite !== scene.lite) {
         scene = buildScene(narrow, lite, featureCount);
         sceneLabels = buildLabels(lite);
@@ -341,7 +409,7 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
     function paintThing(thing: Thing, view: View) {
       const box = boxes.get(thing.key);
       if (!box) return;
-      const pose = thing.pose;
+      const pose = pressedPose(thing);
       const visible = pose.alpha > 0.012;
       set(box, "opacity", visible ? fixed(pose.alpha) : "0");
       if (!visible) return;
@@ -349,6 +417,19 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
       const base: Vec3 = [BASE[thing.kind][0], BASE[thing.kind][1], DEPTH_OF[thing.kind] * K];
       set(box, "transform", matrix3d(objectMatrix({ ...pose, size }, base, K, airSway(thing))));
       const lit = thing.kind === "tile" && (thing.index === hovered || thing.index === openRef.current);
+      if (thing.sheet) {
+        const bend = paperBend(thing);
+        set(box, "--curl-top", fixed(bend.top));
+        set(box, "--curl-bottom", fixed(bend.bottom));
+        set(box, "--twist", fixed(bend.twist));
+        set(box, "--flat", fixed(thing.flat ?? 0));
+        /* past halfway the paper's torn edges, grain and shadow give way to a rigid tile */
+        const pressed = (thing.flat ?? 0) > 0.5 ? "1" : "";
+        if (box.last.pressed !== pressed) {
+          box.last.pressed = pressed;
+          box.el.toggleAttribute("data-pressed", pressed === "1");
+        }
+      }
       set(box, "--sel", fixed(pose.selected));
       set(box, "--paper", fixed(pose.texture));
       set(box, "--edge", fixed(lit ? 1 : pose.edges));
@@ -362,21 +443,44 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
       });
     }
 
+    /* 1 while the browser window stands whole round its sheet, read from the CSS animation that draws it */
+    function windowWhole() {
+      if (trace !== "cycle" && trace !== "once") return 0;
+      const drawing = boxes
+        .get("frame")
+        ?.el.getAnimations({ subtree: true })
+        .find((a): a is CSSAnimation => a instanceof CSSAnimation && /lp-trace-(frame|once)/.test(a.animationName));
+      /* reduced motion draws the window whole, without an animation */
+      if (!drawing) return 1;
+      const share = drawing.effect?.getComputedTiming().progress ?? 0;
+      if (trace === "once") return share >= 1 ? 1 : 0;
+      return share >= WHOLE_FROM && share < WHOLE_UNTIL ? 1 : 0;
+    }
+
+    function lookAtPointer(thing: Thing, view: View, lensBox: DOMRect) {
+      const point = toScreen(view, width, height, ...thing.pose.position);
+      if (!point) return;
+      turnToward(thing.pose, [(grab.x - lensBox.left - point[0]) / height, (grab.y - lensBox.top - point[1]) / height], grab.tug);
+    }
+
     function render(dt: number) {
       if (!fit()) return;
       clock.time += dt;
-      const view = viewAt(scene, clock.progress, width, height, gaze, layout === "stacked");
+      const view = viewAt(scene, clock.progress, width, height, gaze, layout === "stacked", { captions, railLeft });
       lens!.style.perspective = `${view.focal.toFixed(1)}px`;
       lens!.style.transform = `translate(${(view.shiftX * width * 0.5).toFixed(1)}px, ${(-view.shiftY * height * 0.5).toFixed(1)}px)`;
       world!.style.transform = matrix3d(worldMatrix(view, K));
       const held = hovered >= 0 || openRef.current !== null;
       clock.orbitFlow += ((held ? 0 : 1) - clock.orbitFlow) * (1 - Math.exp(-dt * 9));
+      const lensBox = grab.tug ? lens!.getBoundingClientRect() : null;
       scene.things.forEach((thing) => {
         if (thing.kind === "frame") return;
         samplePose(thing, clock.progress);
         applyMotion(thing, dt, clock);
+        if (lensBox && thing.kind === "card") lookAtPointer(thing, view, lensBox);
         if (thing.sheet) feelAir(thing, dt);
       });
+      assemble();
       let nextTrace: string = placeBrowserFrame(scene, clock.progress);
       /* the window is drawn only once the CV has come to rest in the middle (CSS then waits one more second) */
       if (nextTrace === "cycle" && Math.abs(clock.progress - AT.livecv) > SETTLED) nextTrace = "wait";
@@ -384,6 +488,8 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
         trace = nextTrace;
         boxes.get("frame")?.el.setAttribute("data-trace", trace);
       }
+      const whole = windowWhole();
+      pressing = pressFramed(scene, clock.progress, whole, dt) || (trace === "once" && !whole);
       scene.things.forEach((thing) => paintThing(thing, view));
       dustEls.forEach((el) => {
         const dot = DUST[Number(el.dataset.dust)];
@@ -417,24 +523,18 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
             ? 0
             : clamp(1 - distanceFrom(clock.progress, label.from, label.to) * 2.6) * clamp(pose.alpha * 1.6);
         el.style.opacity = fixed(opacity);
-        /* the link to the sample LiveCV can be clicked only while it is shown */
         /* faded labels (the link among them) cannot be clicked or reached with Tab */
         el.inert = opacity <= 0.5;
         if (opacity && point) {
-          /* the labels sit inside the lens, which already carries the lens shift */
-          let x = point[0] - view.shiftX * width * 0.5;
-          if (scene.lite) {
-            /* a phone keeps every label inside the screen */
-            /* measured once per layout: reading offsetWidth after this frame's writes would force a reflow */
-            let w = labelWidths.get(label.key);
-            if (w === undefined) {
-              w = el.offsetWidth;
-              labelWidths.set(label.key, w);
-            }
+          let x = point[0];
+          if (scene.lite || label.key === "picked") {
+            const w = labelWidths.get(label.key) ?? 0;
             const share = label.anchor === "end" ? -1 : label.anchor === "above" || label.anchor === "middle" ? -0.5 : 0;
-            const left = x + w * share;
-            x += Math.max(0, 8 - left) - Math.max(0, left + w - (width - 8));
+            const min = label.key === "picked" && layout === "wide" ? captions[AT.pick].right + 16 : 8;
+            x = clamp(x + w * share, min, railLeft - w - 8) - w * share;
           }
+          /* the labels sit inside the lens, which already carries the lens shift */
+          x -= view.shiftX * width * 0.5;
           el.style.transform = `translate3d(${x.toFixed(1)}px, ${(point[1] + view.shiftY * height * 0.5).toFixed(1)}px, 0)`;
         }
       });
@@ -482,6 +582,9 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
         stage === AT.livecv ||
         stage === AT.feats ||
         airMoving ||
+        pressing ||
+        grab.held ||
+        grab.tug > 0 ||
         Math.abs(gaze.x - pointer.x) + Math.abs(gaze.y - pointer.y) > 0.001
       );
     }
@@ -495,6 +598,7 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
       clock.intro = clamp(clock.intro + dt / INTRO_SECONDS);
       gaze.x += (pointer.x - gaze.x) * 0.05;
       gaze.y += (pointer.y - gaze.y) * 0.05;
+      grab.tug = tugToward(grab.tug, grab.held, dt);
       render(dt);
       if (restless()) frame = window.requestAnimationFrame(tick);
       else running = false;
@@ -503,10 +607,18 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
     /* reduced motion: a static frame per stage and a crossfade between them */
     function stillFrame(force = false) {
       const next = Math.round(measureTarget());
-      if (!force && next === clock.progress && shownStage >= 0) return;
+      if (!force && next === pendingStage) return;
       window.clearTimeout(fade);
+      pendingStage = null;
+      if (next === clock.progress && shownStage >= 0) {
+        if (force) render(0);
+        lens!.style.opacity = "";
+        return;
+      }
+      pendingStage = next;
       lens!.style.opacity = "0";
       fade = window.setTimeout(() => {
+        pendingStage = null;
         clock.progress = next;
         clock.intro = 1;
         render(0);
@@ -548,7 +660,31 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
       pointer.y = (event.clientY - rect.top) / rect.height - 0.5;
       const tileEl = (event.target as HTMLElement).closest<HTMLElement>("[data-tile]");
       hovered = tileEl && stageEl.dataset.stage === String(AT.feats) ? Number(tileEl.dataset.tile) : -1;
-      stageEl.dataset.pointing = hovered >= 0 ? "tile" : "";
+      if (!grab.held) stageEl.dataset.pointing = hovered >= 0 ? "tile" : "";
+      wake();
+    };
+    /* Start: press on a CV and drag; letting go (or losing the pointer) lets the CVs turn back */
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || event.button !== 0 || reduced.matches) return;
+      if (stageEl.dataset.stage !== String(AT.start)) return;
+      if (!(event.target as HTMLElement).closest('[data-kind="card"]')) return;
+      event.preventDefault();
+      stageEl.setPointerCapture(event.pointerId);
+      grab.held = true;
+      grab.x = event.clientX;
+      grab.y = event.clientY;
+      stageEl.dataset.pointing = "grab";
+      wake();
+    };
+    const onGrabMove = (event: PointerEvent) => {
+      if (!grab.held) return;
+      grab.x = event.clientX;
+      grab.y = event.clientY;
+    };
+    const onLetGo = () => {
+      if (!grab.held) return;
+      grab.held = false;
+      stageEl.dataset.pointing = "";
       wake();
     };
     const onPointerLeave = () => {
@@ -564,14 +700,17 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
     };
     /* reduced motion switched on in an open tab: the loop stops now and the still frame takes over */
     const onMotion = () => {
+      window.clearTimeout(fade);
+      pendingStage = null;
+      clock.intro = 1;
+      lens!.style.opacity = "";
       if (!reduced.matches) return onLayout();
       running = false;
       window.cancelAnimationFrame(frame);
       stillFrame(true);
     };
     const onLayout = () => {
-      reaches = [];
-      labelWidths.clear();
+      measureLayout();
       cardSize = { open: null, w: 0, h: 0 };
       if (reduced.matches) stillFrame(true);
       else {
@@ -580,6 +719,7 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
       }
     };
 
+    measureLayout();
     fit();
     target = measureTarget();
     clock.progress = Math.round(target * 1000) / 1000;
@@ -588,11 +728,19 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
     stageEl.dataset.ready = "";
     wake();
 
+    // A window resize can fire before the media queries and viewport units have settled.
+    const sizes = new ResizeObserver(onLayout);
+    sizes.observe(stageEl);
+    captionEls.forEach((el) => sizes.observe(el));
     window.addEventListener("scroll", wake, { passive: true });
-    window.addEventListener("resize", onLayout, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
     stageEl.addEventListener("pointermove", onPointerMove, { passive: true });
     stageEl.addEventListener("pointerleave", onPointerLeave);
+    stageEl.addEventListener("pointerdown", onPointerDown);
+    stageEl.addEventListener("pointermove", onGrabMove, { passive: true });
+    stageEl.addEventListener("pointerup", onLetGo);
+    stageEl.addEventListener("pointercancel", onLetGo);
+    stageEl.addEventListener("lostpointercapture", onLetGo);
     reduced.addEventListener("change", onMotion);
     /* fonts can settle after this effect was torn down (React runs it twice in development): a late call must not start a second loop */
     let disposed = false;
@@ -604,14 +752,19 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
       window.cancelAnimationFrame(frame);
       window.clearTimeout(fade);
       observer.disconnect();
+      sizes.disconnect();
       window.removeEventListener("scroll", wake);
-      window.removeEventListener("resize", onLayout);
       document.removeEventListener("visibilitychange", onVisibility);
       stageEl.removeEventListener("pointermove", onPointerMove);
       stageEl.removeEventListener("pointerleave", onPointerLeave);
+      stageEl.removeEventListener("pointerdown", onPointerDown);
+      stageEl.removeEventListener("pointermove", onGrabMove);
+      stageEl.removeEventListener("pointerup", onLetGo);
+      stageEl.removeEventListener("pointercancel", onLetGo);
+      stageEl.removeEventListener("lostpointercapture", onLetGo);
       reduced.removeEventListener("change", onMotion);
     };
-  }, [featureCount, labels, superset]);
+  }, [cv, featureCount, labels, superset]);
 
   /* Back lifts above the footer only while the footer is on screen (landing.module.css → .nextBack). */
   useEffect(() => {
@@ -678,29 +831,18 @@ export default function LandingStory({ hero, story, features, cta, cv, sampleLin
               <SceneBox
                 key={thing.key}
                 thing={thing}
+                paper
                 cv={cv}
                 feature={thing.kind === "tile" ? features.items[thing.index] : undefined}
               />
             ))}
           </div>
           <div className={styles.labels} aria-hidden="true">
-            {labels
-              .filter((label) => !label.url)
-              .map((label) => (
-                <div key={label.key} className={styles.label} data-label={label.key} data-anchor={label.anchor ?? "start"}>
-                  {labelContent[label.key]}
-                </div>
-              ))}
-          </div>
-          {/* the one real link of the scene, outside the decorative labels so assistive tech can reach it */}
-          <div className={styles.labels}>
-            {labels
-              .filter((label) => label.url)
-              .map((label) => (
-                <a key={label.key} href={sampleLink.url} className={`${styles.label} ${styles.labelUrl}`} data-label={label.key} data-anchor={label.anchor ?? "middle"}>
-                  {labelContent[label.key]}
-                </a>
-              ))}
+            {labels.map((label) => (
+              <div key={label.key} className={styles.label} data-label={label.key} data-anchor={label.anchor ?? "start"}>
+                {labelContent[label.key]}
+              </div>
+            ))}
           </div>
         </div>
 
