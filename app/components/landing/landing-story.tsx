@@ -30,6 +30,7 @@ import {
   objectMatrix,
   placeBrowserFrame,
   pressFramed,
+  pressedPose,
   samplePose,
   smooth,
   toScreen,
@@ -404,7 +405,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     function paintThing(thing: Thing, view: View) {
       const box = boxes.get(thing.key);
       if (!box) return;
-      const pose = thing.pose;
+      const pose = pressedPose(thing);
       const visible = pose.alpha > 0.012;
       set(box, "opacity", visible ? fixed(pose.alpha) : "0");
       if (!visible) return;
@@ -417,6 +418,13 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
         set(box, "--curl-top", fixed(bend.top));
         set(box, "--curl-bottom", fixed(bend.bottom));
         set(box, "--twist", fixed(bend.twist));
+        set(box, "--flat", fixed(thing.flat ?? 0));
+        /* past halfway the paper's torn edges, grain and shadow give way to a rigid tile */
+        const pressed = (thing.flat ?? 0) > 0.5 ? "1" : "";
+        if (box.last.pressed !== pressed) {
+          box.last.pressed = pressed;
+          box.el.toggleAttribute("data-pressed", pressed === "1");
+        }
       }
       set(box, "--sel", fixed(pose.selected));
       set(box, "--paper", fixed(pose.texture));

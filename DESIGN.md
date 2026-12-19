@@ -524,9 +524,12 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   the rail, settles into a stack of printed sheets. Each sheet rests in a shape of its own
   (`restShape`: margins curled either way, a slight twist, one of three torn edges), so no
   two look like copies. A damped spring drives the sway and the bend of the margins while the print
-  stays flat. A sheet inside a whole browser window is pressed flat (`pressFramed`, its
-  timing read from the CSS animation that draws the window) and takes its own shape again
-  once the window has been taken off (#331). Six strips leave the stack and land on the matching localized rows of
+  stays flat. A sheet inside a whole browser window becomes a rigid tile (`pressFramed`, its
+  timing read from the CSS animation that draws the window): it fills the window's screen
+  edge to edge (`pressedPose`, `browserScreen`; the window is as wide as makes that screen the
+  shape of a page) and loses its torn edges, grain and shadow (`[data-pressed]`). It becomes
+  paper again once the window has been taken off; where the window stays (the last stage) it
+  stays a tile (#331). Six strips leave the stack and land on the matching localized rows of
   the LiveCV. Reversing the scroll reverses their flight and the text reveal.
   `landing-story.tsx` measures captions, navigation and printed rows on layout and font
   changes. It frames the papers between the caption and rail in landscape and above

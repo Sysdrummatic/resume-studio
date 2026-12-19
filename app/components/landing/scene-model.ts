@@ -437,8 +437,25 @@ export function paperBend(thing: Thing) {
     twist: loose * (rest.twist + 4 * x),
   };
 }
-/** The browser window is a little larger than its sheet, lifted toward its title bar and set just behind it. */
-export const BROWSER = { arrive: 0.12, leave: 0.3, grow: [1.12, 1.165] as const, lift: 0.054, behind: 0.25 };
+/* the window's border and title bar as shares of its width and inner height: .web and .webBar in landing.module.css */
+const WEB_BORDER = 0.0117;
+const WEB_BAR = 0.1;
+const WINDOW_TALL = 1.165;
+/** the window's screen, under the title bar, for a window of this size; centre is along its height from the window's centre */
+export function browserScreen(size: Vec3) {
+  const border = size[0] * WEB_BORDER;
+  const inner = size[1] - 2 * border;
+  return { width: size[0] - 2 * border, height: (1 - WEB_BAR) * inner, centre: (-WEB_BAR / 2) * inner };
+}
+/* as wide as makes its screen the shape of a printed page, so a pressed CV fills it without being stretched */
+const WINDOW_WIDE =
+  ((1 - WEB_BAR) * WINDOW_TALL) / (1 - 2 * WEB_BORDER + 2 * WEB_BORDER * (1 - WEB_BAR) * (PAPER[0] / PAPER[1]));
+/**
+ * The browser window is a little larger than its sheet, set just behind it and lifted toward its title bar
+ * so its screen is centred on the sheet. A pressed sheet comes back to it (PRESSED_GAP) and fills the screen.
+ */
+export const BROWSER = { arrive: 0.12, leave: 0.3, grow: [WINDOW_WIDE, WINDOW_TALL] as const, behind: 0.25 };
+const PRESSED_GAP = 0.02;
 
 /** how far a timeline position is from a range of slots */
 export const distanceFrom = (progress: number, from: number, to = from) =>
@@ -549,6 +566,24 @@ export function pressFramed(scene: Scene, progress: number, goal: number, dt: nu
   return moving;
 }
 
+/**
+ * Where a sheet is painted: as posed, or, pressed, a rigid tile filling the screen of the window drawn round it,
+ * just in front of it. Its pose (and the window's, placed from it) stays as keyed.
+ */
+export function pressedPose(thing: Thing): Pose {
+  const flat = thing.flat ?? 0;
+  if (!flat) return thing.pose;
+  const pose = thing.pose;
+  const screen = browserScreen([pose.size[0] * BROWSER.grow[0], pose.size[1] * BROWSER.grow[1], 0]);
+  const facing = modelMatrix([0, 0, 0], pose.rotation, [1, 1, 1]);
+  const back = (BROWSER.behind - PRESSED_GAP) * flat;
+  return {
+    ...pose,
+    position: pose.position.map((v, k) => v - facing[8 + k] * back) as Vec3,
+    size: [lerp(pose.size[0], screen.width, flat), lerp(pose.size[1], screen.height, flat), pose.size[2]],
+  };
+}
+
 /** The browser window marks a sheet as a LiveCV: first the hero file, later the assembled one. Returns how it is traced. */
 export function placeBrowserFrame(scene: Scene, progress: number): "cycle" | "once" | "off" {
   const frame = scene.frame;
@@ -560,13 +595,13 @@ export function placeBrowserFrame(scene: Scene, progress: number): "cycle" | "on
     : Math.min(distanceFrom(progress, AT.ready, AT.versions), distanceFrom(progress, AT.go));
   const shown = away < BROWSER.leave;
   const facing = modelMatrix([0, 0, 0], sheet.rotation, [1, 1, 1]);
-  const lift = sheet.size[1] * BROWSER.lift;
   const pose = frame.pose;
+  pose.size = [sheet.size[0] * BROWSER.grow[0], sheet.size[1] * BROWSER.grow[1], 0.02];
+  const lift = -browserScreen(pose.size).centre;
   for (let k = 0; k < 3; k += 1) {
     pose.position[k] = sheet.position[k] + facing[4 + k] * lift - facing[8 + k] * BROWSER.behind;
     pose.rotation[k] = sheet.rotation[k];
   }
-  pose.size = [sheet.size[0] * BROWSER.grow[0], sheet.size[1] * BROWSER.grow[1], 0.02];
   pose.alpha = (shown ? clamp(1 - away / BROWSER.leave) : 0) * sheet.alpha;
   pose.texture = 1;
   pose.dim = sheet.dim;

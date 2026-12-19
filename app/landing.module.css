@@ -242,7 +242,8 @@
 }
 
 .box[data-kind="frame"] {
-  --w: 672px;
+  /* 600px * BROWSER.grow[0] (scene-model.ts): the window's screen has the shape of a printed page */
+  --w: 634.5px;
   --h: 988px;
   --d: 2px;
 }
@@ -710,6 +711,7 @@
   --curl-top: 0;
   --curl-bottom: 0;
   --twist: 0;
+  --flat: 0;
   transform-style: flat;
 }
 
@@ -730,6 +732,24 @@
   position: absolute;
   inset: 2% 1.2% 4%;
   box-shadow: 0 2cqw 2cqw rgb(12 22 40 / 19%), 1.8cqw 4cqw 7cqw rgb(16 28 54 / 22%);
+  opacity: calc(1 - var(--flat));
+}
+
+/* inside a browser window the CV is a rigid tile filling its screen (pressedPose): plain stock, straight
+   edges, no grain, the window's inner corner radius at the bottom */
+.box[data-pressed] .leaf {
+  --stock: #fff;
+  overflow: hidden;
+  border-radius: 0 0 1.6% 1.6% / 0 0 1.15% 1.15%;
+}
+
+.box[data-pressed] .leaf :is(.printArea, .marginTop, .marginFoot, .marginTip) {
+  clip-path: none;
+  box-shadow: none;
+}
+
+.box[data-pressed] .printArea::after {
+  opacity: 0;
 }
 
 .printArea,

@@ -142,6 +142,25 @@ test("a sheet in a whole browser window is pressed flat and gets its shape back 
   assert.equal(live.flat, 0);
 });
 
+test("a pressed CV is a rigid tile filling the browser window's screen, a loose one keeps its own pose (#331)", () => {
+  const scene = buildScene(false, false, 11);
+  scene.things.forEach((thing) => samplePose(thing, AT.ready));
+  const live = scene.sheets[0];
+  placeBrowserFrame(scene, AT.ready);
+  live.flat = 0;
+  assert.equal(model.pressedPose(live), live.pose, "a loose sheet is painted as posed");
+  live.flat = 1;
+  const tile = model.pressedPose(live);
+  const frame = scene.frame.pose;
+  const screen = model.browserScreen(frame.size);
+  assert.ok(Math.abs(tile.size[0] - screen.width) < 1e-9 && Math.abs(tile.size[1] - screen.height) < 1e-9, "fills the screen");
+  const facing = model.modelMatrix([0, 0, 0], frame.rotation, [1, 1, 1]);
+  const along = (k) => tile.position.reduce((sum, v, i) => sum + (v - frame.position[i]) * facing[k * 4 + i], 0);
+  assert.ok(Math.abs(along(0)) < 1e-9, "centred across");
+  assert.ok(Math.abs(along(1) - screen.centre) < 1e-9, "centred under the title bar");
+  assert.ok(along(2) > 0 && along(2) < 0.05, "just in front of the window, not floating ahead of it: " + along(2));
+});
+
 test("the opening vortex starts tight and opens into the hovering files", () => {
   const scene = buildScene(false, false, 11);
   const card = scene.cards[0];

@@ -1,5 +1,5 @@
 import type { AppDictionary } from "../../i18n/types";
-import { PAPER, SHEET, STRIP, TILE_RATIO, type Thing, type Vec3 } from "./scene-model";
+import { BROWSER, PAPER, SHEET, STRIP, TILE_RATIO, type Thing, type Vec3 } from "./scene-model";
 import { LIVE_URL, VERSION_PICKS, versionSections, type SceneCv, type SceneCvVersionKey } from "./scene-cv";
 import styles from "../../landing.module.css";
 
@@ -17,7 +17,7 @@ export const BASE: Record<Thing["kind"], Vec3> = {
   sheet: [PAPER[0] * K * SHARP, PAPER[1] * K * SHARP, PAPER[2] * K],
   snap: [PAPER[0] * K * SHARP, PAPER[1] * K * SHARP, PAPER[2] * K],
   tile: [TILE_WIDTH * K * SHARP, TILE_WIDTH * TILE_RATIO * K * SHARP, 3],
-  frame: [PAPER[0] * 1.12 * K * SHARP, PAPER[1] * 1.165 * K * SHARP, 2],
+  frame: [PAPER[0] * BROWSER.grow[0] * K * SHARP, PAPER[1] * BROWSER.grow[1] * K * SHARP, 2],
   format: [110 * SHARP, 52 * SHARP, 3],
 };
 /* The decorative login cards retain their original backing. */
