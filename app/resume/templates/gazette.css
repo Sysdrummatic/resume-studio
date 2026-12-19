@@ -1,0 +1,59 @@
+/* Gazette · Editorial and academic roles */
+.resume-view-page.resume-template--gazette {
+  --head: var(--serif);
+  --section: var(--serif);
+  --name: 55px;
+  --weight: 500;
+  --label: 17px;
+  --ls: 0.06em;
+  --sw: 500;
+  --gap: 21px;
+  --text: #241f1c;
+  & .resume .hero {
+    padding-top: 30px;
+    border-bottom: 4px double;
+  }
+  & .hero__title {
+    justify-content: center;
+    text-align: center;
+  }
+  & .hero__title p {
+    color: var(--text);
+    font:
+      400 1.24em/1.3 Georgia,
+      serif;
+    font-style: italic;
+  }
+  & .logo-circle {
+    width: 58px;
+    height: 58px;
+    font-size: 21px;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+  }
+  & .contact-list {
+    justify-content: center;
+  }
+  & .section-title {
+    border-bottom: 1px solid var(--text);
+    padding: 0 0 5px;
+  }
+  & .timeline-item__content h3 {
+    font: 700 1.18em/1.2 var(--serif);
+  }
+  & .timeline-item__subheading {
+    font:
+      italic 1.08em Georgia,
+      serif;
+  }
+  & .pill-list li {
+    background: none;
+    padding: 0 5px 0 0;
+    color: var(--text);
+    font-weight: 400;
+    font-size: 1em;
+  }
+  & .pill-list li:not(:last-child):after {
+    content: " ·";
+  }
+}

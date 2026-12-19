@@ -48,6 +48,8 @@ type PdfThemeShape = {
     borderBottomColor?: string;
     borderBottomWidth?: number;
     marginBottom?: number;
+    logoRight?: boolean;
+    logoLayers?: "rings" | "offset";
     logoShadow?: number;
     logoRing?: { inset: number; color: string };
     accentBar?: { width: number; height: number };
@@ -83,6 +85,51 @@ export type ResumePdfLayout = "two-column" | "two-column-left" | "single-column"
 
 export type ResumePdfMode = "generated" | "print";
 
+/** Collection-specific measurements in CSS pixels. Both the A4 worker and the PDF
+ * routes convert these at the same boundary. Layout and palette stay on the entry. */
+type CollectionDesign = {
+  nameSize: number;
+  sectionSize: number;
+  gap: number;
+  tracking: number;
+  sectionTracking: number;
+  uppercase?: boolean;
+  titleColumn?: number;
+  ruleColor?: string;
+  logoLayers?: "rings" | "offset";
+  bandTop?: number;
+  bandBottom?: number;
+  serif?: boolean;
+  serifTitles?: boolean;
+  centre?: boolean;
+  logoRight?: boolean;
+  logoSize?: number;
+  logoRadius?: number;
+  logoBg?: string;
+  logoText?: string;
+  logoOutline?: string;
+  band?: string;
+  nameColor?: string;
+  roleColor?: string;
+  rule?: number;
+  marker?: number;
+  markerHeight?: number;
+  diamond?: boolean;
+  side?: number;
+  columnGap?: number;
+  inset?: number;
+  sideBg?: string;
+  sidePadding?: number;
+  paper?: string;
+  text?: string;
+  muted?: string;
+  pillBg?: string;
+  pillText?: string;
+  pillRadius?: number;
+  periodWidth?: number;
+  techFirst?: boolean;
+};
+
 type ResumeTemplateDefinition = {
   id: string;
   /** Product name; the editor passes it through its text catalogue. */
@@ -96,6 +143,7 @@ type ResumeTemplateDefinition = {
   /** "generated": react-pdf file. "print": browser print, so the PDF matches the page CSS. */
   pdfMode: ResumePdfMode;
   palette: ResumeTemplatePalette;
+  design?: CollectionDesign;
 };
 
 /**
@@ -151,9 +199,279 @@ export const RESUME_TEMPLATES = [
     pdfMode: "generated",
     palette: { accent: "#00a3a3", accentDark: "#006b70", accentLight: "#dcf2f0" },
   },
+  {
+    id: "folio-one",
+    design: {
+      sectionTracking: 0.09, uppercase: true,
+      nameSize: 56, sectionSize: 14, gap: 19, tracking: -0.052, logoRight: true, logoSize: 63, logoBg: "#ffffff",
+      rule: 3,
+    },
+    name: "Folio One",
+    family: "standard",
+    experienceFit: ["beginner", "mid", "senior"],
+    bestFor: "General and operations roles",
+    pdfLayout: "single-column",
+    pdfMode: "generated",
+    palette: { accent: "#136a60", accentDark: "#0f524a", accentLight: "#e7f0ef" },
+  },
+  {
+    id: "portico",
+    design: {
+      sectionTracking: -0.032, bandTop: 51, bandBottom: 46,
+      nameSize: 63, sectionSize: 24, gap: 28, tracking: -0.045, serif: true, serifTitles: true, logoRight: true,
+      logoSize: 78, logoRadius: 28, logoBg: "#572236", logoText: "#f1ceae", logoOutline: "#b88d7f",
+      band: "#572236", nameColor: "#fff4e7", roleColor: "#f7d8c8", rule: 5, marker: 7, diamond: true, inset: 26,
+      pillBg: "#f6eeeb", pillRadius: 0, text: "#31232a", muted: "#715962",
+    },
+    name: "Portico",
+    family: "premium",
+    experienceFit: ["mid", "senior"],
+    bestFor: "Leadership and consulting",
+    pdfLayout: "two-column",
+    pdfMode: "generated",
+    palette: { accent: "#a23947", accentDark: "#7d2c37", accentLight: "#f6ebed" },
+  },
+  {
+    id: "branch",
+    design: {
+      sectionTracking: -0.03, bandTop: 44, bandBottom: 44,
+      nameSize: 56, sectionSize: 16, gap: 26, tracking: -0.052, band: "#102e2d", nameColor: "#ffffff",
+      roleColor: "#86eac5", logoBg: "#193e38", logoText: "#7ef0ba", logoOutline: "#7ef0ba", logoRadius: 18,
+      sideBg: "#eef7f4", sidePadding: 20, pillBg: "#ffffff", rule: 0, side: 30,
+    },
+    name: "Branch",
+    family: "tech",
+    experienceFit: ["beginner", "mid", "senior"],
+    bestFor: "Software engineering and DevOps",
+    pdfLayout: "two-column",
+    pdfMode: "generated",
+    palette: { accent: "#168164", accentDark: "#11634d", accentLight: "#e8f2f0" },
+  },
+  {
+    id: "margin",
+    design: {
+      sectionTracking: -0.01, titleColumn: 171,
+      nameSize: 60, sectionSize: 15, gap: 26, tracking: -0.07, logoSize: 68, logoRadius: 0, logoText: "#ffffff",
+      rule: 0,
+    },
+    name: "Margin",
+    family: "standard",
+    experienceFit: ["beginner", "mid", "senior"],
+    bestFor: "Analytics and finance",
+    pdfLayout: "single-column",
+    pdfMode: "generated",
+    palette: { accent: "#365aa6", accentDark: "#2a4580", accentLight: "#ebeef6" },
+  },
+  {
+    id: "riso",
+    design: {
+      sectionTracking: -0.05, uppercase: true, logoLayers: "offset", bandTop: 44, bandBottom: 38,
+      nameSize: 79, sectionSize: 18, gap: 25, tracking: -0.078, logoRight: true, logoSize: 112, logoBg: "#ff7040",
+      logoText: "#141450", band: "#252ac9", nameColor: "#fff7d8", roleColor: "#fff7d8", rule: 0, marker: 15,
+      sideBg: "#ffefbe", sidePadding: 20, pillBg: "#2925a6", pillText: "#fffdfa", pillRadius: 40, side: 30,
+      paper: "#fffaf0", text: "#101558", muted: "#4b4766",
+    },
+    name: "Riso",
+    family: "bold",
+    experienceFit: ["beginner", "mid", "senior"],
+    bestFor: "Art direction and branding",
+    pdfLayout: "two-column-left",
+    pdfMode: "generated",
+    palette: { accent: "#ed492c", accentDark: "#b63822", accentLight: "#fdedea" },
+  },
+  {
+    id: "sage-house",
+    design: {
+      sectionTracking: 0.09, uppercase: true,
+      nameSize: 62, sectionSize: 14, gap: 28, tracking: -0.045, serif: true, logoSize: 114, logoRadius: 32,
+      logoText: "#ffffff", rule: 0, marker: 20, markerHeight: 10, sideBg: "#eff4ef", sidePadding: 22,
+      pillBg: "#fffefa", pillRadius: 18, side: 31, paper: "#fffefa", text: "#223e34", muted: "#4b6457",
+    },
+    name: "Sage House",
+    family: "premium",
+    experienceFit: ["mid", "senior"],
+    bestFor: "Architecture and project leadership",
+    pdfLayout: "two-column-left",
+    pdfMode: "generated",
+    palette: { accent: "#32604f", accentDark: "#264a3d", accentLight: "#eaefed" },
+  },
+  {
+    id: "packet",
+    design: {
+      sectionTracking: 0.015, uppercase: true,
+      nameSize: 54, sectionSize: 14, gap: 19, tracking: -0.052, logoSize: 64, logoRadius: 0, logoBg: "#ffffff",
+      marker: 7, markerHeight: 13, rule: 1, pillRadius: 0, techFirst: true,
+    },
+    name: "Packet",
+    family: "tech",
+    experienceFit: ["beginner", "mid", "senior"],
+    bestFor: "Backend and networking",
+    pdfLayout: "single-column",
+    pdfMode: "generated",
+    palette: { accent: "#085dda", accentDark: "#0648a8", accentLight: "#e6effb" },
+  },
+  {
+    id: "gazette",
+    design: {
+      sectionTracking: 0.06, uppercase: true,
+      nameSize: 55, sectionSize: 17, gap: 21, tracking: -0.052, serif: true, serifTitles: true, centre: true,
+      logoSize: 58, logoBg: "#ffffff", rule: 4, pillBg: "#ffffff", text: "#241f1c",
+    },
+    name: "Gazette",
+    family: "standard",
+    experienceFit: ["beginner", "mid", "senior"],
+    bestFor: "Editorial and academic roles",
+    pdfLayout: "single-column",
+    pdfMode: "generated",
+    palette: { accent: "#34312f", accentDark: "#282624", accentLight: "#ebeaea" },
+  },
+  {
+    id: "lido",
+    design: {
+      sectionTracking: -0.02,
+      nameSize: 60, sectionSize: 21, gap: 29, tracking: -0.052, serif: true, serifTitles: true, centre: true,
+      logoSize: 62, logoBg: "#fffcf6", rule: 1, sideBg: "#f5eee3", sidePadding: 22, pillBg: "#f5eee3",
+      pillRadius: 0, paper: "#fffcf6", text: "#382c23", muted: "#645343",
+    },
+    name: "Lido",
+    family: "premium",
+    experienceFit: ["mid", "senior"],
+    bestFor: "Hospitality and client services",
+    pdfLayout: "two-column",
+    pdfMode: "generated",
+    palette: { accent: "#975820", accentDark: "#744419", accentLight: "#f5eee9" },
+  },
+  {
+    id: "vector-lab",
+    design: {
+      sectionTracking: -0.025,
+      nameSize: 54, sectionSize: 15, gap: 29, tracking: -0.052, logoRight: true, logoRadius: 20,
+      logoText: "#ffffff", band: "#f0ecf8", rule: 0, marker: 11, sidePadding: 11, pillRadius: 0, side: 30,
+      text: "#241c3d",
+    },
+    name: "Vector Lab",
+    family: "tech",
+    experienceFit: ["beginner", "mid", "senior"],
+    bestFor: "Data science and machine learning",
+    pdfLayout: "two-column-left",
+    pdfMode: "generated",
+    palette: { accent: "#6944b6", accentDark: "#51348c", accentLight: "#f0ecf8" },
+  },
+  {
+    id: "northline",
+    design: {
+      sectionTracking: -0.03,
+      nameSize: 51, sectionSize: 19, gap: 22, tracking: -0.052, logoSize: 58, logoBg: "#ffffff", rule: 5,
+      marker: 4, markerHeight: 19, pillBg: "#ffffff",
+    },
+    name: "Northline",
+    family: "standard",
+    experienceFit: ["beginner", "mid", "senior"],
+    bestFor: "Legal and procurement",
+    pdfLayout: "single-column",
+    pdfMode: "generated",
+    palette: { accent: "#234568", accentDark: "#1b3550", accentLight: "#e9ecf0" },
+  },
+  {
+    id: "sonata",
+    design: {
+      sectionTracking: -0.01,
+      nameSize: 54, sectionSize: 21, gap: 19, tracking: -0.052, serif: true, serifTitles: true, centre: true,
+      logoSize: 52, logoBg: "#ffffff", rule: 1, pillRadius: 24, text: "#342334",
+    },
+    name: "Sonata",
+    family: "premium",
+    experienceFit: ["mid", "senior"],
+    bestFor: "Consulting and communications",
+    pdfLayout: "single-column",
+    pdfMode: "generated",
+    palette: { accent: "#693551", accentDark: "#51293e", accentLight: "#f0ebee" },
+  },
+  {
+    id: "relay",
+    design: {
+      sectionTracking: 0.04, uppercase: true,
+      nameSize: 58, sectionSize: 15, gap: 27, tracking: -0.052, logoBg: "#222933", logoText: "#ffffff",
+      logoRadius: 0, rule: 8, marker: 13, sidePadding: 15, sideBg: "#f5f7f9", pillBg: "#edf0f3", pillRadius: 0,
+      side: 31, columnGap: 28, text: "#21272b",
+    },
+    name: "Relay",
+    family: "tech",
+    experienceFit: ["beginner", "mid", "senior"],
+    bestFor: "Systems engineering and automation",
+    pdfLayout: "two-column",
+    pdfMode: "generated",
+    palette: { accent: "#c94812", accentDark: "#9b370e", accentLight: "#faede7" },
+  },
+  {
+    id: "index-card",
+    design: {
+      sectionTracking: 0.045, uppercase: true,
+      nameSize: 50, sectionSize: 14, gap: 20, tracking: -0.052, logoSize: 58, logoRadius: 12, rule: 1,
+      periodWidth: 134, pillRadius: 30, text: "#392c29",
+    },
+    name: "Index Card",
+    family: "standard",
+    experienceFit: ["beginner", "mid", "senior"],
+    bestFor: "People operations and coordination",
+    pdfLayout: "single-column",
+    pdfMode: "generated",
+    palette: { accent: "#62504c", accentDark: "#4b3e3b", accentLight: "#efeeed" },
+  },
+  {
+    id: "tide",
+    design: {
+      sectionTracking: 0.09, uppercase: true,
+      nameSize: 63, sectionSize: 14, gap: 29, tracking: -0.052, serif: true, logoRadius: 0, logoBg: "#102d40",
+      logoText: "#d4be91", logoOutline: "#d4be91", band: "#102d40", nameColor: "#ffffff", roleColor: "#bbe5e7",
+      rule: 0, inset: 23, marker: 24, markerHeight: 2, pillBg: "#ffffff", pillRadius: 0, text: "#183446",
+      muted: "#446071",
+    },
+    name: "Tide",
+    family: "premium",
+    experienceFit: ["mid", "senior"],
+    bestFor: "Product and business leadership",
+    pdfLayout: "two-column",
+    pdfMode: "generated",
+    palette: { accent: "#1e5066", accentDark: "#173e4f", accentLight: "#e8eef0" },
+  },
+  {
+    id: "bitplane",
+    design: {
+      sectionTracking: -0.045, ruleColor: "#c1fc6f", bandTop: 29, bandBottom: 29,
+      nameSize: 52, sectionSize: 16, gap: 19, tracking: -0.052, logoRight: true, logoRadius: 0, logoBg: "#c1fc6f",
+      logoText: "#131f18", band: "#202820", nameColor: "#f7fff6", roleColor: "#c1fc6f", rule: 6, marker: 9,
+      pillRadius: 0, techFirst: true, text: "#151e1c",
+    },
+    name: "Bitplane",
+    family: "tech",
+    experienceFit: ["beginner", "mid", "senior"],
+    bestFor: "Frontend and quality assurance",
+    pdfLayout: "single-column",
+    pdfMode: "generated",
+    palette: { accent: "#477119", accentDark: "#375713", accentLight: "#edf1e8" },
+  },
+  {
+    id: "afterglow",
+    design: {
+      sectionTracking: -0.055, logoLayers: "rings", bandTop: 57, bandBottom: 49,
+      nameSize: 74, sectionSize: 21, gap: 27, tracking: -0.065, serif: true, logoRight: true, logoSize: 92,
+      logoBg: "#32133f", logoText: "#ffd9fb", band: "#e0c2ff", nameColor: "#281134", roleColor: "#431b60",
+      rule: 0, marker: 15, sideBg: "#f5ebff", sidePadding: 23, pillBg: "#ffffff", pillRadius: 25, side: 31,
+      columnGap: 30, text: "#281134",
+    },
+    name: "Afterglow",
+    family: "bold",
+    experienceFit: ["beginner", "mid", "senior"],
+    bestFor: "Visual design and media",
+    pdfLayout: "two-column",
+    pdfMode: "generated",
+    palette: { accent: "#8235be", accentDark: "#642992", accentLight: "#f2ebf8" },
+  },
 ] as const satisfies readonly ResumeTemplateDefinition[];
 
 export type ResumeVisualTemplate = (typeof RESUME_TEMPLATES)[number]["id"];
+type CollectionTemplate = Extract<(typeof RESUME_TEMPLATES)[number], { design: CollectionDesign }>;
 type GeneratedTemplate = Extract<(typeof RESUME_TEMPLATES)[number], { pdfMode: "generated" }>["id"];
 
 export const RESUME_TEMPLATE_PALETTES = Object.fromEntries(
@@ -269,6 +587,12 @@ function getAccentPalette(template: ResumeVisualTemplate, accentColor: string): 
   };
 }
 
+/** Follow the palette until the author chooses a different accent. */
+export function switchResumeTemplate(style: ResumeStyleSettings, template: ResumeVisualTemplate): ResumeStyleSettings {
+  const followPalette = style.accentColor === RESUME_TEMPLATE_PALETTES[style.template].accent;
+  return { ...style, template, accentColor: followPalette ? RESUME_TEMPLATE_PALETTES[template].accent : style.accentColor };
+}
+
 export function resumeStyleCssVariables(style: ResumeStyleSettings): Record<string, string> {
   const palette = getAccentPalette(style.template, style.accentColor);
   return {
@@ -343,8 +667,9 @@ export function resumeStyleDataAttributes(style: ResumeStyleSettings): Record<st
   };
 }
 
-function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template: ResumeVisualTemplate): T {
-  if (usesBrowserPrint(template) || template === "sample-two-column") return theme;
+function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template: ResumeVisualTemplate, palette: ResumeTemplatePalette): T {
+  const entry = getResumeTemplate(template);
+  if (entry.pdfMode !== "generated" || entry.id === "sample-two-column") return theme;
 
   type TemplateTheme = Pick<PdfThemeShape, "id" | "colors"> & {
     header: NonNullable<PdfThemeShape["header"]>;
@@ -354,7 +679,7 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
     cardPadding?: number;
     sizes?: Record<string, number>;
     /** See `columns()`. */
-    layout?: ReturnType<typeof columns>;
+    layout?: ReturnType<typeof columns> & { sidebarPadding?: number; sidebarBg?: string };
     typography?: Omit<PdfThemeShape["typography"], "sizes">;
   };
   /** Web CSS px to PDF points; PX_TO_PT in pdf/theme.ts, which this file cannot import. */
@@ -376,7 +701,78 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
   };
   /** Shared by the three: ragged prose, dark contact links, square QR card, uppercase labels. */
   const screen = { proseLeft: true, contactLinkAsText: true, contactLabelUppercase: true, qrRadius: 0, timelinePeriodGap: px(20), listMarkerInIndent: true };
-  const themes: Record<Exclude<GeneratedTemplate, "sample-two-column">, TemplateTheme> = {
+  function collectionTheme(entry: CollectionTemplate): TemplateTheme {
+    const d: CollectionDesign = entry.design;
+    const single = entry.pdfLayout === "single-column";
+    const tech = entry.family === "tech";
+    const ink = palette.accentDark;
+    const paper = d.paper ?? "#ffffff";
+    const text = d.text ?? "#19252e";
+    const gap = d.columnGap ?? 34;
+    const side = (861.74 * (d.side ?? 29)) / 100;
+    const size = d.logoSize ?? 76;
+    const display = d.serif ? "Fraunces" : "Geist";
+    const border = mixHexColor(palette.accent, "#dfe3e4", 0.85);
+    const marker = d.marker ?? 0;
+    return {
+      id: "cv-" + entry.id,
+      colors: {
+        ...palette, accentDark: ink, text, muted: d.muted ?? "#4e5965", cardBg: paper, pageBg: paper,
+        border, rule: border, pillBg: d.pillBg ?? palette.accentLight, meterDotInactive: "#d9dfe2",
+        qrCardBg: "#ffffff", onAccent: readableTextOn(palette.accent),
+      },
+      variant: {
+        layout: entry.pdfLayout, section: "rule", timeline: "stacked", meter: "bars",
+        meterList: single ? "row" : "column", headerAlign: d.centre ? "center" : "left",
+      },
+      cardPadding: 0,
+      layout: {
+        ...columns(gap, d.inset ?? 0, 861.74 - gap - side, side, d.gap),
+        sidebarPadding: px(d.sidePadding ?? 0), sidebarBg: d.sideBg,
+      },
+      header: {
+        logoRight: d.logoRight, logoLayers: d.logoLayers, bleed: !!d.band, backgroundColor: d.band,
+        textColor: d.nameColor ?? text, roleColor: d.roleColor ?? ink,
+        logoBackgroundColor: d.logoBg ?? (d.logoText ? ink : palette.accentLight),
+        logoTextColor: d.logoText ?? ink, logoBorderColor: d.logoOutline ?? ink,
+        logoBorderWidth: d.logoOutline || d.logoBg === paper ? px(1) : 0,
+        logoBorderRadius: px(d.logoRadius ?? size / 2),
+        paddingTop: d.band ? px(d.bandTop ?? 42) : 0, paddingBottom: px(d.bandBottom ?? (d.band ? 32 : single ? 18 : 25)),
+        borderBottomColor: d.ruleColor ?? palette.accent,
+        borderBottomWidth: px(d.rule ?? 2), marginBottom: px(single ? 14 : d.gap),
+      },
+      typography: {
+        fontFamily: "Geist",
+        families: { display, title: d.serifTitles ? "Fraunces" : tech ? "GeistMono" : "Geist",
+          logo: tech ? "GeistMono" : display, mono: tech ? "GeistMono" : "Geist" },
+        headingWeight: d.serif ? 500 : 700, subheadingWeight: 700,
+        letterSpacing: { display: d.tracking, title: d.sectionTracking, entryTitle: -0.025, label: 0.04 },
+        summaryLineHeight: 1.48, nameLineHeight: 1.07,
+      },
+      sizes: {
+        xl: px(d.nameSize), role: px(18), logo: px(Math.min(32, size * 0.34)),
+        lg: px(d.sectionSize), lgSidebar: px(d.sectionSize), base: px(16), md: px(19.68),
+        summary: px(17), subheading: px(16), period: px(13.76), contactLabel: px(12),
+        contactValue: px(15), meterLabel: px(15), pill: px(14),
+      },
+      components: {
+        ...screen, techFirst: d.techFirst, inlineContacts: single, contactLabelUppercase: false,
+        titleUppercase: d.uppercase, titleColumn: px(d.titleColumn ?? 0),
+        titleColor: ink, logoSize: px(size), sectionDotSize: px(marker),
+        sectionDotHeight: px(d.markerHeight ?? marker), sectionDotRadius: tech || d.diamond ? 0 : px(marker / 2),
+        sectionDotRotation: d.diamond ? 45 : undefined, sectionTitleGap: px(marker ? 10 : 0),
+        sectionTitleSpacing: px(single ? 9 : 12), sectionRuleWidth: px(1), sectionRuleGap: px(5),
+        timelineGap: px(single ? 16 : 20), timelineRailWidth: 0, timelineContentPaddingX: 0, timelineContentPaddingY: 0,
+        timelinePeriodWidth: d.periodWidth ? px(d.periodWidth) : undefined, timelinePeriodGap: px(12),
+        timelineItemGap: px(4), timelinePeriodMinHeight: px(18), contactRowGap: px(13),
+        meterListRowGap: px(10), meterItemGap: px(4), meterDotSize: px(single ? 4 : 9), meterDotHeight: px(single ? 4 : 5),
+        meterDotRadius: tech ? 0 : px(1), meterDotGap: px(single ? 2 : 3),
+        pillRadius: px(d.pillRadius ?? 4), pillTextColor: d.pillText ?? ink,
+        pillPaddingX: px(8), pillPaddingY: px(4), pillGap: px(7), listMarkerAccent: true,
+      },
+    };
+  }
+  const themes: Record<Exclude<GeneratedTemplate, "sample-two-column" | CollectionTemplate["id"]>, TemplateTheme> = {
     "signal-grid": {
       id: "cv-signal-grid",
       colors: {
@@ -496,7 +892,7 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
     },
   };
 
-  const selected = themes[template];
+  const selected = "design" in entry ? collectionTheme(entry) : themes[entry.id];
   return {
     ...theme,
     id: selected.id,
@@ -521,8 +917,12 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
  */
 export function applyResumeStyleToTheme<T extends PdfThemeShape>(theme: T, style: ResumeStyleSettings): T {
   const normalizedStyle = normalizeResumeStyle(style);
-  const templateTheme = applyResumeTemplateToTheme(theme, normalizedStyle.template);
-  const palette = getAccentPalette(normalizedStyle.template, normalizedStyle.accentColor);
+  const accent = getAccentPalette(normalizedStyle.template, normalizedStyle.accentColor);
+  // Match --ink in _collection-17.css even for a near-white custom accent.
+  const palette = "design" in getResumeTemplate(normalizedStyle.template)
+    ? { ...accent, accentDark: mixHexColor(accent.accentDark, "#121a22", 0.52) }
+    : accent;
+  const templateTheme = applyResumeTemplateToTheme(theme, normalizedStyle.template, palette);
   const defaultAccent = RESUME_TEMPLATE_PALETTES[normalizedStyle.template].accent;
   const header = templateTheme.header
     ? {

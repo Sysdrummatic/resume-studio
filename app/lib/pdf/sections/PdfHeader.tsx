@@ -21,6 +21,10 @@ export function PdfHeader({ resume, heroRole, theme }: PdfHeaderProps) {
   const { components, spacing, typography } = theme;
   const header = theme.header;
   const bleed = header?.bleed;
+  // Concentric discs and offset shadows use the same box primitives on the A4 canvas.
+  const layers = header?.logoLayers === "rings"
+    ? ["#592084", "#ffa973", "#f9c2f2", "#592084", "#ffa973", "#f9c2f2"]
+    : header?.logoLayers === "offset" ? ["#ff7040", "#f6db4f"] : [];
   const centred = theme.variant?.headerAlign === "center";
   // Stacked under the logo the identity is a full-width row, not a flex share.
   const centredIdentity = centred ? ({ flex: undefined, width: "100%", alignItems: "center" } as const) : null;
@@ -28,9 +32,9 @@ export function PdfHeader({ resume, heroRole, theme }: PdfHeaderProps) {
   return (
     <View
       style={{
-        flexDirection: centred ? "column" : "row",
+        flexDirection: centred ? "column" : header?.logoRight ? "row-reverse" : "row",
         alignItems: "center",
-        gap: spacing.spaceMd,
+        gap: layers.length ? 32 : spacing.spaceMd,
         marginBottom: header?.marginBottom ?? spacing.spaceXl,
         // The web band touches the top of the sheet, not the print margin.
         marginTop: bleed ? -theme.layout.pageMargin : undefined,
@@ -72,6 +76,19 @@ export function PdfHeader({ resume, heroRole, theme }: PdfHeaderProps) {
       ) : null}
       {components.hideInitials ? null : (
         <View style={{ position: "relative" }}>
+          {layers.map((color, index) => {
+            const depth = layers.length - index;
+            const offset = header?.logoLayers === "offset";
+            const spread = offset ? 0 : depth * 3.75;
+            const size = components.logoSize + spread * 2;
+            return (
+              <View key={index} style={{
+                position: "absolute", left: offset ? -depth * 9.375 : -spread,
+                top: offset ? depth * 6.25 : -spread, width: size, height: size,
+                borderRadius: size / 2, backgroundColor: color,
+              }} />
+            );
+          })}
           {header?.logoShadow ? (
             <View
               style={{

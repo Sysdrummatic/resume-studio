@@ -9,7 +9,7 @@ export async function resolve(specifier, context, nextResolve) {
   } catch (error) {
     const isRelative = specifier.startsWith("./") || specifier.startsWith("../");
     if (isRelative && !path.extname(specifier)) {
-      for (const extension of [".ts", ".tsx"]) {
+      for (const extension of [".ts", ".tsx", "/index.ts", "/index.tsx"]) {
         try {
           return await nextResolve(`${specifier}${extension}`, context);
         } catch {

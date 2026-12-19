@@ -117,6 +117,11 @@ export interface PdfTheme {
     /** QR codes lead the side column, as on screen. */
   };
   components: {
+    inlineContacts?: boolean;
+    techFirst?: boolean;
+    titleUppercase?: boolean;
+    /** Reserved width for section headings beside the content, including the gap. */
+    titleColumn?: number;
     logoSize: number;
     sectionDotSize: number;
     sectionTitleGap: number;
@@ -197,6 +202,8 @@ export interface PdfTheme {
     borderBottomColor?: string;
     borderBottomWidth?: number;
     marginBottom?: number;
+    logoRight?: boolean;
+    logoLayers?: "rings" | "offset";
     /** Offset of the accent square behind the logo. */
     logoShadow?: number;
     /** Inner ring of the logo: its inset and colour. */

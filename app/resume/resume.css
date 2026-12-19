@@ -1736,8 +1736,9 @@ img {
     page-break-inside: avoid;
   }
 
+  /* Keep the width attribute as the requested maximum, including on wide single-column cards. */
   .qr-card svg {
-    width: 100%;
+    max-width: 100%;
     height: auto;
   }
 

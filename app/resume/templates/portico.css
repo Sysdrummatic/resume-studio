@@ -1,0 +1,68 @@
+/* Portico · Leadership and consulting */
+.resume-view-page.resume-template--portico {
+  --head: var(--serif);
+  --weight: 500;
+  --track: -0.045em;
+  --name: 63px;
+  --section: var(--serif);
+  --label: 24px;
+  --ls: -0.032em;
+  --caps: none;
+  --sw: 500;
+  --gap: 28px;
+  --text: #31232a;
+  --muted: #715962;
+  & .resume .hero {
+    margin-inline: calc(-1 * var(--pad));
+    padding: 51px var(--pad) 46px;
+    background: #572236;
+    color: #fff4e7;
+    border-bottom: 5px solid var(--accent);
+  }
+  & .hero__title {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+  & .hero__title p {
+    color: #f7d8c8;
+    font-size: 1.04em;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+  }
+  & .logo-circle {
+    background: none;
+    color: #f1ceae;
+    border: 1px solid;
+    border-radius: 48% 48% 0 0;
+    width: 78px;
+    height: 94px;
+    font-weight: 400;
+    box-shadow:
+      0 0 0 5px #572236,
+      0 0 0 6px #b88d7f;
+  }
+  & .sidebar {
+    padding-left: 26px;
+    border-left: 1px solid #d6c3bd;
+  }
+  & .section-dot {
+    display: block;
+    transform: rotate(45deg);
+    width: 7px;
+    height: 7px;
+  }
+  & .pill-list li {
+    border-radius: 0;
+    padding: 2px 6px;
+    background: #f6eeeb;
+  }
+  & .meter__dot {
+    height: 6px;
+    width: 6px;
+    transform: rotate(45deg);
+    border-radius: 0;
+  }
+  & .meter {
+    gap: 6px;
+  }
+}

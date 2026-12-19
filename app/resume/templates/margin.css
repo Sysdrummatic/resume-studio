@@ -1,0 +1,65 @@
+/* Margin · Analytics and finance */
+.resume-view-page.resume-template--margin {
+  --name: 60px;
+  --track: -0.07em;
+  --pad: 42px;
+  --gap: 26px;
+  --label: 15px;
+  --caps: none;
+  --ls: -0.01em;
+  & .resume .hero {
+    border: none;
+    padding-top: 46px;
+  }
+  & .hero__title {
+    align-items: flex-start;
+  }
+  & .logo-circle {
+    border-radius: 0;
+    width: 68px;
+    height: 68px;
+    background: var(--ink);
+    color: #fff;
+  }
+  & .hero__title p {
+    font-weight: 420;
+  }
+  @media (min-width: 768px), print {
+    & .resume .resume-section {
+      display: grid;
+      grid-template-columns: 157px minmax(0, 1fr);
+      align-items: start;
+      gap: 14px;
+      padding-top: 15px;
+      border-top: 1px solid var(--border);
+    }
+    & .resume-section--personal .section-title {
+      display: flex;
+    }
+    & .section-title {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    & .resume .resume-section--personal {
+      border-top: 3px solid var(--ink);
+    }
+    & [data-cv-dividers="off"] .resume-section {
+      border-width: 0;
+    }
+    & .contact-list {
+      gap: 9px 18px;
+    }
+    & .contact-item {
+      flex-direction: column;
+      gap: 2px;
+    }
+  }
+  & .meter-list {
+    gap: 5px 14px;
+  }
+  & .meter-item:not(:last-child):after {
+    content: "/";
+    color: var(--muted);
+  }
+}

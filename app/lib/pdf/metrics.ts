@@ -79,13 +79,13 @@ export function columnGeometry(theme: PdfTheme) {
 }
 
 export function mainColumnWidth(theme: PdfTheme): number {
-  return columnGeometry(theme).mainWidth;
+  return columnGeometry(theme).mainWidth - (theme.components.titleColumn ?? 0);
 }
 
 export function sidebarTextWidth(theme: PdfTheme): number {
   const { sideWidth, inset } = columnGeometry(theme);
   const padding = theme.variant?.layout === "single-column" ? 0 : theme.layout.sidebarPadding ?? 0;
-  return sideWidth - inset - 2 * (theme.layout.cardPadding + padding);
+  return sideWidth - inset - (theme.components.titleColumn ?? 0) - 2 * (theme.layout.cardPadding + padding);
 }
 
 /**

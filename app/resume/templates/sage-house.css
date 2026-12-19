@@ -1,0 +1,66 @@
+/* Sage House · Architecture and project leadership */
+.resume-view-page.resume-template--sage-house {
+  --paper: #fffefa;
+  --head: var(--serif);
+  --weight: 400;
+  --name: 62px;
+  --track: -0.045em;
+  --side: 31%;
+  --text: #223e34;
+  --gap: 28px;
+  --muted: #4b6457;
+  & .resume .hero {
+    border: 0;
+    padding: 40px 0 6px;
+  }
+  & .hero__title {
+    gap: var(--col);
+  }
+  & .logo-circle {
+    width: var(--side);
+    height: 114px;
+    border-radius: 90px 90px 0 0;
+    background: var(--ink);
+    color: white;
+    font-size: 44px;
+    font-weight: 400;
+  }
+  & .hero__title p {
+    font-weight: 440;
+  }
+  & .sidebar {
+    background: var(--wash);
+    padding: 26px 22px 40px;
+    border-radius: 0 0 90px 0;
+    align-self: stretch;
+  }
+  & .section-title {
+    padding: 0;
+    border: none;
+    gap: 12px;
+  }
+  & .section-dot {
+    display: block;
+    border-radius: 10px 0;
+    width: 20px;
+    height: 10px;
+  }
+  & .timeline-item__content h3 {
+    font: 500 1.45em/1.12 var(--serif);
+    letter-spacing: -0.03em;
+  }
+  & .pill-list li {
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: #fffefa;
+  }
+  & .meter-item {
+    flex-direction: column;
+    align-items: start;
+  }
+  & .meter__dot {
+    height: 3px;
+    width: 23px;
+    border-radius: 0;
+  }
+}
