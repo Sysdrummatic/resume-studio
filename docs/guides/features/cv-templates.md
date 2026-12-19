@@ -32,17 +32,32 @@ When the current accent matches the previous template's default, they switch to 
 palette. A custom accent stays in place. The LiveCV version saves its choice independently
 of the master document.
 
+Every template supports one or two columns. The gallery switch previews both layouts
+without saving. The editor's Style tab and the LiveCV create/edit dialog save the
+choice in `style_settings.columns` (number `1` or `2`). Missing or invalid values
+use two columns, including older styles without this field. An empty preset style
+still inherits the document style. Changing templates keeps the chosen column count.
+Public pages and PDF downloads use the style frozen at publication.
+
 The 17 designs added for #277 share layout rules in `_collection-17.css` and phone
 overrides in `_collection-17-mobile.css`. Keep the individual imports between these
 two files. Both shared files scope their rules to this collection. Each entry's `design`
 object holds the header, type and spacing values in CSS pixels. Update those values
-alongside the stylesheet. The manifest's `pdfLayout` chooses the column structure.
-The A4 worker and both export routes use the same PDF theme. The phone view, interactive
-editor and browser print fallback use CSS.
+alongside the stylesheet. The manifest's `pdfLayout` sets the sidebar position for
+two columns (`two-column` on the right, `two-column-left` on the left). In one column
+the contact details lead, followed by the main sections and remaining sidebar content.
+In single-column LiveCV, previews and PDFs, fill three equal contact columns from
+left to right. Place each value below its label. Keep an incomplete row aligned
+to the left and wrap long addresses within their own column.
+`_single-column.css` applies this layout across all families. Scope overrides to
+`[data-cv-columns="1"]` or `[data-cv-columns="2"]` when they depend on the layout.
+The A4 worker and both export routes use the same PDF theme. The public page,
+immediate feedback while editing and browser print fallback use CSS.
 
 To check a design, open it in the gallery, then select it when creating a LiveCV.
-Save, reopen and compare the name and accent. Try a custom colour and verify that
-the master document keeps its own style. Repeat in English and Polish and check
+Check the two-column default. Switch to one column and change the template.
+Save, reopen and compare the name, column count and accent. Switch back to two columns.
+Try a custom colour and verify that the master document keeps its own style. Repeat in English and Polish and check
 the expanded preview at 390 px and desktop width.
 
 ## PDF
@@ -57,10 +72,8 @@ the expanded preview at 390 px and desktop width.
   templates use this mode. Draft export requires the admin role and the
   `pdf_draft_enabled` flag. Published PDF downloads use the saved style.
 
-The PDF is always A4 and does not depend on the reader's screen: print takes the
-desktop layout at its desktop width (`--resume-max-width`) and scales it to fill the
-A4 width inside the 1cm margins (`zoom: 0.7964`), so lines break where they do on a
-desktop screen. "Like the page" means the desktop design, not the phone one.
+The generated PDF is always A4. Browser printing separately scales the desktop CSS
+layout at `--resume-max-width` to fit inside the 1cm margins (`zoom: 0.7964`).
 
 In template CSS write narrow-screen rules as `@media screen and (max-width: …)` and
 desktop rules as `@media (min-width: …), print`, or they will leak into, or miss,
@@ -76,16 +89,24 @@ the PDF. Check the print preview before merging.
 The saved `liveLinkQr` flag controls all QR codes in preview, LiveCV and PDF. Turning
 it off omits the section without changing the saved entries. Treat each requested
 size as a maximum and fit the square, including its quiet zone, inside the card.
+In single-column A4 layouts, center up to six compact QR cards in one row within the
+section's content area. Measure the row by the tallest captioned card. Phones can
+wrap the cards for readability and center each row independently.
+In two-column layouts, keep the codes stacked in the sidebar.
 
 ## Public LiveCV on screen
 
-At 768 CSS pixels and above, the expanded preview and public LiveCV scale complete A4 pages.
-Generated templates use the same document, font files, line positions and page breaks as the PDF.
-The dashboard thumbnail shows page one. The inline editor keeps its interactive HTML for selection.
-Below 768 px, full previews and LiveCV reflow into a single column. Downloading a generated PDF
-always uses the server's A4 layout, including from a phone. Browser printing, visitors without
-JavaScript and fallback rendering while the sheet loads use HTML. If A4 layout fails, the
-full preview and LiveCV display a status message above the HTML. The host synchronizes
+Render the published snapshot once as continuous HTML, including on desktop and without
+JavaScript. Preserve the selected template, accent, content and language. Follow the
+template's responsive column rules. Keep the toolbar and all sections in the same
+document. A long section must scroll naturally without any gaps for page breaks.
+
+## Document previews
+
+For generated templates, scale the same A4 layout as the PDF at every screen width.
+Keep line positions, selected columns and page breaks. The dashboard thumbnail shows
+page one. The editor shows HTML while typing and updates the A4 layout after a pause.
+If A4 layout fails, the full preview displays a status message above the HTML. The host synchronizes
 stylesheet links and style elements with open frames, including changes after initial load.
 
 Concurrent thumbnails share a worker and identical mounted inputs share the result. CSP
@@ -93,10 +114,11 @@ permits same-origin workers. After a production build, run `node scripts/qa/chec
 to check that both serverless PDF routes include the static fonts.
 
 For a new generated template, check that the sheet supports all of its drawing operations
-(ADR 0014). Check the same published selection and language in preview, LiveCV and the downloaded
-PDF. Compare initials, headings, bullet positions, rules, accents, QR codes and the start of page
-two. Repeat at 390 px and confirm the downloaded PDF still has the same A4 pages. Check 767 and
-768 px by resizing without reloading.
+(ADR 0014). Compare the preview with the PDF for identical data, including the first
+line on page two. Open the public link and verify all selected jobs appear once in one
+continuous section. Check links, long labels, centered QR codes and the right edge of a
+coloured header at 1365 px. Resize through 768 and 767 px to 390 px. Only LiveCV should
+reflow. Confirm its PDF download still has the same A4 pages.
 
 ## Atelier Noir typography
 

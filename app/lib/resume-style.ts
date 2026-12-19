@@ -139,7 +139,7 @@ type ResumeTemplateDefinition = {
   family: ResumeTemplateFamily;
   experienceFit: readonly ResumeExperienceFit[];
   bestFor: string;
-  pdfLayout: ResumePdfLayout;
+  pdfLayout: Exclude<ResumePdfLayout, "single-column">;
   /** "generated": react-pdf file. "print": browser print, so the PDF matches the page CSS. */
   pdfMode: ResumePdfMode;
   palette: ResumeTemplatePalette;
@@ -210,7 +210,7 @@ export const RESUME_TEMPLATES = [
     family: "standard",
     experienceFit: ["beginner", "mid", "senior"],
     bestFor: "General and operations roles",
-    pdfLayout: "single-column",
+    pdfLayout: "two-column",
     pdfMode: "generated",
     palette: { accent: "#136a60", accentDark: "#0f524a", accentLight: "#e7f0ef" },
   },
@@ -258,7 +258,7 @@ export const RESUME_TEMPLATES = [
     family: "standard",
     experienceFit: ["beginner", "mid", "senior"],
     bestFor: "Analytics and finance",
-    pdfLayout: "single-column",
+    pdfLayout: "two-column",
     pdfMode: "generated",
     palette: { accent: "#365aa6", accentDark: "#2a4580", accentLight: "#ebeef6" },
   },
@@ -306,7 +306,7 @@ export const RESUME_TEMPLATES = [
     family: "tech",
     experienceFit: ["beginner", "mid", "senior"],
     bestFor: "Backend and networking",
-    pdfLayout: "single-column",
+    pdfLayout: "two-column",
     pdfMode: "generated",
     palette: { accent: "#085dda", accentDark: "#0648a8", accentLight: "#e6effb" },
   },
@@ -321,7 +321,7 @@ export const RESUME_TEMPLATES = [
     family: "standard",
     experienceFit: ["beginner", "mid", "senior"],
     bestFor: "Editorial and academic roles",
-    pdfLayout: "single-column",
+    pdfLayout: "two-column",
     pdfMode: "generated",
     palette: { accent: "#34312f", accentDark: "#282624", accentLight: "#ebeaea" },
   },
@@ -368,7 +368,7 @@ export const RESUME_TEMPLATES = [
     family: "standard",
     experienceFit: ["beginner", "mid", "senior"],
     bestFor: "Legal and procurement",
-    pdfLayout: "single-column",
+    pdfLayout: "two-column",
     pdfMode: "generated",
     palette: { accent: "#234568", accentDark: "#1b3550", accentLight: "#e9ecf0" },
   },
@@ -383,7 +383,7 @@ export const RESUME_TEMPLATES = [
     family: "premium",
     experienceFit: ["mid", "senior"],
     bestFor: "Consulting and communications",
-    pdfLayout: "single-column",
+    pdfLayout: "two-column",
     pdfMode: "generated",
     palette: { accent: "#693551", accentDark: "#51293e", accentLight: "#f0ebee" },
   },
@@ -414,7 +414,7 @@ export const RESUME_TEMPLATES = [
     family: "standard",
     experienceFit: ["beginner", "mid", "senior"],
     bestFor: "People operations and coordination",
-    pdfLayout: "single-column",
+    pdfLayout: "two-column",
     pdfMode: "generated",
     palette: { accent: "#62504c", accentDark: "#4b3e3b", accentLight: "#efeeed" },
   },
@@ -447,7 +447,7 @@ export const RESUME_TEMPLATES = [
     family: "tech",
     experienceFit: ["beginner", "mid", "senior"],
     bestFor: "Frontend and quality assurance",
-    pdfLayout: "single-column",
+    pdfLayout: "two-column",
     pdfMode: "generated",
     palette: { accent: "#477119", accentDark: "#375713", accentLight: "#edf1e8" },
   },
@@ -488,6 +488,7 @@ export function usesBrowserPrint(id: ResumeVisualTemplate): id is Exclude<Resume
 
 export type ResumeStyleSettings = {
   template: ResumeVisualTemplate;
+  columns: 1 | 2;
   accentColor: string;
   textSize: ResumeTextSize;
   density: ResumeDensity;
@@ -504,6 +505,7 @@ export type ResumeStyleSettings = {
  */
 export const DEFAULT_RESUME_STYLE: ResumeStyleSettings = {
   template: "sample-two-column",
+  columns: 2,
   accentColor: RESUME_TEMPLATE_PALETTES["sample-two-column"].accent,
   textSize: "medium",
   density: "normal",
@@ -634,6 +636,7 @@ export function normalizeResumeStyle(input: unknown): ResumeStyleSettings {
 
   return {
     template,
+    columns: source.columns === 1 ? 1 : DEFAULT_RESUME_STYLE.columns,
     accentColor,
     textSize,
     density,
@@ -645,6 +648,7 @@ export function normalizeResumeStyle(input: unknown): ResumeStyleSettings {
 
 export function isDefaultResumeStyle(style: ResumeStyleSettings): boolean {
   return (
+    style.columns === DEFAULT_RESUME_STYLE.columns &&
     style.template === DEFAULT_RESUME_STYLE.template &&
     style.accentColor === DEFAULT_RESUME_STYLE.accentColor &&
     style.textSize === DEFAULT_RESUME_STYLE.textSize &&
@@ -659,6 +663,7 @@ export function isDefaultResumeStyle(style: ResumeStyleSettings): boolean {
 export function resumeStyleDataAttributes(style: ResumeStyleSettings): Record<string, string> {
   return {
     "data-cv-template": style.template,
+    "data-cv-columns": String(style.columns),
     "data-cv-text-size": style.textSize,
     "data-cv-density": style.density,
     "data-cv-dividers": style.sectionDividers ? "on" : "off",
@@ -667,9 +672,19 @@ export function resumeStyleDataAttributes(style: ResumeStyleSettings): Record<st
   };
 }
 
-function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template: ResumeVisualTemplate, palette: ResumeTemplatePalette): T {
-  const entry = getResumeTemplate(template);
-  if (entry.pdfMode !== "generated" || entry.id === "sample-two-column") return theme;
+function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, style: ResumeStyleSettings, palette: ResumeTemplatePalette): T {
+  const entry = getResumeTemplate(style.template);
+  const single = style.columns === 1;
+  if (entry.pdfMode !== "generated") return theme;
+  if (entry.id === "sample-two-column") {
+    if (!single) return theme;
+    return {
+      ...theme,
+      variant: { ...theme.variant, layout: "single-column" },
+      components: { ...theme.components, inlineContacts: true },
+      typography: { ...theme.typography, sizes: { ...theme.typography.sizes, lgSidebar: theme.typography.sizes.lg } },
+    };
+  }
 
   type TemplateTheme = Pick<PdfThemeShape, "id" | "colors"> & {
     header: NonNullable<PdfThemeShape["header"]>;
@@ -703,7 +718,6 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
   const screen = { proseLeft: true, contactLinkAsText: true, contactLabelUppercase: true, qrRadius: 0, timelinePeriodGap: px(20), listMarkerInIndent: true };
   function collectionTheme(entry: CollectionTemplate): TemplateTheme {
     const d: CollectionDesign = entry.design;
-    const single = entry.pdfLayout === "single-column";
     const tech = entry.family === "tech";
     const ink = palette.accentDark;
     const paper = d.paper ?? "#ffffff";
@@ -722,8 +736,7 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
         qrCardBg: "#ffffff", onAccent: readableTextOn(palette.accent),
       },
       variant: {
-        layout: entry.pdfLayout, section: "rule", timeline: "stacked", meter: "bars",
-        meterList: single ? "row" : "column", headerAlign: d.centre ? "center" : "left",
+        section: "rule", timeline: "stacked", meter: "bars", headerAlign: d.centre ? "center" : "left",
       },
       cardPadding: 0,
       layout: {
@@ -756,8 +769,8 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
         contactValue: px(15), meterLabel: px(15), pill: px(14),
       },
       components: {
-        ...screen, techFirst: d.techFirst, inlineContacts: single, contactLabelUppercase: false,
-        titleUppercase: d.uppercase, titleColumn: px(d.titleColumn ?? 0),
+        ...screen, techFirst: single && d.techFirst, contactLabelUppercase: false,
+        titleUppercase: d.uppercase, titleColumn: single ? px(d.titleColumn ?? 0) : 0,
         titleColor: ink, logoSize: px(size), sectionDotSize: px(marker),
         sectionDotHeight: px(d.markerHeight ?? marker), sectionDotRadius: tech || d.diamond ? 0 : px(marker / 2),
         sectionDotRotation: d.diamond ? 45 : undefined, sectionTitleGap: px(marker ? 10 : 0),
@@ -792,7 +805,7 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
       // signal-grid.css: two columns, no card surface, hairline under section titles, period above
       // the entry, square 12x4 section marker and 12x3 meter dashes. Every value is the web pixel
       // value times PX_TO_PT (0.625).
-      variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" },
+      variant: { section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" },
       cardPadding: 0,
       layout: columns(48, 30, 1.68, 0.7, 38),
       sizes: {
@@ -831,7 +844,7 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
         headingWeight: 500, subheadingWeight: 700, summaryLineHeight: 1.58, nameLineHeight: 0.96,
       },
       // atelier-noir.css (values are web px x 0.625).
-      variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" },
+      variant: { section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" },
       cardPadding: 0,
       layout: columns(46, 28, 1.62, 0.72, 34),
       sizes: {
@@ -871,7 +884,7 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
         subheadingWeight: 700, summaryLineHeight: 1.58, nameLineHeight: 0.98,
       },
       // terminal-stack.css (values are web px x 0.625).
-      variant: { layout: "two-column", section: "rule", timeline: "stacked", meter: "bars", meterList: "column", headerAlign: "left" },
+      variant: { section: "rule", timeline: "stacked", meter: "bars", headerAlign: "left" },
       cardPadding: 0,
       layout: columns(44, 28, 1.7, 0.7, 34),
       sizes: {
@@ -898,8 +911,8 @@ function applyResumeTemplateToTheme<T extends PdfThemeShape>(theme: T, template:
     id: selected.id,
     colors: { ...theme.colors, ...selected.colors },
     header: selected.header,
-    ...(selected.variant ? { variant: selected.variant } : null),
-    ...(selected.components ? { components: { ...theme.components, ...selected.components } } : null),
+    variant: { ...selected.variant, layout: single ? "single-column" : entry.pdfLayout, meterList: single ? "row" : "column" },
+    components: { ...theme.components, ...selected.components, inlineContacts: single },
     typography: { ...theme.typography, ...selected.typography, sizes: { ...theme.typography.sizes, ...selected.sizes } },
     layout: { ...theme.layout, ...selected.layout, ...(selected.cardPadding !== undefined ? { cardPadding: selected.cardPadding } : null) },
   };
@@ -922,7 +935,7 @@ export function applyResumeStyleToTheme<T extends PdfThemeShape>(theme: T, style
   const palette = "design" in getResumeTemplate(normalizedStyle.template)
     ? { ...accent, accentDark: mixHexColor(accent.accentDark, "#121a22", 0.52) }
     : accent;
-  const templateTheme = applyResumeTemplateToTheme(theme, normalizedStyle.template, palette);
+  const templateTheme = applyResumeTemplateToTheme(theme, normalizedStyle, palette);
   const defaultAccent = RESUME_TEMPLATE_PALETTES[normalizedStyle.template].accent;
   const header = templateTheme.header
     ? {

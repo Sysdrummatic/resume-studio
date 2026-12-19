@@ -133,7 +133,10 @@ adds no server-side Chromium, so [ADR 0015](0015-vercel-puppeteer-pdf-migration.
 `/api/resume/export/pdf` still returns the generated layout when called directly.
 See [Adding a CV template](../guides/features/cv-templates.md).
 
-## Web/PDF parity contract
+## Shared design tokens
+
+The reference width below relates CSS design tokens to PDF points. It does not impose
+paper dimensions, line breaks or page boundaries on a public web page.
 
 `factor = usable A4 width / web layout width` admits **one** declared value, so only one of
 the two may be chosen. `PX_TO_PT = 0.625` is the declared one and
@@ -151,7 +154,22 @@ asserts the tokens and the container against `resume.css`, and
 `tests/pdf-render-geometry.test.mjs` renders PDFs and measures the operators in the content
 stream, because token-level tests passed while the output rendered wrong.
 
-## Desktop preview and LiveCV (2026-12-15, #312)
+## Document previews and continuous LiveCV (2026-12-19, revises #312)
+
+Authors need to see where the exported document will break. Readers following a public
+link need to scroll through a section without interruptions at A4 boundaries.
+
+- For the same selection, language and style, every generated document preview uses
+  the PDF layout, including line positions, column widths and page breaks. Narrow
+  screens scale the pages. A thumbnail intentionally shows only page one.
+- The canonical public route renders a single responsive HTML document at every width.
+  Keep the published content, order within sections, template and style settings.
+  Let text wrap and columns stack as space requires. Never insert page containers,
+  repeated headings, blank page tails or gaps to keep a section on a sheet.
+- Public HTML and the download use the same immutable snapshot. The PDF action still
+  downloads the paginated document. Browser printing uses the print stylesheet.
+
+### Preview implementation
 
 A same-origin worker lays out the selected document locally with the same `CvPdfDocument`,
 theme, font store and `@react-pdf/layout` version as the export. Keep the layout dependency
@@ -168,8 +186,9 @@ to browser storage. A failed worker leaves HTML visible and allows a subsequent 
 
 Previewing sends no CV data to an export endpoint. The dashboard renders the current selection.
 LiveCV and published downloads read the immutable snapshot. The existing draft export gate
-still applies. HTML remains available during loading and on worker failure. Full phone views
-use responsive HTML. Screen width never changes the generated PDF.
+still applies. HTML remains available while typing, during layout and on worker failure.
+Full previews announce layout failure. Public LiveCV needs no layout worker, iframe
+or client-side replacement of server-rendered text.
 
 ## Implementation Checklist
 

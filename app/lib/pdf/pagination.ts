@@ -298,8 +298,10 @@ export function estimatePillListHeight(theme: PdfTheme, items: string[]): number
 
 export const QR_BORDER_PT = 1;
 
-export function qrInnerWidth(theme: PdfTheme): number {
-  return sidebarTextWidth(theme) - 2 * (theme.spacing.spaceSm + QR_BORDER_PT);
+export function qrInnerWidth(theme: PdfTheme, count = 1): number {
+  const across = theme.variant?.layout === "single-column" ? Math.max(1, count) : 1;
+  const cell = (sidebarTextWidth(theme) - (across - 1) * theme.spacing.spaceSm) / across;
+  return cell - 2 * (theme.spacing.spaceSm + QR_BORDER_PT);
 }
 
 /** Includes the frame, inset and wrapped caption of each fitted code. */
@@ -308,14 +310,16 @@ export function estimateQrListHeight(
   items: { label: string; qrSize: number }[],
 ): number {
   const { spacing, typography } = theme;
-  const width = qrInnerWidth(theme);
+  const row = theme.variant?.layout === "single-column";
+  const width = qrInnerWidth(theme, items.length);
 
   return items.reduce((total, item) => {
     const caption = item.label
-      ? spacing.spaceXs + estimateTextHeight(item.label, typography.sizes.note, typography.lineHeightTight, width, typography.fontFamily)
+      ? spacing.spaceXs + estimateTextHeight(item.label, typography.sizes.note, typography.lineHeightTight, row ? item.qrSize : width, typography.fontFamily)
       : 0;
 
-    return total + item.qrSize + 2 * (spacing.spaceSm + QR_BORDER_PT) + caption + spacing.spaceSm;
+    const height = item.qrSize + 2 * (spacing.spaceSm + QR_BORDER_PT) + caption;
+    return row ? Math.max(total, height) : total + height + spacing.spaceSm;
   }, 0);
 }
 

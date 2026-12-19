@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { A4_WIDTH_PT, PX_TO_PT } from "../../lib/pdf/theme";
-import { A4SheetToolbarContext, SheetPagesContext, useDesktopSheet } from "./a4-sheet-context";
+import { A4SheetToolbarContext, SheetPagesContext } from "./a4-sheet-context";
 
 /**
  * An A4 page in the design's own pixels: the PDF is this layout multiplied by PX_TO_PT, so the sheet
@@ -35,12 +35,8 @@ type A4SheetProps = {
   title?: string;
   /** Thumbnails nobody interacts with leave the tab order; interactive previews keep their controls reachable. */
   decorative?: boolean;
-  /** Inline editor highlights need the fixed HTML frame at every width. */
-  inlineEditor?: boolean;
   /** An element of the surrounding frame that receives the CV controls, so they sit outside the sheet. */
   toolbarHost?: HTMLElement | null;
-  /** For a sheet that is the page itself: a link opens in the window, not inside the sheet. */
-  linksLeaveSheet?: boolean;
 };
 
 function syncHost(target: Document) {
@@ -91,23 +87,9 @@ function observeStyles(target: Document) {
 
 /**
  * Lays its children out as one A4 sheet whatever the window is, then scales the sheet to the width
- * it is given. Previews use this, and so does a public LiveCV wider than a phone (PublicResumeSheet).
+ * it is given. Public LiveCV uses the responsive document directly.
  */
-export function A4Sheet(props: A4SheetProps) {
-  const desktop = useDesktopSheet();
-  if (!desktop && props.mode === "flow" && !props.inlineEditor && !props.linksLeaveSheet) {
-    return (
-      <A4SheetToolbarContext.Provider value={props.toolbarHost ?? null}>
-        <SheetPagesContext.Provider value="phone">
-          <div className="cv-phone-preview">{props.children}</div>
-        </SheetPagesContext.Provider>
-      </A4SheetToolbarContext.Provider>
-    );
-  }
-  return <DesktopSheet {...props} />;
-}
-
-function DesktopSheet({ children, mode = "first-page", actualSize = false, className, title = "CV preview", decorative = false, toolbarHost = null, linksLeaveSheet = false }: A4SheetProps) {
+export function A4Sheet({ children, mode = "first-page", actualSize = false, className, title = "CV preview", decorative = false, toolbarHost = null }: A4SheetProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [body, setBody] = useState<HTMLElement | null>(null);
   const [content, setContent] = useState<HTMLDivElement | null>(null);
@@ -184,7 +166,7 @@ function DesktopSheet({ children, mode = "first-page", actualSize = false, class
             ref={attach}
             className="a4-sheet__frame"
             title={title}
-            srcDoc={linksLeaveSheet ? SHEET_SRC_DOC.replace("<head>", '<head><base target="_top">') : SHEET_SRC_DOC}
+            srcDoc={SHEET_SRC_DOC}
             onLoad={(event) => attach(event.currentTarget)}
             tabIndex={decorative ? -1 : undefined}
             aria-hidden={decorative || undefined}

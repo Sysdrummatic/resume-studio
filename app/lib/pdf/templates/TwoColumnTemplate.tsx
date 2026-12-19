@@ -26,7 +26,6 @@ type TwoColumnTemplateProps = {
 
 export function TwoColumnTemplate({ resume, labels, heroRole, theme }: TwoColumnTemplateProps) {
   const defaultSummary = getDefaultSummary(resume.summary);
-  // ADR 0027: the manifest picks one of three page structures per template.
   const layout = theme.variant?.layout ?? "two-column";
 
   const contactSection =

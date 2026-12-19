@@ -300,6 +300,10 @@
     border-radius: 1px;
     background: #d9dfe2;
   }
+  & :where([data-cv-columns="1"]) .meter__dot {
+    width: 4px;
+    height: 4px;
+  }
   & .meter__dot--active {
     background: var(--accent);
   }
@@ -377,80 +381,10 @@
 ) {
   --gap: 20px;
   --pad: 48px;
-  & .layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-xl);
-  }
-  & :is(.main-column, .sidebar) {
-    display: contents;
-  }
-  & .resume-section--personal {
-    order: -5;
-  }
-  & .resume-section--personal .section-title {
-    display: none;
-  }
-  & .contact-list {
-    flex-flow: row wrap;
-    gap: 8px 26px;
-    align-items: baseline;
-  }
-  & .contact-item {
-    flex-flow: row wrap;
-    gap: 6px;
-    align-items: baseline;
-  }
-  & .contact-list dt {
-    font-size: 0.84em;
-  }
-  & .contact-list dd {
-    font-size: 0.95em;
-  }
-  & .resume .hero {
-    padding-bottom: 18px;
-    margin-bottom: 14px;
-  }
-  & .section-title {
-    margin-bottom: 9px;
-    padding-bottom: 5px;
-  }
-  & .timeline {
-    gap: var(--space-md);
-  }
-  & .timeline--courses {
-    gap: 6px;
-  }
-  & .meter-list {
-    display: flex;
-    flex-flow: row wrap;
-    gap: 7px 21px;
-  }
-  & .meter-item--plain {
-    gap: 7px;
-  }
-  & .meter-item__label {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 5px;
-    flex-wrap: wrap;
-  }
-  & .meter {
-    gap: 2px;
-  }
-  & .meter__dot {
-    width: 4px;
-    height: 4px;
-  }
-  & .pill-list li {
-    padding: 2px 8px;
-  }
-  & .qr-list {
-    display: flex;
-    flex-wrap: wrap;
-  }
 }
+
 .resume-view-page:is(.resume-template--riso, .resume-template--sage-house, .resume-template--vector-lab) {
-  & .layout {
+  & [data-cv-columns="2"] .layout {
     grid-template-columns: minmax(0, var(--side)) minmax(0, 1fr);
   }
   & .sidebar {
@@ -472,10 +406,10 @@
   .resume-template--bitplane
 ) {
   @media (min-width: 768px), print {
-    & .timeline:not(.timeline--courses) .timeline-item {
+    & [data-cv-columns="1"] .timeline:not(.timeline--courses) .timeline-item {
       display: block;
     }
-    & .timeline:not(.timeline--courses) .timeline-item__period {
+    & [data-cv-columns="1"] .timeline:not(.timeline--courses) .timeline-item__period {
       float: right;
       max-width: 34%;
       padding: 3px 0 0 14px;

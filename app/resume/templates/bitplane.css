@@ -44,7 +44,7 @@
       0 80%
     );
   }
-  & .resume-section--tech-stack {
+  & [data-cv-columns="1"] .resume-section--tech-stack {
     order: -1;
   }
   & .section-title {

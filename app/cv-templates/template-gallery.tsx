@@ -5,8 +5,8 @@ import { ArrowLeft, ArrowRight, Maximize2 } from "lucide-react";
 import { useAppI18n } from "../components/app-i18n-provider";
 import { Button, Modal } from "../components/design-system/primitives";
 import { A4Sheet } from "../components/resume-renderer/A4Sheet";
-import { useDesktopSheet } from "../components/resume-renderer/a4-sheet-context";
-import { RESUME_TEMPLATES } from "../lib/resume-style";
+import { ResumeColumnsControl } from "../components/resume-columns-control";
+import { DEFAULT_RESUME_STYLE, RESUME_TEMPLATES } from "../lib/resume-style";
 import type { SampleResumeData } from "../lib/sample-resume";
 import ResumeViewClient from "../resume/resume-view-client";
 import styles from "./templates.module.css";
@@ -22,15 +22,16 @@ export default function TemplateGallery({ data, showAdminDetails = false }: Prop
   const text = dictionary.settings.text;
   const editor = dictionary.editor.text;
   const [index, setIndex] = useState(0);
+  const [columns, setColumns] = useState(DEFAULT_RESUME_STYLE.columns);
   const [open, setOpen] = useState(false);
   const [actualSize, setActualSize] = useState(false);
-  const showsSheet = useDesktopSheet();
   const current = RESUME_TEMPLATES[index];
   const count = RESUME_TEMPLATES.length;
-  const sample = { data, initialLocale: locale, showChrome: false, embedded: true };
+  const sample = { data, initialLocale: locale, showChrome: false, embedded: true, columns };
 
   return (
     <>
+      <ResumeColumnsControl value={columns} onChange={setColumns} />
       <ul className={styles.gallery}>
         {RESUME_TEMPLATES.map((template, position) => (
           <li key={template.id} className={styles.item}>
@@ -68,11 +69,10 @@ export default function TemplateGallery({ data, showAdminDetails = false }: Prop
         closeLabel={editor["Close preview"]}
         footer={
           <div className={styles.controls}>
-            {showsSheet && (
-              <Button className={styles.zoom} size="small" onClick={() => setActualSize(!actualSize)}>
-                {actualSize ? editor["Fit to width"] : editor["Actual size"]}
-              </Button>
-            )}
+            <ResumeColumnsControl value={columns} onChange={setColumns} />
+            <Button className={styles.zoom} size="small" onClick={() => setActualSize(!actualSize)}>
+              {actualSize ? editor["Fit to width"] : editor["Actual size"]}
+            </Button>
             <button type="button" className="ocv-icon-btn" aria-label={text["Previous template"]}
               onClick={() => setIndex((index + count - 1) % count)}>
               <ArrowLeft aria-hidden="true" />

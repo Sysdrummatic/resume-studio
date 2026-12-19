@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * The PDF export is the LiveCV design scaled to A4, not a second design.
+ * The PDF and continuous LiveCV share design tokens. Only document previews mirror pagination.
  *
  * app/lib/pdf/theme.ts encodes that as `pt(<web pixel value>)`, so parity is
  * checkable without arithmetic: the pixel argument in theme.ts must equal the
@@ -27,8 +27,8 @@ const themeConstant = (name) => Number(themeSource.match(new RegExp(`${name}\\s*
 
 /**
  * `.resume-editor-basic` redeclares the whole token set at smaller values for
- * the editor and preview canvases. The PDF mirrors the public LiveCV view, so
- * only declarations before that rule are in scope.
+ * the temporary HTML editor view. Only the shared reference tokens before
+ * that rule are in scope.
  */
 const PUBLIC_VIEW_CSS = resumeCss.slice(0, resumeCss.indexOf(".resume-editor-basic {"));
 

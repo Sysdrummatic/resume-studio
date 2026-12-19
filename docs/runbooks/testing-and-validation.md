@@ -68,12 +68,14 @@ $env:CV_VISUAL_TEST = "1"
 node --test tests/cv-visual.test.mjs
 ```
 
-For each generated template, compare all desktop preview and LiveCV pages to the actual rendered
-PDF for a short English CV and a multi-page Polish CV. Check single-column reflow, badge shape and
-overflow at 390 px. Review the PNGs in `tmp/cv-visual/` if a comparison fails. The mean RGB channel
+For both column counts of each generated template, compare every preview page to the rendered
+PDF for a short English CV and a multi-page Polish CV. Keep preview pagination on phones.
+Check the public LiveCV independently for one continuous HTML document, uninterrupted
+experience entries, working links, badge shape and single-column reflow without overflow
+at 390 px. Review the PNGs in `tmp/cv-visual/` if a comparison fails. The mean RGB channel
 difference uses a 0–255 scale after downsampling to 300 × 424 pixels for antialiasing tolerance.
 
-The four one-page reference images in `tests/fixtures/cv-reference/` catch changes shared by
+The default two-column reference images in `tests/fixtures/cv-reference/` catch changes shared by
 both renderers. For a deliberate design update set `$env:UPDATE_CV_REFERENCES = "1"` for one
 local run, then remove the variable with `Remove-Item Env:UPDATE_CV_REFERENCES`. Inspect the PNG
 diffs before committing them. CI never updates the references.

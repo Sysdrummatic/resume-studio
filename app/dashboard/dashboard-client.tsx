@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { flushSync } from "react-dom";
 import { normalizeResumeDocument } from "../lib/resume-schema";
 import type { ResumeLocale } from "../lib/resume-schema";
@@ -37,6 +37,7 @@ import {
   TextInput,
 } from "../components/design-system/primitives";
 import { normalizeResumeStyle, presetStyleSource, RESUME_TEMPLATES, switchResumeTemplate, type ResumeStyleSettings, type ResumeVisualTemplate } from "../lib/resume-style";
+import { ResumeColumnsControl } from "../components/resume-columns-control";
 import { useAppI18n } from "../components/app-i18n-provider";
 import { formatAppMessage } from "../i18n/locale";
 import type { AppDictionary } from "../i18n/types";
@@ -124,6 +125,7 @@ type DashboardLabels = AppDictionary["dashboard"];
  * mounts a fresh dialog (its form state starts from the new value, not the previous one).
  */
 function useDialogValue<T>(value: T | null) {
+  const dialogId = useId();
   const isOpen = value !== null;
   const [state, setState] = useState({ value, opening: isOpen ? 1 : 0, wasOpen: isOpen });
   if (isOpen !== state.wasOpen || (isOpen && value !== state.value)) {
@@ -133,7 +135,7 @@ function useDialogValue<T>(value: T | null) {
       wasOpen: isOpen,
     });
   }
-  return { value: isOpen ? value : state.value, open: isOpen, key: state.opening };
+  return { value: isOpen ? value : state.value, open: isOpen, key: `${dialogId}-${state.opening}` };
 }
 
 // Opening the dialog mounts a new srcDoc. Capture it only after the portal is visible.
@@ -467,6 +469,15 @@ function PresetModal({
                 </span>
               )}
             </Field>
+            <ResumeColumnsControl
+              className="dashboard-preset-style__columns"
+              value={styleSettings.columns}
+              onChange={(columns) => {
+                if (columns === styleSettings.columns) return;
+                setStyleEdited(true);
+                setStyleSettings({ ...styleSettings, columns });
+              }}
+            />
           </div>
 
           {indexingEnabled ? (

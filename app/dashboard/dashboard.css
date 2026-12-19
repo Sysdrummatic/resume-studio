@@ -529,6 +529,11 @@
   gap: 12px 14px;
 }
 
+.dashboard-preset-style__columns {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
 .dashboard-preset-style__color {
   display: flex;
   align-items: center;

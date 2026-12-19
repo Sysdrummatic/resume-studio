@@ -61,12 +61,13 @@ test("creating a LiveCV preserves each selected design and its own accent over t
   for (const template of Object.values(collection).flat()) {
     const response = await POST(new Request("https://example.test/api/resume/presets", {
       method: "POST",
-      body: JSON.stringify({ documentId: master.id, title: template, selection: { summary: [0] }, styleSettings: { template } }),
+      body: JSON.stringify({ documentId: master.id, title: template, selection: { summary: [0] }, styleSettings: { template, columns: 1 } }),
     }));
     assert.equal(response.status, 200, template);
     const { preset } = await response.json();
     const restored = styles.normalizeResumeStyle(styles.presetStyleSource(preset.style_settings, master.style_settings));
     assert.equal(restored.template, template);
+    assert.equal(restored.columns, 1);
     assert.equal(restored.accentColor, styles.getResumeTemplate(template).palette.accent, template);
   }
 });
@@ -79,7 +80,7 @@ const example = (await loadSampleResumeData()).locales.find((entry) => entry.cod
 
 test("template switches use the new default but preserve a custom colour and the other settings", () => {
   for (const { id, palette } of styles.RESUME_TEMPLATES) {
-    const current = styles.normalizeResumeStyle({ textSize: "large", liveLinkQr: false });
+    const current = styles.normalizeResumeStyle({ columns: 1, textSize: "large", liveLinkQr: false });
     const next = styles.switchResumeTemplate(current, id);
     assert.deepEqual(next, { ...current, template: id, accentColor: palette.accent });
     const custom = styles.switchResumeTemplate({ ...current, accentColor: "#123456" }, id);
@@ -115,11 +116,11 @@ test("collection themes match the manifest, including custom accents and hidden 
   }
 });
 
-test("the A4 preview keeps every design distinct and its QR square inside the page", async () => {
+test("the A4 preview keeps both layouts of every design distinct and its QR square inside the page", async () => {
   const layouts = new Set();
   const generated = styles.RESUME_TEMPLATES.filter((entry) => entry.pdfMode === "generated");
-  for (const { id } of generated) {
-    const pages = await layoutSheets({ resume: example, locale: "pl", style: styles.normalizeResumeStyle({ template: id }) });
+  for (const { id, columns } of generated.flatMap(({ id }) => [{ id, columns: 1 }, { id, columns: 2 }])) {
+    const pages = await layoutSheets({ resume: example, locale: "pl", style: styles.normalizeResumeStyle({ template: id, columns }) });
     const items = pages.flatMap((page) => page.items);
     const names = items.filter((item) => item.level === 1).map((item) => item.text).join(" ");
     assert.ok(names.includes(example.family_name), id);
@@ -133,7 +134,58 @@ test("the A4 preview keeps every design distinct and its QR square inside the pa
       assert.ok(code.y >= 0 && code.y + code.height <= pages[0].height + 0.01, id);
     }
   }
-  assert.equal(layouts.size, generated.length);
+  assert.equal(layouts.size, generated.length * 2);
+});
+
+test("single-column A4 places contacts in rows of three starting at the left", async () => {
+  const contact = ["Location", "Phone", "Email", "Portfolio", "Website"].map((label, i) => ({
+    label, value: "Value " + i,
+  }));
+  for (const { id } of styles.RESUME_TEMPLATES) {
+    const style = styles.normalizeResumeStyle({ template: id, columns: 1 });
+    const [page] = await layoutSheets({ resume: { ...example, contact }, locale: "en", style });
+    const values = contact.map((_, i) => page.items.find(item => item.contact === i));
+    for (const [i, value] of values.entries()) {
+      const label = page.items.find(item => item.text?.toLowerCase() === contact[i].label.toLowerCase());
+      assert.ok(label && value && label.y < value.y && Math.abs(label.x - value.x) < 0.1, id);
+      assert.ok(Math.abs(value.x - values[i % 3].x) < 0.1, id);
+      assert.ok(Math.abs(value.y - values[i < 3 ? 0 : 3].y) < 0.1, id);
+      if (i % 3) assert.ok(value.x > values[i - 1].x, id);
+      if (i >= 3) assert.ok(label.y > values[i - 3].y, id);
+    }
+  }
+});
+
+test("single-column A4 centers compact QR cards in one row even at the six-code limit", async () => {
+  for (const template of ["sample-two-column", "margin", "riso"]) {
+    for (const count of [1, 2, 6]) {
+      const style = styles.normalizeResumeStyle({ template, columns: 1, density: "relaxed" });
+      const qr_codes = Array.from({ length: count }, (_, i) => ({
+        label: i === 0 ? "OpenCiVera.com" : "Portfolio " + (i + 1), value: "https://example.org/" + i, size: count === 6 ? 400 : 130,
+      }));
+      const pages = await layoutSheets({ resume: { ...example, qr_codes }, locale: "pl", style });
+      const page = pages.find(page => page.items.some(item => item.kind === "qr"));
+      const codes = page.items.filter(item => item.kind === "qr");
+      assert.equal(codes.length, count, template);
+      const { components } = styles.applyResumeStyleToTheme(cvBasicDotTheme, style);
+      const center = (page.width + (components.titleColumn ?? 0)) / 2;
+      const rowCenter = (codes[0].x + codes.at(-1).x + codes.at(-1).width) / 2;
+      assert.ok(Math.abs(rowCenter - center) < 0.1, template + " centered QR row");
+      for (const [i, code] of codes.entries()) {
+        assert.equal(code.y, codes[0].y);
+        assert.ok(code.width >= 60 * PX_TO_PT && code.width <= qr_codes[i].size * PX_TO_PT + 0.01);
+        assert.ok(code.x + code.width < page.width);
+        if (i) assert.ok(code.x > codes[i - 1].x + codes[i - 1].width);
+        const card = page.items.find(box => box.kind === "box" && box.thickness && box.x < code.x &&
+          box.y < code.y && box.x + box.width > code.x + code.width && box.y + box.height > code.y + code.height);
+        assert.ok(card && card.width < code.width + 24, template + " compact frame");
+        const caption = page.items.filter(item => item.kind === "text" && item.y > code.y + code.height &&
+          item.y < card.y + card.height && item.x >= card.x && item.x < card.x + card.width);
+        assert.equal(caption.map(line => line.text).join("").replaceAll(" ", ""), qr_codes[i].label.replaceAll(" ", ""));
+        assert.ok(caption.every(line => line.x + line.width <= card.x + card.width + 0.01), template + " caption");
+      }
+    }
+  }
 });
 
 test("two large QR codes stay clear of text on multi-page CVs", async () => {

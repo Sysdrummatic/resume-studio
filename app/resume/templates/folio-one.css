@@ -31,7 +31,7 @@
   & [data-cv-dividers="off"] .section-title::after {
     display: none;
   }
-  & .meter-item:not(:last-child)::after {
+  & [data-cv-columns="1"] .meter-item:not(:last-child)::after {
     content: "·";
     margin-left: 10px;
   }

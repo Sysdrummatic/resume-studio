@@ -40,6 +40,7 @@ import {
   type ResumeVisualTemplate,
 } from "../lib/resume-style";
 import { useAppI18n } from "../components/app-i18n-provider";
+import { ResumeColumnsControl } from "../components/resume-columns-control";
 import { formatAppMessage } from "../i18n/locale";
 import type { ParallelCollection, ParityIssue, StructuralOp } from "../lib/resume-language-parity";
 
@@ -1749,6 +1750,15 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                     ))}
                   </select>
                 </label>
+
+                <div className="resume-editor-style-group">
+                  <span className="resume-editor-style-group__label">{editorText("CV layout")}</span>
+                  <ResumeColumnsControl
+                    className="resume-editor-segmented"
+                    value={cvStyle.columns}
+                    onChange={(columns) => setCvStyle({ ...cvStyle, columns })}
+                  />
+                </div>
 
                 <label className="resume-editor-style-select">
                   {editorText("Primary color")}

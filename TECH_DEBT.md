@@ -7,19 +7,15 @@ Klasy Tailwind nic nie stylują; `CLAUDE.md` każe ich używać. Do czasu decyzj
 
 ## Podział arkusza A4 na strony
 
-**Rozwiązane 2026-12-15 dla czterech szablonów z generowanym PDF (#312).**
-
-Pełny podgląd i LiveCV na komputerze używają układu stron z react-pdf (ADR 0014).
-Inny podział wierszy pozostaje możliwy w interaktywnym panelu edytora i w awaryjnym widoku HTML.
+**Rozwiązane 2026-12-19.** Podglądy korzystają z układu stron generowanego PDF
+również na telefonach (ADR 0014). Edytor wyświetla HTML podczas pisania i obliczania
+układu. HTML pozostaje dostępny także w razie błędu generowania podglądu.
 
 ## Publiczny LiveCV renderuje CV dwa razy na szerokim ekranie
 
-**Status (2026-12-14):** otwarte, świadomy skrót.
-
-`PublicResumeSheet` trzyma w dokumencie wersję responsywną (render serwerowy, roboty, druk) i
-od 768 px dokłada kopię w arkuszu A4. Arkusz pojawia się dopiero po hydratacji, więc przez
-chwilę widać puste tło. Jedna kopia wymagałaby zapytań kontenerowych w `resume.css` zamiast
-zapytań o szerokość okna.
+**Rozwiązane 2026-12-19.** Publiczne LiveCV ma jeden ciągły widok HTML niezależnie
+od szerokości ekranu. Po załadowaniu skryptów przeglądarka zachowuje treść dostarczoną
+przez serwer. Pobieranie PDF nadal korzysta z tej samej opublikowanej wersji CV.
 
 ## Osierocona migracja `auth_signup_policy_and_staff_mfa` (tylko na `test`)
 
@@ -341,7 +337,7 @@ edytorze (specyficzność), przycisk główny edytora i `/docs`, objaśnienia `/
   plakietki) ma 3,4:1, a `#007d6c` na `#e6f4f2` 4,48:1. Domena CV (`resume.css`) i parytet z PDF, kolor
   wybiera użytkownik („Kolor główny”), więc poprawka wymaga decyzji: ciemniejszy domyślny akcent albo
   tekst ciemny na jasnym akcencie liczony z koloru. `/impeccable colorize app/resume`.
-- **Tekst 11,5 px w arkuszu CV** (podgląd w edytorze i LiveCV) — skala CV jest spięta z PDF
+- **Tekst 11,5 px w arkuszu CV** (podgląd w edytorze) — skala podglądu jest spięta z PDF
   (`tests/pdf-web-style-parity.test.mjs`), zmiana tylko razem z motywem PDF.
 - **Dwa wejścia do testu onboardingu w `/adminsettings`.** Karta „Onboarding test” z „Resume test” i sekcja
   „Testing tools → Onboarding” z „Start now” prowadzą do tego samego (tekst pod przyciskami: „Start now
