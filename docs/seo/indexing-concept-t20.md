@@ -62,6 +62,6 @@ Kolejność scalenia: #267, potem #269. #268 zawiera wyłącznie poprawki mobiln
 
 ## 6. Poza zakresem tego dokumentu
 
-- Weryfikacja w Google Search Console i Bing Webmaster Tools (#234).
+- Weryfikacja w Google Search Console i Bing Webmaster Tools (#234): [runbook](../runbooks/search-console-and-bing.md).
 - Ponowny pomiar widoczności (#236).
 - Zmiany w RLS i w fladzie `public_cv_indexing_enabled` w bazie.
