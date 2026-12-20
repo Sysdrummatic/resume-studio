@@ -1,7 +1,7 @@
 ---
 title: Jedno główne CV, wiele dopasowanych wersji
 description: Prowadź jeden kompletny zapis kariery i twórz osobne CV na każdą aplikację bez przepisywania i kopiowania.
-updatedAt: 2026-10-20
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 21
@@ -25,8 +25,8 @@ Gdy każda aplikacja ma własną kopię CV, kopie zaczynają się różnić. Now
 ## Praktyczna rutyna
 
 1. Każde nowe osiągnięcie dodajesz do Bazy doświadczeń raz.
-2. Przy aplikacji [tworzysz wersję LiveCV](/docs/tutorials/create-cv-version) i wybierasz to, co pasuje do roli.
-3. Publikujesz ją albo pobierasz [plik PDF lub ATS](/docs/tutorials/export-pdf-and-ats) dla portali, które wymagają załącznika.
+2. Przy aplikacji [tworzysz wersję LiveCV](/docs/tutorials/create-cv-version), wybierasz to, co pasuje do roli, i dobierasz szablon.
+3. Publikujesz ją i udostępniasz link. Dla portali, które wymagają załącznika, pobierasz z opublikowanej wersji [plik PDF lub ATS](/docs/tutorials/export-pdf-and-ats).
 4. Nazywaj wersje według roli lub firmy, żeby łatwo je odnaleźć.
 
 Jeśli masz już CV, [zaimportuj je](/docs/tutorials/master-resume-basics) zamiast przepisywać.

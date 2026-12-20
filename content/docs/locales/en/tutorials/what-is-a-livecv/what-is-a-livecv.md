@@ -1,7 +1,7 @@
 ---
 title: What is a LiveCV? A CV builder concept explained
 description: A LiveCV is a tailored CV that stays private until you publish it and share its public link.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 20
@@ -18,9 +18,9 @@ order: 20
 ## How a LiveCV is made
 
 1. You keep your complete career record once, in a private **Experience Base**.
-2. For each application you select the summary, experiences, skills and languages that fit it. The selection is saved as a **LiveCV version**.
-3. You **publish** the version. OpenCiVera freezes a snapshot of exactly that selection behind a **LiveCV link**.
-4. Later edits to the Experience Base do not change a published LiveCV until you publish it again.
+2. For each application you select the summary, experiences, skills and languages that fit it, and choose a template and primary color. The selection is saved as a **LiveCV version**.
+3. You **publish** the version. OpenCiVera saves the published state of exactly that selection behind a **LiveCV link**.
+4. Later edits to the Experience Base do not change a published LiveCV. To replace the content under the same link, open the version and choose **Update LiveCV**.
 
 ## What makes it different from a CV file
 
@@ -28,8 +28,8 @@ order: 20
 | --- | --- | --- |
 | Where it lives | Attached to emails, copied between folders | One public link you control |
 | Tailoring | A new file per application | A separate version per application, same source |
-| Updating | Re-export and resend | Publish again; the link stays the same |
-| Privacy | Everything you wrote is in the file | Only the selected content is public; you can disable the link at any time |
+| Updating | Re-export and resend | **Update LiveCV**; the link stays the same |
+| Privacy | Everything you wrote is in the file | Only the selected content is public; you can unpublish it at any time |
 
 ## Related questions
 

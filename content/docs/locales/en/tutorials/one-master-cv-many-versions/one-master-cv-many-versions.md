@@ -1,7 +1,7 @@
 ---
 title: One master CV, many tailored versions
 description: Keep one complete career record and create a separate CV for each job application without rewriting or copying anything.
-updatedAt: 2026-10-20
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 21
@@ -25,8 +25,8 @@ When every application gets its own copy of the CV, the copies diverge. A new ac
 ## A practical routine
 
 1. Add every new achievement to the Experience Base once.
-2. When you apply, [create a LiveCV version](/docs/tutorials/create-cv-version) and select what fits the role.
-3. Publish it, or download a [PDF or ATS file](/docs/tutorials/export-pdf-and-ats) for portals that want an upload.
+2. When you apply, [create a LiveCV version](/docs/tutorials/create-cv-version), select what fits the role and choose a template.
+3. Publish it and share the link. For portals that want an upload, download a [PDF or ATS file](/docs/tutorials/export-pdf-and-ats) from the published version.
 4. Name versions by role or company so you can find them later.
 
 If you already have a CV, [import it](/docs/tutorials/master-resume-basics) instead of retyping it.
