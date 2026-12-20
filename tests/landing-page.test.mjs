@@ -132,6 +132,14 @@ for (const locale of ["pl", "en"]) {
     assert.doesNotMatch(html, / style="/, "poses are written at runtime, never rendered as inline styles");
   });
 
+  test(`six selected strips have unique matching LiveCV destinations (${locale})`, async () => {
+    const html = await renderLanding(locale);
+    const strips = Array.from(html.matchAll(/data-strip="([^"]+)"/g), (match) => match[1]);
+    const destinations = Array.from(html.matchAll(/data-entry="([^"]+)"/g), (match) => match[1]);
+    assert.deepEqual(strips, ["r1", "r2", "e1", "k2", "s1", "s3"]);
+    assert.deepEqual(destinations, strips);
+  });
+
   test(`CTAs lead to real routes only (${locale})`, async () => {
     const html = await renderLanding(locale);
     const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
@@ -302,14 +310,11 @@ test("landing polish (#290 review): copy, hero lines, browser window, chips, lin
   assert.ok(en.story.scene.picked.other.includes("{count}"));
   assert.equal(pl.story.scene.picked_note, undefined);
   assert.match(story, /new Intl\.PluralRules\(/);
-  /* 5. rounded chips (the free one was dropped again) and a real link from content/landing.yaml */
-  assert.match(css, /\.box\[data-kind="format"\] :is\(\.face, \.layerPaper\) \{[^}]*border-radius:/);
+  /* 5. no chips in the scene: the PDF, YAML and TXT chips are only in the copy (the free one was dropped earlier) */
+  assert.doesNotMatch(css, /data-kind="format"|\.formatFace/);
   assert.equal(pl.story.scene.free, undefined);
-  assert.doesNotMatch(css, /format-3/);
-  assert.match(story, /<a\b[^>]*href=\{sampleLink\.url\}/s);
-  const home = readFileSync("app/page.tsx", "utf8");
-  assert.match(home, /loadLandingConfig\(\)/);
-  assert.match(readFileSync("next.config.ts", "utf8"), /"\.\/content\/landing\.yaml"/);
+  /* the last stage has no address beside the LiveCV any more: its browser window says it (#331) */
+  assert.doesNotMatch(story, /sampleLink/);
   /* 6. phones: the feature cards drift slowly and a finger can take over */
   assert.match(story, /scrollLeft/);
   assert.match(story, /"pointerdown"/);

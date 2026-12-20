@@ -1,0 +1,80 @@
+@media screen and (max-width: 767px) {
+  .resume-view-page:is(
+    .resume-template--folio-one,
+    .resume-template--portico,
+    .resume-template--branch,
+    .resume-template--margin,
+    .resume-template--riso,
+    .resume-template--sage-house,
+    .resume-template--packet,
+    .resume-template--gazette,
+    .resume-template--lido,
+    .resume-template--vector-lab,
+    .resume-template--northline,
+    .resume-template--sonata,
+    .resume-template--relay,
+    .resume-template--index-card,
+    .resume-template--tide,
+    .resume-template--bitplane,
+    .resume-template--afterglow
+  ) {
+    --pad: 20px;
+    --gap: 23px;
+    --name: 34px;
+    --role-font-size: 17px;
+    & .resume {
+      padding-inline: var(--pad);
+      width: 100%;
+    }
+    & .resume .hero {
+      padding-block: 26px;
+      margin-bottom: 20px;
+    }
+    & .resume .hero__title {
+      gap: 14px;
+      align-items: center;
+    }
+    & .resume .logo-circle {
+      width: 48px;
+      height: 48px;
+      font-size: 17px;
+    }
+    & .resume .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+    }
+    & .resume :is(.main-column, .sidebar) {
+      display: contents;
+    }
+    & .resume .resume-section {
+      order: initial;
+      display: block;
+    }
+    & .resume .resume-section--personal {
+      order: -3;
+    }
+    & .resume .contact-list {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 12px 22px;
+    }
+    & .resume .contact-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+    }
+    & .resume .meter-item {
+      justify-content: flex-start;
+      gap: 12px;
+    }
+    & .resume .timeline:not(.timeline--courses) .timeline-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    & .resume .section-title {
+      margin-bottom: 11px;
+    }
+  }
+}

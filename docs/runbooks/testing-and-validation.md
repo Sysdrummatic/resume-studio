@@ -58,6 +58,28 @@ current code. Run `npm.cmd test` when changing development/testing workflows.
 Lint/typecheck/build can be omitted when no application or executable configuration
 changes; report the reason. Do not describe documented manual scenarios as executed.
 
+## CV visual regression
+
+CI runs this test on synthetic documents without Supabase. Run locally from PowerShell with
+
+```powershell
+npx.cmd playwright install chromium --only-shell
+$env:CV_VISUAL_TEST = "1"
+node --test tests/cv-visual.test.mjs
+```
+
+For both column counts of each generated template, compare every preview page to the rendered
+PDF for a short English CV and a multi-page Polish CV. Keep preview pagination on phones.
+Check the public LiveCV independently for one continuous HTML document, uninterrupted
+experience entries, working links, badge shape and single-column reflow without overflow
+at 390 px. Review the PNGs in `tmp/cv-visual/` if a comparison fails. The mean RGB channel
+difference uses a 0–255 scale after downsampling to 300 × 424 pixels for antialiasing tolerance.
+
+The default two-column reference images in `tests/fixtures/cv-reference/` catch changes shared by
+both renderers. For a deliberate design update set `$env:UPDATE_CV_REFERENCES = "1"` for one
+local run, then remove the variable with `Remove-Item Env:UPDATE_CV_REFERENCES`. Inspect the PNG
+diffs before committing them. CI never updates the references.
+
 ## Browser and integration checks
 
 - **UI:** desktop/mobile, dark/light, relevant EN/PL copy, keyboard/focus, dialogs,
@@ -88,9 +110,7 @@ runs every check and lists all failures; exit code 1 when any check fails.
 It checks the current CSS 3D landing (the old homepage iframe and
 `/animations/opencivera-animation.html` are gone):
 
-- Tab and Shift+Tab never land on a hidden or faded control; the sample LiveCV link in
-  the last stage is a real, focusable link outside the `aria-hidden` scene and uses the
-  URL from `content/landing.yaml`; closing a feature card (Escape or its button) gives
+- Tab and Shift+Tab never land on a hidden or faded control; closing a feature card (Escape or its button) gives
   the focus back to the button that opened it.
 - Without JavaScript the page opens at the top, scrolls to the footer, and `/#faq`
   shows the FAQ with native `<details>`.
@@ -109,10 +129,31 @@ It checks the current CSS 3D landing (the old homepage iframe and
 Motion quality itself still needs a look in a real browser. These are local checks,
 not Supabase integration or production validation.
 
-The demo profile is Ariana Holt in the source and all three CVs, in both languages.
-Tiles transfer every 0.52 seconds with a 0.38-second flight, filling entries only
-on arrival. Playback lasts 38 seconds; the later scenes follow the shorter fill
-phase without an added idle pause.
+Run `node scripts/qa/landing-paper.mjs` against the same app to check compact
+layouts and rapid navigation. It accepts the same `QA_BASE_URL` and
+`QA_SCREENSHOTS` variables. Chromium checks the Polish dark theme at 768×800,
+800×600, 900×700, 768×1024, 820×1180, 360×640 and 320×568. It checks the paper
+against the caption and rail bounds and samples the visible paper in screenshots
+to detect a gradient covering a strip. With reduced motion enabled it verifies
+that scrolling, the active button, the caption and the visible scene agree after
+rapid jumps 3 → 4 → 3, 4 → 3 → 4, 2 → 3 → 2 and 3 → 4 → 5 (zero-based stages).
+
+Check the paper animation manually on desktop and phone in PL and EN, in both themes.
+Scroll or use the stage buttons. Timing follows scroll progress.
+
+1. Watch Ariana Holt’s papers fan out and settle into a stack. The margins should
+   trail the motion, then settle without jitter. Check that the navigation stays clear.
+2. Advance to Selection. Six strips should leave the stack in sequence, showing
+   two roles, education, a course and two skills. The source stack stays intact.
+3. Advance to Your LiveCV. Each strip should turn into the matching printed entry
+   on arrival. Check both skill columns, then reverse direction halfway through
+   the transition and check for duplicated or missing rows.
+4. With reduced motion enabled, jump between Selection and Your LiveCV. Check for
+   six strips at Selection and six printed entries on the completed page.
+5. Rotate a tablet and resize across the 767/768 and 979/980 boundaries. Check
+   the fan, both actions, the six strips and the desktop count against the rail
+   and text. Switch motion preferences during a transition and verify the last
+   selected stage remains visible.
 
 ## Reporting
 

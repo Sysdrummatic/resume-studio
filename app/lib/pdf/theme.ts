@@ -1,5 +1,28 @@
+/**
+ * Structure a template may change (ADR 0027, extends ADR 0014).
+ *
+ * Geometry never lives here: a flat section is `layout.cardPadding: 0`, a
+ * timeline without a rail is `components.timelineRailWidth: 0`. Pagination
+ * reads those numbers, so the estimates follow without a second code path.
+ * These flags only decide what is painted and where the columns go. An absent
+ * variant is the original design.
+ */
+export interface PdfThemeVariant {
+  layout?: "two-column" | "two-column-left" | "single-column";
+  /** `rule`: no card surface, a hairline under the section title. */
+  section?: "card" | "rule";
+  /** `stacked`: period above the entry, no rail, no entry surface. */
+  timeline?: "rail" | "stacked";
+  /** `none` lists the names only; the level stays in the text exports. */
+  meter?: "dots" | "bars" | "none";
+  /** `column`: one skill or language per line; a wrapping row when absent. */
+  meterList?: "row" | "column";
+  headerAlign?: "left" | "center";
+}
+
 export interface PdfTheme {
   id: string;
+  variant?: PdfThemeVariant;
   colors: {
     accent: string;
     accentDark: string;
@@ -13,9 +36,30 @@ export interface PdfTheme {
     pillBg: string;
     meterDotInactive: string;
     qrCardBg: string;
+    /** Text drawn on `accent`; white when absent. */
+    onAccent?: string;
+    /** Section-title rule in a `rule` section; `border` when absent. */
+    rule?: string;
   };
   typography: {
     fontFamily: string;
+    /** Faces that differ from `fontFamily`, by role. */
+    families?: {
+      logo?: string;
+      display?: string;
+      title?: string;
+      summary?: string;
+      entryTitle?: string;
+      list?: string;
+      /** Periods and contact labels. */
+      mono?: string;
+    };
+    /** In em, as the CSS states it. */
+    letterSpacing?: { display?: number; title?: number; entryTitle?: number; label?: number };
+    headingWeight?: number;
+    subheadingWeight?: number;
+    summaryLineHeight?: number;
+    nameLineHeight?: number;
     sizes: {
       note: number;
       role: number;
@@ -27,6 +71,13 @@ export interface PdfTheme {
       lgSidebar: number;
       logo: number;
       xl: number;
+      /** Set only by templates that size these apart from their neighbours. */
+      summary?: number;
+      subheading?: number;
+      period?: number;
+      contactLabel?: number;
+      meterLabel?: number;
+      pill?: number;
     };
     weights: {
       regular: number;
@@ -58,8 +109,19 @@ export interface PdfTheme {
     sideColumnFlex: number;
     cardPadding: number;
     sectionGap: number;
+    /** Inset of a tinted sidebar column; comes out of its text width. */
+    sidebarPadding?: number;
+    sidebarBg?: string;
+    /** Hairline this far left of the side column's text: .sidebar border-left. */
+    sidebarRule?: number;
+    /** QR codes lead the side column, as on screen. */
   };
   components: {
+    inlineContacts?: boolean;
+    techFirst?: boolean;
+    titleUppercase?: boolean;
+    /** Reserved width for section headings beside the content, including the gap. */
+    titleColumn?: number;
     logoSize: number;
     sectionDotSize: number;
     sectionTitleGap: number;
@@ -75,6 +137,8 @@ export interface PdfTheme {
     timelineContentPaddingX: number;
     listIndent: number;
     listItemGap: number;
+    /** The bullet sits inside `listIndent`, as a CSS marker does inside the list's padding. */
+    listMarkerInIndent?: boolean;
     contactRowGap: number;
     contactLabelGap: number;
     meterListRowGap: number;
@@ -85,11 +149,48 @@ export interface PdfTheme {
     pillGap: number;
     pillPaddingY: number;
     pillPaddingX: number;
+    /** Height when the marker is not a circle; `sectionDotSize` stays its width. */
+    sectionDotHeight?: number;
+    sectionDotRadius?: number;
+    /** Degrees; 45 turns a square marker into a diamond. */
+    sectionDotRotation?: number;
+    hideInitials?: boolean;
+    hideQrCodes?: boolean;
+    sectionRuleWidth?: number;
+    sectionRuleGap?: number;
+    meterDotHeight?: number;
+    meterDotRadius?: number;
+    pillRadius?: number;
+    /** Chip drawn as a bottom border only (`pillBorderColor`), not a box. */
+    pillUnderline?: boolean;
+    pillBorderColor?: string;
+    pillTextColor?: string;
+    /** Space under a section title; `spacing.spaceSm` when absent. */
+    sectionTitleSpacing?: number;
+    /** Hairline under every entry but the last, with the padding above it. */
+    timelineDividerWidth?: number;
+    timelineContentPaddingBottom?: number;
+    /** Period in its own column left of the entry, instead of above it. */
+    timelinePeriodWidth?: number;
+    timelinePeriodGap?: number;
+    timelinePeriodPaddingTop?: number;
+    /** Summary and GDPR clause ragged right, not justified/centred. */
+    proseLeft?: boolean;
+    contactLinkAsText?: boolean;
+    contactLabelUppercase?: boolean;
+    listMarkerAccent?: boolean;
+    titleColor?: string;
+    qrRadius?: number;
   };
   header?: {
     backgroundColor?: string;
     textColor?: string;
     roleColor?: string;
+    /** The role takes the accent the user chose, as `var(--accent-dark)` does on screen. */
+    roleAccent?: boolean;
+    roleWeight?: number;
+    /** In em, like `typography.letterSpacing`. */
+    roleSpacing?: number;
     logoBackgroundColor?: string;
     logoTextColor?: string;
     logoBorderColor?: string;
@@ -100,6 +201,15 @@ export interface PdfTheme {
     paddingBottom?: number;
     borderBottomColor?: string;
     borderBottomWidth?: number;
+    marginBottom?: number;
+    logoRight?: boolean;
+    logoLayers?: "rings" | "offset";
+    /** Offset of the accent square behind the logo. */
+    logoShadow?: number;
+    /** Inner ring of the logo: its inset and colour. */
+    logoRing?: { inset: number; color: string };
+    accentBar?: { width: number; height: number };
+    grid?: { size: number; color: string };
   };
 }
 

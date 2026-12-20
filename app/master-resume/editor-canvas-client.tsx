@@ -25,6 +25,7 @@ import { StatePill } from "../components/design-system/primitives";
 import ImportCvBanner from "./import-cv-banner";
 import ImportReviewModal from "./import-review-modal";
 import { shouldClearLocalDraft } from "./local-draft-policy";
+import type { MouseEvent } from "react";
 import type { ImportedResumeSections, ResumeImportResult } from "../lib/resume-import/parse-resume-file";
 import { mergeImportedResume } from "../lib/resume-import/merge-imported-resume";
 import EditorSectionNav, { type EditorNavGroup } from "./editor-section-nav";
@@ -32,12 +33,15 @@ import { computeResumeCompletion } from "./resume-completion";
 import { buildQrMatrix, clampQrSize, QR_CODE_LIMITS } from "../lib/qr-code";
 import {
   DEFAULT_RESUME_STYLE,
+  RESUME_TEMPLATES,
+  switchResumeTemplate,
   type ResumeDensity,
   type ResumeStyleSettings,
   type ResumeTextSize,
   type ResumeVisualTemplate,
 } from "../lib/resume-style";
 import { useAppI18n } from "../components/app-i18n-provider";
+import { ResumeColumnsControl } from "../components/resume-columns-control";
 import { formatAppMessage } from "../i18n/locale";
 import type { ParallelCollection, ParityIssue, StructuralOp } from "../lib/resume-language-parity";
 
@@ -56,7 +60,7 @@ const DENSITY_OPTIONS: Array<{ value: ResumeDensity; label: string }> = [
 const STYLE_DETAIL_TOGGLES: Array<{ key: keyof Pick<ResumeStyleSettings, "sectionDividers" | "headerPhoto" | "liveLinkQr">; label: string }> = [
   { key: "sectionDividers", label: "Section dividers" },
   { key: "headerPhoto", label: "Initials badge in header" },
-  { key: "liveLinkQr", label: "QR code to the live link" },
+  { key: "liveLinkQr", label: "Show all QR codes" },
 ];
 import { KeyedEditorError, useMultiLocaleResumeDocuments } from "./use-multi-locale-resume-documents";
 import type { EditorFailureMessage } from "./locale-save-plan";
@@ -83,10 +87,7 @@ const STANDARD_GDPR_CLAUSE_EN =
   "I hereby give consent for my personal data included in this document to be processed for the purposes of the current recruitment process.";
 
 const EDITOR_STYLES: Array<{ code: ResumeEditorStyle; label: string }> = [
-  { code: "sample-two-column", label: "Basic" },
-  { code: "signal-grid", label: "Signal Grid" },
-  { code: "atelier-noir", label: "Atelier Noir" },
-  { code: "terminal-stack", label: "Terminal Stack" },
+  ...RESUME_TEMPLATES.map((template) => ({ code: template.id, label: template.name })),
   { code: "empty", label: "YAML source" },
 ];
 
@@ -582,16 +583,13 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
     return openEntryKey === null ? index === 0 : openEntryKey === `${field}:${index}`;
   }
 
-  function handleEntryToggle(field: string, index: number, open: boolean) {
+  function handleEntryActivation(event: MouseEvent<HTMLElement>, field: string, index: number) {
+    // Let React own the open state. A native toggle is deferred and can restore
+    // an older selection after a later action (like adding a new entry).
+    // Mouse and keyboard activations both dispatch a click on <summary>.
+    event.preventDefault();
     const key = `${field}:${index}`;
-    if (open) {
-      setOpenEntryKey(key);
-      return;
-    }
-    // Opening a card makes React close its sibling, which fires this handler a
-    // second time with open=false. Only the card that is actually the open one
-    // may clear the state, otherwise that echo would undo the new selection.
-    setOpenEntryKey((current) => (current === key || (current === null && index === 0) ? "" : current));
+    setOpenEntryKey((current) => (current === key || (current === null && index === 0) ? "" : key));
   }
 
   // Restrained motion (epic #190): the collapse plays before the structural op is applied; the class
@@ -628,7 +626,8 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
     previewedResume.current = resume;
     if (editorTab !== "human" || sidePanelTab !== "preview") return;
     const timer = window.setTimeout(() => {
-      const block = document.querySelector<HTMLElement>(`.resume-editor-preview .resume-section--${activeSectionId}`);
+      const sheet = document.querySelector<HTMLIFrameElement>(".resume-editor-preview-frame iframe")?.contentDocument;
+      const block = sheet?.querySelector<HTMLElement>(`.resume-section--${activeSectionId}`);
       if (!block) return;
       block.classList.remove("is-changed");
       void block.offsetWidth;
@@ -639,6 +638,11 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
 
   // One removal at a time: a double click must not apply the same index twice while the collapse plays.
   const removingRef = useRef(false);
+  // The op runs after an await (confirm, collapse); this render's copy would apply it to stale buffers.
+  const latestApplyStructuralOp = useRef(applyStructuralOp);
+  useLayoutEffect(() => {
+    latestApplyStructuralOp.current = applyStructuralOp;
+  });
   async function removeArrayItem(field: ParallelCollection, index: number, source?: HTMLElement) {
     if (removingRef.current) return;
     removingRef.current = true;
@@ -647,7 +651,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
       const losses = structuralOpLosses(op);
       if (losses.length && !(await confirm(formatAppMessage(editorText("Removing this entry also removes its text in {locales}. Continue?"), { locales: lostIn(losses) })))) return;
       await collapseEntry(source?.closest<HTMLElement>("details") ?? source?.parentElement ?? null);
-      applyStructuralOp(op);
+      latestApplyStructuralOp.current(op);
     } finally {
       removingRef.current = false;
     }
@@ -937,10 +941,9 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                       <details
                         className={`resume-human-editor__card resume-human-editor__card--collapsible ${anotherDefaultSelected ? "resume-human-editor__card--muted" : ""}`}
                         open={isEntryOpen("summary", index)}
-                        onToggle={(event) => handleEntryToggle("summary", index, event.currentTarget.open)}
                         key={`summary-${index}`}
                       >
-                        <summary>
+                        <summary onClick={(event) => handleEntryActivation(event, "summary", index)}>
                           <span className="resume-human-editor__card-title">{item.position || editorText("Untitled summary")}</span>
                           <span className="resume-human-editor__card-meta">{cardMeta([item.default ? editorText("Default") : null])}</span>
                         </summary>
@@ -1144,10 +1147,9 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                     <details
                       className="resume-human-editor__card resume-human-editor__card--collapsible"
                       open={isEntryOpen("experience", index)}
-                      onToggle={(event) => handleEntryToggle("experience", index, event.currentTarget.open)}
                       key={`experience-${index}`}
                     >
-                      <summary>
+                      <summary onClick={(event) => handleEntryActivation(event, "experience", index)}>
                         <span className="resume-human-editor__card-title">{item.role || editorText("Untitled role")}</span>
                         <span className="resume-human-editor__card-meta">{cardMeta([item.company, item.period])}</span>
                       </summary>
@@ -1192,10 +1194,9 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                     <details
                       className="resume-human-editor__card resume-human-editor__card--collapsible"
                       open={isEntryOpen("education", index)}
-                      onToggle={(event) => handleEntryToggle("education", index, event.currentTarget.open)}
                       key={`education-${index}`}
                     >
-                      <summary>
+                      <summary onClick={(event) => handleEntryActivation(event, "education", index)}>
                         <span className="resume-human-editor__card-title">{item.school || editorText("Untitled school")}</span>
                         <span className="resume-human-editor__card-meta">{cardMeta([item.degree, item.period])}</span>
                       </summary>
@@ -1770,7 +1771,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                       const nextStyle = event.target.value as ResumeEditorStyle;
                       setSelectedStyle(nextStyle);
                       if (nextStyle !== "empty") {
-                        setCvStyle({ ...cvStyle, template: nextStyle as ResumeVisualTemplate });
+                        setCvStyle(switchResumeTemplate(cvStyle, nextStyle as ResumeVisualTemplate));
                       }
                     }}
                   >
@@ -1781,6 +1782,15 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                     ))}
                   </select>
                 </label>
+
+                <div className="resume-editor-style-group">
+                  <span className="resume-editor-style-group__label">{editorText("CV layout")}</span>
+                  <ResumeColumnsControl
+                    className="resume-editor-segmented"
+                    value={cvStyle.columns}
+                    onChange={(columns) => setCvStyle({ ...cvStyle, columns })}
+                  />
+                </div>
 
                 <label className="resume-editor-style-select">
                   {editorText("Primary color")}

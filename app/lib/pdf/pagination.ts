@@ -48,18 +48,19 @@ export function estimateTextHeight(
   fontSize: number,
   lineHeight: number,
   width: number,
+  family?: string,
 ): number {
   const lines = text.split("\n").reduce((total, logical) => {
     const longestWord = logical
       .split(/\s+/)
-      .reduce((widest, word) => Math.max(widest, measureText(word, fontSize, true)), 0);
+      .reduce((widest, word) => Math.max(widest, measureText(word, fontSize, true, family)), 0);
 
     // A word wider than the column cannot be broken with hyphenation off, so it
     // overflows sideways rather than adding lines; half the column is a floor
     // that keeps the division meaningful instead of exploding.
     const usable = Math.max(width - longestWord, width / 2);
 
-    return total + Math.max(1, Math.ceil(measureText(logical, fontSize, true) / usable));
+    return total + Math.max(1, Math.ceil(measureText(logical, fontSize, true, family) / usable));
   }, 0);
 
   return lines * fontSize * lineHeight;
@@ -79,6 +80,8 @@ export function estimateTextHeight(
 export type PdfTimelineBlock = {
   text: string;
   fontSize: number;
+  fontFamily?: string;
+  letterSpacing?: number;
   fontWeight?: number;
   color?: string;
   marginTop?: number;
@@ -90,6 +93,13 @@ export type PdfTimelineBlock = {
 /** The marker PdfTimelineBlocks draws in front of a bullet row. */
 export const BULLET = "•";
 
+/** The period's own column and the gap after it; 0 when it sits above the entry. */
+function periodColumnWidth(theme: PdfTheme): number {
+  const { timelinePeriodWidth, timelinePeriodGap } = theme.components;
+
+  return timelinePeriodWidth ? timelinePeriodWidth + (timelinePeriodGap ?? 0) : 0;
+}
+
 /** The width text actually gets inside a main-column timeline entry. */
 function entryContentWidth(theme: PdfTheme): number {
   const { components } = theme;
@@ -98,6 +108,7 @@ function entryContentWidth(theme: PdfTheme): number {
     mainColumnWidth(theme) -
     2 * theme.layout.cardPadding -
     components.timelineRailWidth -
+    periodColumnWidth(theme) -
     2 * components.timelineContentPaddingX
   );
 }
@@ -106,11 +117,12 @@ function entryContentWidth(theme: PdfTheme): number {
 function blockTextWidth(theme: PdfTheme, block: PdfTimelineBlock): number {
   const { components } = theme;
   if (!block.bullet) return entryContentWidth(theme);
+  if (components.listMarkerInIndent) return entryContentWidth(theme) - components.listIndent;
 
   return (
     entryContentWidth(theme) -
     components.listIndent -
-    measureText(BULLET, block.fontSize) -
+    measureText(BULLET, block.fontSize, false, block.fontFamily ?? theme.typography.fontFamily) -
     components.listItemGap
   );
 }
@@ -124,8 +136,18 @@ export function sectionTitleHeight(theme: PdfTheme, sidebar = false): number {
   const size = sidebar ? typography.sizes.lgSidebar : typography.sizes.lg;
   const textBox =
     size * typography.lineHeightHeading + opticalCentringMargin(size, typography.lineHeightHeading);
+  const spacingBelow = components.sectionTitleSpacing ?? spacing.spaceSm;
 
-  return Math.max(components.sectionDotSize, textBox) + spacing.spaceSm;
+  const marker = components.sectionDotHeight ?? components.sectionDotSize;
+
+  return Math.max(marker, textBox) + spacingBelow + sectionRuleHeight(theme);
+}
+
+/** What a `rule` section adds under its title: the hairline and the gap above it. */
+export function sectionRuleHeight(theme: PdfTheme): number {
+  if (theme.variant?.section !== "rule") return 0;
+
+  return (theme.components.sectionRuleWidth ?? 0) + (theme.components.sectionRuleGap ?? 0);
 }
 
 /** Tallest a node may be and still be guaranteed a whole page to itself. */
@@ -141,13 +163,20 @@ export function pageContentHeight(theme: PdfTheme): number {
  * block carries. Those margins are small individually (a bullet's is 2.5pt) and
  * decisive in bulk: 37 of them are 90pt, which is most of the 38pt by which the
  * old estimate came in under a real entry that then overflowed its page.
+ *
+ * `isLast` follows PdfTimelineItem: the last entry has no divider under it and
+ * no gap after it.
  */
-export function estimateTimelineEntryHeight(theme: PdfTheme, blocks: PdfTimelineBlock[]): number {
+export function estimateTimelineEntryHeight(
+  theme: PdfTheme,
+  blocks: PdfTimelineBlock[],
+  isLast = false,
+): number {
   const { components, typography } = theme;
 
   const period = Math.max(
     components.timelinePeriodMinHeight,
-    typography.sizes.base * typography.lineHeight,
+    (typography.sizes.period ?? typography.sizes.base) * typography.lineHeight,
   );
   // Optional fields arrive as empty strings; PdfTimelineBlocks skips them, and
   // counting them as a line each would push a whole section onto a new page for
@@ -164,17 +193,24 @@ export function estimateTimelineEntryHeight(theme: PdfTheme, blocks: PdfTimeline
           block.fontSize,
           typography.lineHeight,
           blockTextWidth(theme, block),
+          block.fontFamily ?? typography.fontFamily,
         ),
       0,
     );
 
-  return (
-    period +
-    components.timelineItemGap +
-    2 * components.timelineContentPaddingY +
-    content +
-    components.timelineGap
-  );
+  const divider = isLast ? 0 : (components.timelineDividerWidth ?? 0);
+  // Under a divider the bottom padding replaces the vertical one, not adds to it.
+  const paddingBottom = divider
+    ? (components.timelineContentPaddingBottom ?? 0)
+    : components.timelineContentPaddingY;
+
+  const box = components.timelineContentPaddingY + paddingBottom + divider + content;
+  const gap = isLast ? 0 : components.timelineGap;
+  // Beside the entry the period adds height only when it is the taller of the
+  // two; a date range wraps to two lines in its column.
+  if (components.timelinePeriodWidth) return Math.max(2 * period, box) + gap;
+
+  return period + components.timelineItemGap + box + gap;
 }
 
 export type CardPagination = {
@@ -193,8 +229,8 @@ export type CardPagination = {
 /**
  * How a card holding one indivisible-looking run of content should paginate.
  *
- * The schema caps neither the length of a summary nor the number of skills,
- * languages, tech-stack entries or interests, so any of those cards can exceed a
+ * The schema caps neither the length of a summary nor the number of
+ * tech-stack entries or interests, so any of those cards can exceed a
  * page. Passing the estimated content height here keeps the printed result
  * unchanged for every CV that fits — the case that is not a bug — and only
  * unlocks splitting for the one that cannot.
@@ -217,58 +253,73 @@ export function estimateMeterListHeight(
 ): number {
   const { components, typography } = theme;
   const width = sidebarTextWidth(theme);
+  const nameSize = typography.sizes.meterLabel ?? typography.sizes.base;
+  const family = typography.fontFamily;
 
   return items.reduce((total, item) => {
     const label =
-      estimateTextHeight(item.name, typography.sizes.base, typography.lineHeightTight, width) +
+      estimateTextHeight(item.name, nameSize, typography.lineHeightTight, width, family) +
       (item.note
-        ? estimateTextHeight(item.note, typography.sizes.note, typography.lineHeightTight, width)
+        ? estimateTextHeight(item.note, typography.sizes.note, typography.lineHeightTight, width, family)
         : 0);
 
     return (
       total +
       label +
       components.meterItemGap +
-      components.meterDotSize +
+      (components.meterDotHeight ?? components.meterDotSize) +
       components.meterListRowGap
     );
   }, 0);
 }
 
+/** Width of a chip's border, box or underline: .pill-list li is 1px on the web. */
+export const PILL_BORDER_PT = 0.625;
+
 /** The same, for a sidebar .pill-list (tech stack, interests). */
 export function estimatePillListHeight(theme: PdfTheme, items: string[]): number {
   const { components, typography } = theme;
-  const width = sidebarTextWidth(theme) - 2 * components.pillPaddingX;
+  // react-pdf counts a border in the box, so it takes height and width too.
+  const border = components.pillBorderColor ? PILL_BORDER_PT : 0;
+  const sides = components.pillUnderline ? 0 : 2 * border;
+  const width = sidebarTextWidth(theme) - 2 * components.pillPaddingX - sides;
+  const borderHeight = components.pillUnderline ? border : sides;
 
   return items.reduce(
     (total, item) =>
       total +
-      estimateTextHeight(item, typography.sizes.base, typography.lineHeight, width) +
+      estimateTextHeight(item, typography.sizes.pill ?? typography.sizes.base, typography.lineHeight, width, typography.fontFamily) +
+      borderHeight +
       2 * components.pillPaddingY +
       components.pillGap,
     0,
   );
 }
 
-/**
- * Height of a sidebar .qr-list. Each card is the QR's own size (already in
- * points, see PX_TO_PT) plus its padding and one optional caption line —
- * mirrors .qr-card's fixed-size image, so unlike text-only sidebar lists this
- * is not a wrapping row.
- */
+export const QR_BORDER_PT = 1;
+
+export function qrInnerWidth(theme: PdfTheme, count = 1): number {
+  const across = theme.variant?.layout === "single-column" ? Math.max(1, count) : 1;
+  const cell = (sidebarTextWidth(theme) - (across - 1) * theme.spacing.spaceSm) / across;
+  return cell - 2 * (theme.spacing.spaceSm + QR_BORDER_PT);
+}
+
+/** Includes the frame, inset and wrapped caption of each fitted code. */
 export function estimateQrListHeight(
   theme: PdfTheme,
   items: { label: string; qrSize: number }[],
 ): number {
   const { spacing, typography } = theme;
-  const width = sidebarTextWidth(theme) - 2 * spacing.spaceSm;
+  const row = theme.variant?.layout === "single-column";
+  const width = qrInnerWidth(theme, items.length);
 
   return items.reduce((total, item) => {
     const caption = item.label
-      ? spacing.spaceXs + estimateTextHeight(item.label, typography.sizes.note, typography.lineHeightTight, width)
+      ? spacing.spaceXs + estimateTextHeight(item.label, typography.sizes.note, typography.lineHeightTight, row ? item.qrSize : width, typography.fontFamily)
       : 0;
 
-    return total + item.qrSize + 2 * spacing.spaceSm + caption + spacing.spaceSm;
+    const height = item.qrSize + 2 * (spacing.spaceSm + QR_BORDER_PT) + caption;
+    return row ? Math.max(total, height) : total + height + spacing.spaceSm;
   }, 0);
 }
 
@@ -278,9 +329,8 @@ export type TimelinePagination = {
   /**
    * Whether the title may be bound to the first entry. False when that entry is
    * itself allowed to split — binding it would put an oversized node inside a
-   * `wrap={false}` one, which is the case that draws content off the sheet. A
-   * section whose very first entry is longer than a page can still strand its
-   * heading; losing the entry's tail is the worse of the two.
+   * `wrap={false}` one, which is the case that draws content off the sheet. The
+   * heading reserves introductory lines separately for a splittable first entry.
    */
   keepTitleWithFirstEntry: boolean;
 };
@@ -295,14 +345,45 @@ export function planTimelineSection(
   sidebar = false,
 ): TimelinePagination {
   const limit = pageContentHeight(theme);
-  const heights = entries.map((blocks) => estimateTimelineEntryHeight(theme, blocks));
+  const heights = entries.map((blocks, index) =>
+    estimateTimelineEntryHeight(theme, blocks, index === entries.length - 1),
+  );
 
-  return {
-    allowSplit: heights.map((height) => height > limit),
-    // The bound node is title *plus* first entry, so the title's own height has
-    // to come out of the budget. An entry that fits a page on its own can still
-    // overflow once the heading rides along, and that node is not splittable.
-    keepTitleWithFirstEntry:
-      heights.length === 0 || heights[0] + sectionTitleHeight(theme, sidebar) <= limit,
-  };
+  // A first entry that fits only without its heading must be splittable,
+  // otherwise react-pdf moves the entire entry and strands the heading.
+  const allowSplit = heights.map((height, index) =>
+    height + (index === 0 ? sectionTitleHeight(theme, sidebar) : 0) > limit,
+  );
+  return { allowSplit, keepTitleWithFirstEntry: !allowSplit[0] };
+}
+
+/** Keep ordinary bullet rows together. An unbounded highlight must still be able to split. */
+export function canSplitBullet(theme: PdfTheme, block: PdfTimelineBlock): boolean {
+  const height = estimateTextHeight(
+    block.text, block.fontSize, theme.typography.lineHeight, blockTextWidth(theme, block),
+    block.fontFamily ?? theme.typography.fontFamily,
+  );
+  return height + (block.marginTop ?? 0) + (block.marginBottom ?? 0) > pageContentHeight(theme);
+}
+
+/** For unbound titles reserve the beginning of the entry, never its entire unbounded text. */
+export function sectionLeadHeight(theme: PdfTheme, sidebar: boolean): number {
+  const { typography, components } = theme;
+  if (sidebar) return 2 * (typography.sizes.base * typography.lineHeight + components.meterItemGap +
+    (components.meterDotHeight ?? components.meterDotSize) + components.meterListRowGap);
+  return components.timelinePeriodMinHeight + components.timelineContentPaddingY +
+    2 * components.timelineItemGap + (typography.sizes.md + typography.sizes.base) * typography.lineHeight;
+}
+
+/** In stacked sidebars, use spare space for long lists. The Basic grid flows in rows. */
+export function planMeterList(theme: PdfTheme, items: { name: string; note?: string }[]) {
+  const heights = items.map(item => estimateMeterListHeight(theme, [item]));
+  const total = heights.reduce((sum, height) => sum + height, 0);
+  const limit = pageContentHeight(theme) / 3;
+  const groupRows = theme.variant?.meterList === "column" && items.length >= 4 &&
+    total > limit && heights.every(height => height < limit);
+  const pagination = groupRows
+    ? { wrap: true, keepTitleWithFirstChild: false, leadHeight: heights[0] + heights[1] }
+    : planCard(theme, total, true);
+  return { groupRows, pagination };
 }

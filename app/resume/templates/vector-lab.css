@@ -1,0 +1,70 @@
+/* Vector Lab · Data science and machine learning */
+.resume-view-page.resume-template--vector-lab {
+  --name: 54px;
+  --side: 30%;
+  --gap: 29px;
+  --section: var(--mono);
+  --ls: -0.025em;
+  --label: 15px;
+  --caps: none;
+  --text: #241c3d;
+  & .resume .hero {
+    border: none;
+    background-color: var(--wash);
+    background-image: radial-gradient(#69579c33 1.1px, transparent 1.1px);
+    background-size: 14px 14px;
+    padding: 38px 26px;
+    margin-top: 0;
+    border-radius: 0 0 24px 24px;
+  }
+  & .hero__title {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+  & .logo-circle {
+    border-radius: 50% 50% 50% 0;
+    background: var(--ink);
+    color: white;
+    box-shadow: -9px 8px 0 #b5a2e3;
+    font-family: var(--mono);
+  }
+  & .layout {
+    counter-reset: lab;
+  }
+  & .resume-section {
+    counter-increment: lab;
+  }
+  & .section-title:before {
+    content: counter(lab, decimal-leading-zero);
+    font: 600 12px var(--mono);
+    padding: 3px 5px;
+    background: var(--ink);
+    color: white;
+    border-radius: 4px;
+  }
+  & .sidebar {
+    border-right: 1px solid var(--border);
+    padding-right: 22px;
+  }
+  & .meter-item {
+    flex-direction: column;
+    align-items: start;
+    gap: 8px;
+  }
+  & .meter {
+    width: 100%;
+    gap: 3px;
+  }
+  & .meter__dot {
+    flex: 1;
+    height: 5px;
+  }
+  & .pill-list li {
+    font-family: var(--mono);
+    border-radius: 0;
+  }
+  & .timeline-item__period {
+    font: 500 0.85em var(--mono);
+    color: var(--ink);
+  }
+}

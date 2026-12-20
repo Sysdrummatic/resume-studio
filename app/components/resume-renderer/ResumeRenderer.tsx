@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useContext, useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, Download, FileText } from "lucide-react";
 import { StatusToast, useStatusToast } from "../status-toast";
 import ResumeBadges from "../resume-badges";
@@ -8,15 +9,18 @@ import ResumeLanguageSwitcher from "../resume-language-switcher";
 import type { ResumeLanguageOption } from "../resume-language-switcher";
 import type { ResumeDocument, ResumeLocale } from "../../lib/resume-schema";
 import { getDefaultSummary, normalizeResumeDocument, resumeFullName } from "../../lib/resume-schema";
+import { SheetPages } from "./SheetPages";
+import { A4SheetToolbarContext, SheetPagesContext } from "./a4-sheet-context";
 import BulletText from "./BulletText";
 import QrCodeSvg, { QrCodeLink } from "./QrCodeSvg";
 import { sanitizeExternalHref } from "../../lib/safe-url";
 import {
-  DEFAULT_RESUME_STYLE,
+  normalizeResumeStyle,
   resumeStyleCssVariables,
   resumeStyleDataAttributes,
   type ResumeStyleSettings,
   type ResumeVisualTemplate,
+  usesBrowserPrint,
 } from "../../lib/resume-style";
 import {
   buildResumeRenderConfig,
@@ -28,6 +32,7 @@ import {
   type ResumeRendererLabels,
 } from "./build-resume-render-model";
 import "../../resume/resume.css";
+import "../../resume/templates/index.css";
 
 type Props = {
   locale: ResumeLocale;
@@ -103,8 +108,8 @@ function ResumeActionButton({
         className={className}
         href={action.href}
         download={action.download}
-        rel={isExternalLink(action.href) ? "noreferrer noopener" : undefined}
-        target={isExternalLink(action.href) ? "_blank" : undefined}
+        rel={action.newTab || isExternalLink(action.href) ? "noreferrer noopener" : undefined}
+        target={action.newTab || isExternalLink(action.href) ? "_blank" : undefined}
         title={title}
       >
         <span className="hero__export-button-icon" aria-hidden="true">{icon}</span>
@@ -221,7 +226,7 @@ export default function ResumeRenderer({
   actions,
   scrollContainerRef,
   embedded = false,
-  cvStyle = DEFAULT_RESUME_STYLE,
+  cvStyle: suppliedStyle,
   template,
 }: Props) {
   const resume = normalizeResumeDocument(sourceResume, "");
@@ -238,16 +243,17 @@ export default function ResumeRenderer({
       actions,
     },
   });
+  const sheetMode = useContext(SheetPagesContext);
+  const sheetToolbar = useContext(A4SheetToolbarContext);
   const { toast, showToast, closeToast } = useStatusToast();
-  const [heroDocked, setHeroDocked] = useState(false);
   const [busyAction, setBusyAction] = useState<"pdf" | "ats" | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
   const defaultSummary = getDefaultSummary(resume.summary);
   const role = getResumeHeroRole(resume, roleOverride);
   const visibleLanguages = config.chrome.languages || [];
   const isEmbedded = Boolean(scrollContainerRef) || embedded;
-  const NameHeading = mode === "public" && !isEmbedded ? "h1" : "h2";
-  const allowStickyHero = (config.mode === "public" || Boolean(scrollContainerRef)) && config.chrome.visible;
+  const isPublicPage = mode === "public" && !isEmbedded;
+  const NameHeading = isPublicPage ? "h1" : "h2";
+  const cvStyle = suppliedStyle ?? normalizeResumeStyle({ template });
   const selectedTemplate = template || cvStyle.template;
   const templateClassName = selectedTemplate === "sample-two-column" ? "resume-template--sample-two-column" : `resume-template--${selectedTemplate}`;
   const rootClassName = [
@@ -255,6 +261,7 @@ export default function ResumeRenderer({
     "resume-renderer",
     templateClassName,
     "resume-theme--cv-basic-dot",
+    "resume-print-faithful",
     `resume-render-mode--${config.mode}`,
     config.mode === "editor" || config.mode === "preview" ? "resume-editor-basic" : "",
     !config.chrome.visible ? "resume-editor-basic--plain resume-renderer--plain" : "",
@@ -262,50 +269,6 @@ export default function ResumeRenderer({
   ]
     .filter(Boolean)
     .join(" ");
-
-  useEffect(() => {
-    if (!allowStickyHero) {
-      setHeroDocked(false);
-      return;
-    }
-
-    const container = scrollContainerRef?.current ?? null;
-
-    const updateHeroShadow = () => {
-      const hero = rootRef.current?.querySelector<HTMLElement>(".hero");
-      if (!hero) return;
-
-      let isDocked: boolean;
-      if (container) {
-        const containerTop = container.getBoundingClientRect().top;
-        const heroTop = hero.getBoundingClientRect().top;
-        isDocked = container.scrollTop > 0 && heroTop <= containerTop + 1;
-      } else {
-        const appHeaderHeight =
-          parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--app-header-height")) || 0;
-        isDocked = window.scrollY > 0 && hero.getBoundingClientRect().top <= appHeaderHeight + 1;
-      }
-      setHeroDocked(isDocked);
-    };
-
-    updateHeroShadow();
-
-    if (container) {
-      container.addEventListener("scroll", updateHeroShadow, { passive: true });
-    } else {
-      window.addEventListener("scroll", updateHeroShadow, { passive: true });
-      window.addEventListener("resize", updateHeroShadow);
-    }
-
-    return () => {
-      if (container) {
-        container.removeEventListener("scroll", updateHeroShadow);
-      } else {
-        window.removeEventListener("scroll", updateHeroShadow);
-        window.removeEventListener("resize", updateHeroShadow);
-      }
-    };
-  }, [allowStickyHero, scrollContainerRef]);
 
   async function runAction(kind: "pdf" | "ats") {
     const action = config.chrome.actions?.[kind];
@@ -324,16 +287,71 @@ export default function ResumeRenderer({
     }
   }
 
-  return (
-    <div className={rootClassName} ref={rootRef} style={resumeStyleCssVariables(cvStyle) as CSSProperties}>
-      <StatusToast toast={toast} onClose={closeToast} />
+  const actionsBar = (
+    <div className="hero__actions">
+      <div className="hero__language">
+        <ResumeLanguageSwitcher
+          languages={visibleLanguages}
+          activeLocale={config.chrome.activeLocale}
+          ariaLabel={rendererLabels.languageSwitcher}
+          isBusy={Boolean(config.chrome.isBusy)}
+          onSelect={onLanguageSelect}
+        />
+      </div>
 
+      <ResumeBadges
+        // A visitor of the LiveCV link needs no "Public" badge; the owner's previews keep it.
+        status={isPublicPage && status === "public" ? null : status}
+        aiGenerated={Boolean(config.chrome.aiGenerated)}
+        labels={{
+          public: rendererLabels.publicBadge,
+          draft: rendererLabels.draftBadge,
+          aiGenerated: rendererLabels.aiGeneratedBadge,
+        }}
+      />
+
+      {config.chrome.actions?.pdf || config.chrome.actions?.ats ? (
+        <div className="hero__export-group">
+          <div className="hero__export-actions" aria-label="Resume export actions">
+            {config.chrome.actions?.pdf ? (
+              <ResumeActionButton
+                action={config.chrome.actions.pdf}
+                kind="pdf"
+                isBusy={busyAction === "pdf"}
+                onRun={() => runAction("pdf")}
+              />
+            ) : null}
+            {config.chrome.actions?.atsMenu?.length ? (
+              <AtsExportDropdown
+                label={config.chrome.actions.ats?.label || rendererLabels.atsAction}
+                items={config.chrome.actions.atsMenu}
+              />
+            ) : config.chrome.actions?.ats ? (
+              <ResumeActionButton
+                action={config.chrome.actions.ats}
+                kind="ats"
+                isBusy={busyAction === "ats"}
+                onRun={() => runAction("ats")}
+              />
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+
+  // The controls are portal chrome, not part of the CV: they sit outside the template root, so no
+  // template styles them. Inside an A4 sheet they also leave the scaled document.
+  const toolbar = config.chrome.visible ? <div className="resume-toolbar">{actionsBar}</div> : null;
+
+  const documentView = (
+    <div className={rootClassName} style={resumeStyleCssVariables(cvStyle) as CSSProperties}>
       {/* Style variants scale the token values inherited from the root above.
           They must sit on a descendant: `--x: calc(var(--x) * k)` on the same
           element is a cycle, on a child it reads the inherited value. That keeps
           resume.css's base block the single value the PDF parity test reads. */}
       <div className="resume" {...resumeStyleDataAttributes(cvStyle)}>
-        <header className={`hero ${heroDocked ? "hero--scrolled" : ""}`}>
+        <header className="hero">
           <div className="hero__title">
             <div className="logo-circle">{resume.brand_initials || "CV"}</div>
             <div className="hero__identity">
@@ -341,58 +359,6 @@ export default function ResumeRenderer({
               {role ? <p>{role}</p> : null}
             </div>
           </div>
-
-          {config.chrome.visible ? (
-            <div className="hero__actions">
-              <div className="hero__language">
-                <ResumeLanguageSwitcher
-                  languages={visibleLanguages}
-                  activeLocale={config.chrome.activeLocale}
-                  ariaLabel={rendererLabels.languageSwitcher}
-                  isBusy={Boolean(config.chrome.isBusy)}
-                  onSelect={onLanguageSelect}
-                />
-              </div>
-
-              <ResumeBadges
-                status={config.chrome.status || "draft"}
-                aiGenerated={Boolean(config.chrome.aiGenerated)}
-                labels={{
-                  public: rendererLabels.publicBadge,
-                  draft: rendererLabels.draftBadge,
-                  aiGenerated: rendererLabels.aiGeneratedBadge,
-                }}
-              />
-
-              {config.chrome.actions?.pdf || config.chrome.actions?.ats ? (
-                <div className="hero__export-group">
-                  <div className="hero__export-actions" aria-label="Resume export actions">
-                    {config.chrome.actions?.pdf ? (
-                      <ResumeActionButton
-                        action={config.chrome.actions.pdf}
-                        kind="pdf"
-                        isBusy={busyAction === "pdf"}
-                        onRun={() => runAction("pdf")}
-                      />
-                    ) : null}
-                    {config.chrome.actions?.atsMenu?.length ? (
-                      <AtsExportDropdown
-                        label={config.chrome.actions.ats?.label || rendererLabels.atsAction}
-                        items={config.chrome.actions.atsMenu}
-                      />
-                    ) : config.chrome.actions?.ats ? (
-                      <ResumeActionButton
-                        action={config.chrome.actions.ats}
-                        kind="ats"
-                        isBusy={busyAction === "ats"}
-                        onRun={() => runAction("ats")}
-                      />
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
         </header>
 
         <main className="layout">
@@ -514,7 +480,7 @@ export default function ResumeRenderer({
               </dl>
             </section>
 
-            {resume.qr_codes.length > 0 ? (
+            {cvStyle.liveLinkQr && resume.qr_codes.length > 0 ? (
               <section className="card resume-section resume-section--qr-codes">
                 <div className="section-title">
                   <span className="section-dot"></span>
@@ -606,5 +572,17 @@ export default function ResumeRenderer({
         {resume.gdpr_clause ? <p className="gdpr-clause">{resume.gdpr_clause}</p> : null}
       </div>
     </div>
+  );
+
+  return (
+    <>
+      {toolbar && sheetToolbar ? createPortal(toolbar, sheetToolbar) : toolbar}
+      <StatusToast toast={toast} onClose={closeToast} />
+      {sheetMode && !usesBrowserPrint(selectedTemplate) ? (
+        <SheetPages editing={mode === "editor"} firstPageOnly={sheetMode === "first-page"} input={{ resume, locale, style: { ...cvStyle, template: selectedTemplate } }}>
+          {documentView}
+        </SheetPages>
+      ) : documentView}
+    </>
   );
 }

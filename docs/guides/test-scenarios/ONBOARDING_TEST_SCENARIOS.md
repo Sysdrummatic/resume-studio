@@ -124,6 +124,18 @@ Dane pozostają po cofnięciu, poprawki trafiają do podglądu, a pominięta sek
 nie dodaje pustego wpisu do CV. Pasek odpowiada aktualnej planszy; po cofnięciu
 może się zmniejszyć. Samo wypełnienie i podgląd nie tworzą publicznego CV.
 
+### U-02a — Dodawanie i rozwijanie wpisów [P1]
+
+1. Na planszy Doświadczenie przygotuj dwa wpisy. Rozwiń drugi i szybko kliknij
+   **Dodaj stanowisko** tylko raz.
+2. Otwórz poprzedni wpis klawiszem Enter i zwiń go Spacją.
+3. Powtórz dodawanie w Podsumowaniu i Wykształceniu, także w edytorze Experience
+   Base. W sekcji Kursy sprawdź prosty wiersz bez rozwijania.
+
+**Oczekiwany wynik:** jedna aktywacja przycisku dodaje dokładnie jeden wpis.
+Nowy wpis rozwijany pozostaje otwarty i można od razu edytować jego pola.
+Otwarcie innego wpisu zamyka poprzedni, a aktywny wpis można zwinąć.
+
 ### U-03 — Publikacja pierwszego CV i wysłanie linku [P0]
 
 **Warunek:** User A ma zapisane imię lub nazwisko oraz podsumowanie zawodowe.

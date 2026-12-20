@@ -101,9 +101,9 @@ export type Pose = {
   rotation: Vec3;
   size: Vec3;
   alpha: number;
-  /** 0 solid colour .. 1 printed sheet */
+  /** 0 unprinted .. 1 printed sheet */
   texture: number;
-  /** glowing edges of a brick */
+  /** tab visibility */
   edges: number;
   /** 0 indigo .. 1 teal */
   selected: number;
@@ -134,9 +134,9 @@ function track(keys: KeyInput[]): Key[] {
   return keys.map((key) => (previous = { ...previous, late: 0, ...key }));
 }
 
-export type ThingKind = "card" | "pick" | "sheet" | "snap" | "tile" | "frame" | "format";
+export type ThingKind = "card" | "pick" | "sheet" | "snap" | "tile" | "frame";
 /** what the front face shows: a plain CV file, one of the three LiveCVs, the browser window, a feature tile */
-export type Face = "doc" | "fe" | "pf" | "ai" | "web" | "tile" | "format" | "none";
+export type Face = "doc" | "fe" | "pf" | "ai" | "web" | "tile" | "none";
 
 export type Thing = {
   key: string;
@@ -157,42 +157,57 @@ export type Thing = {
   air: Vec3;
   airSpeed: Vec3;
   lastPosition?: Vec3;
+  /** 0 the sheet's own bent shape .. 1 pressed flat (in a browser window) */
+  flat?: number;
 };
 
 /* shapes */
-const YAW = 0.62;
 export const SHEET: Vec3 = [1.7, 2.4, 0.02];
-export const BRICK: Vec3 = [1.5, 2.6, 0.22];
 export const PAPER: Vec3 = [3, 4.24, 0.03];
-const lyingFlat = (yaw: number): Vec3 => [-Math.PI / 2, yaw, Math.PI / 2];
-const STACK_GAP = 0.34;
-const STACK_DIM = 0.36;
+export const STRIP: Vec3 = [2.4, 0.51, 0.012];
+const STACK_GAP = 0.061;
 const HERO = 3;
 const SWIRL_AXIS: [number, number] = [0, -1.5];
 const RING_RADIUS = 4.4;
 const RING_HEIGHTS = [-1.6, 0.3, 1.9];
-const LIVE_AT: Vec3 = [1.5, 0, 0.2];
-const LIVE_YAW = -0.3;
+const LIVE_AT: Vec3 = [1.21, 0, 0.44];
 const TILES_HIDDEN = 0.5;
+/* the opening fan spread over the space between the headline and the stage rail */
+const FAN_SPREAD = [2.05, 1.7] as const;
 export const TILE_RATIO = 264 / 512;
-const HOVER: Vec3[] = [
-  [-4.8, 1.7, -2.2], [-2.3, -1.5, 0.4], [-0.4, 2.1, -3.6], [2.3, 0.9, -1], [4.7, -1.3, -2.6], [0.9, -2.1, 1.1],
-  [-3.7, -0.3, -5.2], [3.4, 2.6, -5.5], [-1.6, 0.5, -7], [6.2, 1.5, -6.5], [-6.4, 2.5, -6], [1.3, -0.5, -8.5],
-];
+// A loose fan, front sheet nearest the camera. The plain files sit behind the three described CVs,
+// each deep enough that no two tilted sheets cut into each other (tests/landing-scene.test.mjs).
+const HOVER: Vec3[] = (
+  [
+    [-0.86, 0.09, -0.48], [1.07, 0.25, -0.8], [-1.96, -0.75, -1.6], [0.2, 0, 0.76],
+    [2.11, -0.78, -2.05], [-1.98, 1.07, -2.06], [1.86, 1.32, -2.3], [-0.31, -0.49, -2.1],
+    [0.4, 0.24, -1.65], [0.04, -0.28, -2.8], [-0.46, 0, -1.38], [0, 0, -3.42],
+  ] as Vec3[]
+).map(([x, y, z]) => [(x + 0.25) * FAN_SPREAD[0], (y - 0.27) * FAN_SPREAD[1], z]);
 const TILT: Vec3[] = [
-  [0.2, 0.5, 0.15], [-0.3, -0.4, -0.2], [0.1, 0.9, 0.3], [-0.15, -0.6, 0.1], [0.35, 0.3, -0.25], [-0.25, 0.7, 0.2],
-  [0.1, -0.8, -0.1], [0.2, -0.4, 0.2], [-0.1, 0.6, -0.15], [0.25, -0.7, 0.1], [-0.2, 0.5, 0.2], [0.15, 0.3, -0.1],
+  [0.02, 0.22, 0.24], [-0.02, -0.29, -0.39], [-0.36, 0.7, 0.55], [0.08, -0.19, -0.14],
+  [0.2, -0.8, -0.47], [-0.19, 0.7, 0.6], [0.17, -0.65, -0.56], [0.05, 0.04, 0.14],
+  [0, 0, -0.25], [0.1, -0.2, 0.3], [0, 0.2, -0.17], [0, 0, 0.02],
 ];
 
-/** Phones lighten the base (8 entries, 4 picked); the desktop keeps the mockup's 12 and 6. */
 export function entryCount(lite: boolean) {
   return lite ? 8 : 12;
 }
+// Fewer sheets on a phone, but the same two roles, education, course and two skills.
 export function pickedEntries(lite: boolean) {
-  return lite ? [0, 1, 3, 6] : [0, 1, 3, 6, 8, 10];
+  return lite ? [0, 1, 2, 4, 5, 7] : [0, 1, 3, 6, 8, 10];
 }
-const ROWS_WIDE = [1.45, 0.85, 0.2, -0.4, -0.95, -1.5];
-const ROWS_LITE = [1.45, 0.45, -0.55, -1.5];
+
+// All effects are reversible functions of scroll progress. No timeout survives a change of direction.
+export function pickTiming(index: number) {
+  const leave = AT.base + 0.27 + index * 0.081;
+  const fly = AT.pick + 0.19 + index * 0.105;
+  return { leave, fly, land: fly + 0.146 };
+}
+
+export function entryInk(index: number, at: number) {
+  return smooth((at - pickTiming(index).land) / 0.063);
+}
 
 export type Camera = { eye: Vec3; target: Vec3; shiftX: number; shiftY: number; halfWidth: number };
 export type Scene = {
@@ -234,10 +249,11 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
   const picked = pickedEntries(lite);
   const stackHeight = (index: number) => ((count - 1) / 2 - index) * STACK_GAP;
 
-  /* CV files: they hover, swirl around the hero, lie down into a stack and only then become the bricks of the base */
+  const stack = (i: number): Vec3 => [1.28 + 0.035 * Math.sin(i * 5), stackHeight(i), -0.82 - i * 0.045];
   const cards = HOVER.slice(0, count).map((position, i) => {
     const isHero = i === HERO;
     const y = stackHeight(i);
+    const jitter = Math.sin(i * 17.53);
     const place = i - (i > HERO ? 1 : 0);
     const angle = ((place + 0.5) / (count - 1)) * TAU;
     const aroundHero: KeyInput = {
@@ -246,47 +262,50 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
       rotation: [0, Math.sin(angle) * 0.5, 0], size: scale3(SHEET, 0.85), dim: 0.5, orbit: 0.5,
     };
     const upFront: KeyInput = { at: AT.livecv, position: [0.4, 0, 4.2], rotation: [0, -0.1, 0], size: [2, 2.83, 0.02] };
-    return add({ key: `card-${i}`, kind: "card", index: i, face: isHero ? "fe" : "doc", tone: "file", sheet: true, lag: i * 0.012, introOrder: i + 1 }, [
-      { at: AT.start, position, rotation: TILT[i], size: SHEET, texture: 1, drift: 1 },
+    /* three described CVs, all from the same base: frontend in front, AI behind it on the left, platform on the right */
+    const face = isHero ? "fe" : i === 0 ? "ai" : i === 1 ? "pf" : "doc";
+    const turn = 0.045 * jitter;
+    return add({ key: `card-${i}`, kind: "card", index: i, face, tone: "file", sheet: true, lag: i * 0.012, introOrder: i + 1 }, [
+      { at: AT.start, position, rotation: TILT[i], size: scale3(PAPER, isHero ? 0.96 : face === "doc" ? 0.52 : 0.92), texture: 1, drift: 0.48 },
       { ...(isHero ? upFront : aroundHero), swirl: TAU, drift: 0.35 },
-      { at: AT.base - 0.25, position: [0, y, 0], rotation: lyingFlat(YAW), size: SHEET, dim: 1, swirl: TAU * 2, orbit: 0, drift: 0 },
-      { at: AT.base, size: BRICK, texture: 0, edges: 1 },
-      { at: AT.base + 0.2 },
-      { at: AT.pick - 0.5, selected: picked.includes(i) ? 1 : 0 },
-      { at: AT.pick, position: [-1.9, y, -3.2], dim: STACK_DIM },
-      { at: AT.ready, position: [-4.1, y * 0.8 - 0.1, -2.8], rotation: lyingFlat(0.95), size: scale3(BRICK, 0.8) },
-      { at: AT.versions, position: [0, y * 0.7 - 0.5, -7.5], rotation: lyingFlat(YAW) },
-      { at: AT.history, position: [-4.4, y * 0.7, -5.5], rotation: lyingFlat(0.9), size: scale3(BRICK, 0.75) },
-      { at: AT.history + 0.6, position: [-4.4, y * 0.7 - 1.2, -5.5], alpha: 0 },
+      { at: AT.base, position: [0.042 * jitter, y, -i * 0.044], rotation: [-0.88, 0, 0.46 + turn],
+        size: scale3(PAPER, lite ? 1.1 : 0.99), dim: 1 - i * 0.012, swirl: TAU * 2, orbit: 0, drift: 0, edges: 1 },
+      { at: AT.base + 0.28, position: stack(i), rotation: [-0.81, 0, -0.34 + turn], size: scale3(PAPER, 0.67), selected: picked.includes(i) ? 1 : 0 },
+      { at: AT.pick },
+      { at: AT.pick + 0.3, position: [-1.23, y - 0.44, -1.8 - i * 0.05], rotation: [-0.84, 0, 0.46 + turn], edges: 0, dim: 0.83 },
+      { at: AT.ready },
+      { at: AT.versions, position: [0, y - 0.5, -7.5 - i * 0.05] },
+      { at: AT.history, position: [-4.4, y, -5.5 - i * 0.05] },
+      { at: AT.history + 0.6, position: [-4.4, y - 1.2, -5.5], alpha: 0 },
     ]);
   });
 
-  /* bright copies of the picked bricks: they leave the stack and become the rows of the LiveCV */
-  const rows = lite ? ROWS_LITE : ROWS_WIDE;
+  // One strip per selected entry. The final row centres are measured once from the localized print.
   const picks = picked.map((cardIndex, j) => {
-    const y = stackHeight(cardIndex);
-    return add({ key: `pick-${j}`, kind: "pick", index: j, face: "none", lag: j * 0.035 }, [
-      { at: AT.pick - 0.5, position: [0, y, 0], rotation: lyingFlat(YAW), size: scale3(BRICK, 1.012), alpha: 0, selected: 1, edges: 1 },
-      { at: AT.pick - 0.4, alpha: 1 },
-      { at: AT.pick, position: [1.6, y, 0.9], size: BRICK },
-      /* they land on the LiveCV still glowing, glow there a moment, then fade into it */
-      {
-        at: AT.ready - 0.3,
-        position: [LIVE_AT[0] + 0.06 * Math.sin(LIVE_YAW), rows[j], LIVE_AT[2] + 0.06 * Math.cos(LIVE_YAW)],
-        rotation: [0, LIVE_YAW, Math.PI / 2], size: [0.42, 2.5, 0.03],
-      },
-      { at: AT.ready, alpha: 0, late: 0.45 },
+    const { leave, fly, land } = pickTiming(j);
+    const row = 1.64 - j * 0.65;
+    const source = stack(cardIndex);
+    return add({ key: `pick-${j}`, kind: "pick", index: j, face: "none" }, [
+      { at: leave, position: source, rotation: [-0.81, 0, -0.34], size: scale3(STRIP, 0.58), alpha: 0, selected: 1 },
+      { at: leave + 0.13, position: [0, source[1], -0.2], rotation: [-0.44, -0.28, 0.12], alpha: 1 },
+      { at: leave + 0.31, position: [-1.33, row, 0.67], size: STRIP, rotation: [0, 0, 0.04 - 0.015 * j] },
+      { at: fly },
+      { at: fly + 0.074, position: [-0.18, row + 0.28, 1.1], rotation: [0, 0.27, 0.11], size: scale3(STRIP, 0.84) },
+      { at: land, position: [LIVE_AT[0], row, LIVE_AT[2] + 0.045], rotation: [0, 0, 0], size: scale3(STRIP, 0.65) },
+      { at: land + 0.063, alpha: 0 },
     ]);
   });
 
   /* the LiveCV and, one stage later, two more versions from the same base */
-  const unpublished: Partial<Pose> = { position: LIVE_AT, rotation: [0, LIVE_YAW, 0], size: PAPER, alpha: 0, texture: 1 };
-  const spread = narrow ? 1.95 : 3.55;
-  const depth = narrow ? -2.2 : -0.7;
-  const fan = narrow ? 0.5 : 0.42;
+  const unpublished: Partial<Pose> = { position: LIVE_AT, rotation: [0, 0, 0], size: PAPER, alpha: 0, texture: 1 };
+  const spread = narrow ? 1.65 : 3.25;
+  const depth = narrow ? -2.2 : -0.9;
+  const fan = 0.22;
   const live = add({ key: "sheet-0", kind: "sheet", index: 0, face: "fe", sheet: true }, [
     { at: AT.pick, ...unpublished },
-    { at: AT.ready, alpha: 1, late: 0.45 },
+    { at: AT.pick + 0.2, alpha: 1 },
+    { at: AT.ready - 0.07 },
+    { at: AT.ready, position: [0.47, 0, 0.52], rotation: [0.06, -0.18, -0.065] },
     { at: AT.versions, position: [0, 0, 0.5], rotation: [0, 0, 0] },
     { at: AT.history, position: [1.1, -0.05, 0.6], rotation: [0, -0.32, 0] },
     { at: AT.feats - TILES_HIDDEN, position: [centre, 0, 0.8], rotation: [0, -0.1, 0], dim: 0.86 },
@@ -296,7 +315,7 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
   const sideVersion = (face: Face, side: number, index: number) =>
     add({ key: `sheet-${index}`, kind: "sheet", index, face, sheet: true }, [
       { at: AT.ready + 0.4, ...unpublished },
-      { at: AT.versions, position: [side * spread, 0, depth], rotation: [0, -side * fan, 0], alpha: 1, late: 0.1 },
+      { at: AT.versions, position: [side * spread, 0, depth], rotation: [0, -side * fan, -side * 0.24], alpha: 1, late: 0.1 },
       { at: AT.history, position: [side * 8, 0, -2.5], rotation: [0, -side * 0.7, 0], alpha: 0 },
     ]);
   const sheets = [live, sideVersion("pf", -1, 1), sideVersion("ai", 1, 2)];
@@ -309,19 +328,6 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
       { at: AT.feats - TILES_HIDDEN, position: [centre + (n === 1 ? -0.8 : 0.8), 0.12, 0.8 - 0.35 * n], rotation: [0, -0.1, n === 1 ? 0.09 : -0.09], dim: 0.7 },
       { at: AT.feats + TILES_HIDDEN },
       { at: AT.go, position: [pileX - 0.26 * n, -0.16 * n, 0.6 - 0.5 * n], rotation: [0.1, -0.32, 0], dim: 1 - 0.19 * n },
-    ]),
-  );
-
-  /* PDF, YAML and TXT peel off the published LiveCV in the last stage (issue #290; not in the mockup) */
-  [0, 1, 2].forEach((k) =>
-    add({ key: `format-${k}`, kind: "format", index: k, face: "format", lag: k * 0.08 }, [
-      { at: AT.history, position: [pileX, 0.6 - k * 0.6, 0.62], rotation: [0.1, -0.32, 0], size: [1.1, 0.52, 0.03], alpha: 0, texture: 1 },
-      { at: AT.go - 0.45 },
-      {
-        at: AT.go,
-        position: narrow ? [pileX + 1.15, 1.5 - k * 0.75, 1.4 + k * 0.2] : [pileX + 1.3, 1.2 - k * 0.85, 1.4 + k * 0.25],
-        rotation: [0.1, -0.32, -0.1 + k * 0.1], alpha: 1, late: 0.3,
-      },
     ]),
   );
 
@@ -352,12 +358,12 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
 
   /* one camera per slot. shiftX/shiftY move the picture on screen so the text has room; halfWidth is what must stay visible. */
   const cameras: Camera[] = [
-    { eye: [0, 0.3, 11], target: [0, 0, -1.5], shiftX: 0.23, shiftY: 0.04, halfWidth: 4.4 },
-    { eye: [0, 0.4, 11], target: [0, 0, -0.5], shiftX: 0.2, shiftY: 0.03, halfWidth: narrow ? 2.6 : 4.6 },
-    { eye: [2.8, 3.4, 8.6], target: [0, 0.1, 0], shiftX: 0.2, shiftY: 0.04, halfWidth: 2.3 },
-    { eye: [3.6, 2.6, 8.8], target: [0.3, 0, 0], shiftX: 0.18, shiftY: 0.04, halfWidth: 3.4 },
-    { eye: [1.6, 0.9, 10], target: [0.8, 0, -0.6], shiftX: 0.1, shiftY: 0.06, halfWidth: 4.5 },
-    { eye: [0, 0.5, 15.5], target: [0, 0, 0], shiftX: 0, shiftY: narrow ? 0.06 : 0.33, halfWidth: narrow ? 3.5 : 5.6 },
+    { eye: [0, 0, 9.25], target: [0, 0, 0], shiftX: 0.34, shiftY: 0.03, halfWidth: 3.08 },
+    { eye: [0, 0.4, 11], target: [0, 0, -0.5], shiftX: 0.32, shiftY: 0.03, halfWidth: 2.65 },
+    { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.27, shiftY: 0.04, halfWidth: 2.97 },
+    { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.29, shiftY: 0.04, halfWidth: 3.17 },
+    { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.29, shiftY: 0.04, halfWidth: 3.17 },
+    { eye: [0, 0.5, 15.5], target: [0, 0, 0], shiftX: narrow ? 0 : 0.1, shiftY: narrow ? 0.06 : 0.24, halfWidth: narrow ? 3.5 : 4.9 },
     { eye: [-1.6, 0.6, 9.4], target: [0.3, 0.1, -0.4], shiftX: 0.17, shiftY: 0.05, halfWidth: 3.4 },
     { eye: [0, 0.5, 12], target: [centre, 0, 0.2], shiftX: 0.2, shiftY: 0.03, halfWidth: narrow ? 3.3 : 5.4 },
     { eye: [0.6, 0.5, 10.5], target: [pileX - 0.6, 0, 0], shiftX: 0.2, shiftY: narrow ? 0.26 : 0.03, halfWidth: narrow ? 4.4 : 3.6 },
@@ -376,25 +382,19 @@ export type LabelSpec = {
   to?: number;
   anchor?: "start" | "end" | "above" | "middle";
   wideOnly?: boolean;
-  url?: boolean;
 };
 
 export function buildLabels(lite: boolean): LabelSpec[] {
   const lastPick = pickedEntries(lite).length - 1;
   return [
-    { key: "file-0", on: ["cards", 0], offset: [0.9, 1.3, 0], from: AT.start },
-    { key: "file-1", on: ["cards", 1], offset: [0.9, 1.3, 0], from: AT.start, wideOnly: true },
-    { key: "file-3", on: ["cards", HERO], offset: [0.9, 1.3, 0], from: AT.start, wideOnly: true },
-    { key: "file-4", on: ["cards", 4], offset: [-0.9, 1.3, 0], from: AT.start, anchor: "end", wideOnly: true },
-    { key: "base", on: ["cards", 0], offset: [1.45, 0.3, 0], from: AT.base, to: AT.pick },
-    { key: "picked", on: ["picks", lastPick], offset: [1.5, -0.3, 0], from: AT.pick, wideOnly: true },
+    { key: "base", on: ["cards", 0], offset: [0, 2.05, 0], from: AT.base, to: AT.pick, anchor: "above" },
+    { key: "picked", on: ["picks", lastPick], offset: [0, -0.54, 0], from: AT.pick, anchor: "middle", wideOnly: true },
     { key: "version-1", on: ["sheets", 1], offset: [0, 2.3, 0], from: AT.versions, anchor: "above" },
     { key: "version-0", on: ["sheets", 0], offset: [0, 2.85, 0], from: AT.versions, anchor: "above", wideOnly: true },
     { key: "version-2", on: ["sheets", 2], offset: [0, 2.3, 0], from: AT.versions, anchor: "above" },
     { key: "snapshot-3", on: ["sheets", 0], offset: [0.7, 2.25, 0], from: AT.history, anchor: "above" },
     { key: "snapshot-2", on: ["snaps", 0], offset: [-1.5, 2.3, 0], from: AT.history, anchor: "end" },
     { key: "snapshot-1", on: ["snaps", 1], offset: [-1.5, 2.3, 0], from: AT.history, anchor: "end", wideOnly: true },
-    { key: "url", on: ["sheets", 0], offset: [-0.3, -1.25, 0.3], from: AT.go, anchor: "middle", url: true },
   ];
 }
 
@@ -404,9 +404,47 @@ export const INTRO_SECONDS = 2.4;
 export const ORBIT_SPEED = 0.16;
 export const FIELD_OF_VIEW = 0.66;
 const NARROW_LIFT = 0.34;
-const AIR = { gain: 0.042, limit: 0.24, stiffness: 70, damping: 8 };
-/** The browser window is a little larger than its sheet, lifted toward its title bar and set just behind it. */
-export const BROWSER = { arrive: 0.12, leave: 0.3, grow: [1.12, 1.165] as const, lift: 0.054, behind: 0.25 };
+// Quadratic drag in local sheet coordinates. Pressure normal to the page
+// bends the two free margins, while lateral motion shears their ends.
+// Each sheet rests in a shape of its own: margins curled either way, by different amounts, a little twisted.
+const SHAPE_SEED: Partial<Record<ThingKind, number>> = { sheet: 13, snap: 29 };
+export function restShape(thing: Pick<Thing, "kind" | "index">) {
+  const seed = thing.index + (SHAPE_SEED[thing.kind] ?? 0);
+  return {
+    top: 0.25 + 0.85 * Math.sin(seed * 2.3 + 0.4),
+    bottom: 0.35 + 1.05 * Math.cos(seed * 1.7 + 0.9),
+    twist: 0.22 * Math.sin(seed * 3.1 + 1.3),
+  };
+}
+export function paperBend(thing: Thing) {
+  const [x, y, z] = thing.air;
+  const rest = restShape(thing);
+  const loose = 1 - (thing.flat ?? 0);
+  return {
+    top: loose * clamp(rest.top + 3 * z - 2 * y, -0.9, 1.65),
+    bottom: loose * clamp(rest.bottom + 4 * z + 2.8 * y, -0.9, 1.8),
+    twist: loose * (rest.twist + 4 * x),
+  };
+}
+/* the window's border and title bar as shares of its width and inner height: .web and .webBar in landing.module.css */
+const WEB_BORDER = 0.0117;
+const WEB_BAR = 0.1;
+const WINDOW_TALL = 1.165;
+/** the window's screen, under the title bar, for a window of this size; centre is along its height from the window's centre */
+export function browserScreen(size: Vec3) {
+  const border = size[0] * WEB_BORDER;
+  const inner = size[1] - 2 * border;
+  return { width: size[0] - 2 * border, height: (1 - WEB_BAR) * inner, centre: (-WEB_BAR / 2) * inner };
+}
+/* as wide as makes its screen the shape of a printed page, so a pressed CV fills it without being stretched */
+const WINDOW_WIDE =
+  ((1 - WEB_BAR) * WINDOW_TALL) / (1 - 2 * WEB_BORDER + 2 * WEB_BORDER * (1 - WEB_BAR) * (PAPER[0] / PAPER[1]));
+/**
+ * The browser window is a little larger than its sheet, set just behind it and lifted toward its title bar
+ * so its screen is centred on the sheet. A pressed sheet comes back to it (PRESSED_GAP) and fills the screen.
+ */
+export const BROWSER = { arrive: 0.12, leave: 0.3, grow: [WINDOW_WIDE, WINDOW_TALL] as const, behind: 0.25 };
+const PRESSED_GAP = 0.02;
 
 /** how far a timeline position is from a range of slots */
 export const distanceFrom = (progress: number, from: number, to = from) =>
@@ -469,39 +507,108 @@ export function applyMotion(thing: Thing, dt: number, clock: Clock) {
   }
 }
 
+/* how far a dragged CV turns toward the pointer: radians per share of the scene's height, and at most */
+const TURN = { yaw: 0.9, pitch: 0.7, max: 0.32 };
+/**
+ * A CV held by the pointer turns its front gently toward it. toward: the pointer's offset from the CV's centre
+ * on screen, as shares of the scene's height (x right, y down). tug: 0 at rest .. 1 held.
+ */
+export function turnToward(pose: Pick<Pose, "rotation">, toward: [number, number], tug: number) {
+  if (!tug) return;
+  pose.rotation[1] += tug * clamp(toward[0] * TURN.yaw, -TURN.max, TURN.max);
+  pose.rotation[0] += tug * clamp(toward[1] * TURN.pitch, -TURN.max, TURN.max);
+}
+/** eases the tug in while the pointer holds the CVs and out when it lets go; dt 0 (a still frame) jumps there */
+export function tugToward(tug: number, held: boolean, dt: number) {
+  const goal = held ? 1 : 0;
+  const next = dt ? tug + (goal - tug) * (1 - Math.exp(-dt * 6)) : goal;
+  return Math.abs(goal - next) < 0.002 ? goal : next;
+}
+
 /** the wind a sheet feels is its own movement turned round, along its three axes; a spring makes the bend lag and swing */
 export function feelAir(thing: Thing, dt: number) {
   const { pose, air, airSpeed } = thing;
-  const last = thing.lastPosition || pose.position;
-  const facing = modelMatrix([0, 0, 0], pose.rotation, [1, 1, 1]);
-  for (let k = 0; k < 3 && dt > 0; k += 1) {
-    const speed =
-      ((pose.position[0] - last[0]) * facing[k * 4] +
-        (pose.position[1] - last[1]) * facing[k * 4 + 1] +
-        (pose.position[2] - last[2]) * facing[k * 4 + 2]) / dt;
-    const wind = clamp(-speed * AIR.gain, -AIR.limit, AIR.limit);
-    airSpeed[k] += ((wind - air[k]) * AIR.stiffness - airSpeed[k] * AIR.damping) * dt;
-    air[k] += airSpeed[k] * dt;
+  const last = thing.lastPosition;
+  if (!last || !dt || pose.alpha < 0.01) {
+    air.fill(0);
+    airSpeed.fill(0);
+  } else {
+    const facing = modelMatrix([0, 0, 0], pose.rotation, [1, 1, 1]);
+    const steps = Math.ceil(dt * 120);
+    const h = dt / steps;
+    for (let k = 0; k < 3; k += 1) {
+      const velocity =
+        ((pose.position[0] - last[0]) * facing[k * 4] +
+          (pose.position[1] - last[1]) * facing[k * 4 + 1] +
+          (pose.position[2] - last[2]) * facing[k * 4 + 2]) / dt;
+      const drag = k === 2 ? 0.035 : 0.012;
+      const wind = clamp(-velocity * Math.abs(velocity) * drag, -0.18, 0.18);
+      for (let i = 0; i < steps; i++) {
+        airSpeed[k] += ((wind - air[k]) * (k === 2 ? 106 : 140) - 13 * airSpeed[k]) * h;
+        air[k] += airSpeed[k] * h;
+      }
+    }
   }
   thing.lastPosition = [...pose.position] as Vec3;
+}
+
+/** the sheet the browser window is drawn round: first the hero file, later the assembled LiveCV */
+export const framedSheet = (scene: Scene, progress: number) => (progress < AT.base ? scene.cards[HERO] : scene.sheets[0]);
+
+/**
+ * A sheet inside a finished browser window is pressed flat; every other sheet eases back to its own shape.
+ * goal: 1 while the window is whole round the framed sheet. dt 0 (a still frame) jumps there.
+ * Returns whether any sheet is still on its way.
+ */
+export function pressFramed(scene: Scene, progress: number, goal: number, dt: number) {
+  const framed = framedSheet(scene, progress);
+  const step = dt ? 1 - Math.exp(-dt * 7) : 1;
+  let moving = false;
+  for (const thing of [scene.cards[HERO], scene.sheets[0]]) {
+    const target = thing === framed ? goal : 0;
+    const flat = thing.flat ?? 0;
+    thing.flat = Math.abs(target - flat) < 0.002 ? target : flat + (target - flat) * step;
+    if (thing.flat !== target) moving = true;
+  }
+  return moving;
+}
+
+/**
+ * Where a sheet is painted: as posed, or, pressed, a rigid tile filling the screen of the window drawn round it,
+ * just in front of it. Its pose (and the window's, placed from it) stays as keyed.
+ */
+export function pressedPose(thing: Thing): Pose {
+  const flat = thing.flat ?? 0;
+  if (!flat) return thing.pose;
+  const pose = thing.pose;
+  const screen = browserScreen([pose.size[0] * BROWSER.grow[0], pose.size[1] * BROWSER.grow[1], 0]);
+  const facing = modelMatrix([0, 0, 0], pose.rotation, [1, 1, 1]);
+  const back = (BROWSER.behind - PRESSED_GAP) * flat;
+  return {
+    ...pose,
+    position: pose.position.map((v, k) => v - facing[8 + k] * back) as Vec3,
+    size: [lerp(pose.size[0], screen.width, flat), lerp(pose.size[1], screen.height, flat), pose.size[2]],
+  };
 }
 
 /** The browser window marks a sheet as a LiveCV: first the hero file, later the assembled one. Returns how it is traced. */
 export function placeBrowserFrame(scene: Scene, progress: number): "cycle" | "once" | "off" {
   const frame = scene.frame;
   const cycles = progress < AT.base;
-  const framed = cycles ? scene.cards[HERO] : scene.sheets[0];
+  const framed = framedSheet(scene, progress);
   const sheet = framed.pose;
-  const away = cycles ? distanceFrom(progress, AT.livecv) : distanceFrom(progress, AT.ready, AT.versions);
+  const away = cycles
+    ? distanceFrom(progress, AT.livecv)
+    : Math.min(distanceFrom(progress, AT.ready, AT.versions), distanceFrom(progress, AT.go));
   const shown = away < BROWSER.leave;
   const facing = modelMatrix([0, 0, 0], sheet.rotation, [1, 1, 1]);
-  const lift = sheet.size[1] * BROWSER.lift;
   const pose = frame.pose;
+  pose.size = [sheet.size[0] * BROWSER.grow[0], sheet.size[1] * BROWSER.grow[1], 0.02];
+  const lift = -browserScreen(pose.size).centre;
   for (let k = 0; k < 3; k += 1) {
     pose.position[k] = sheet.position[k] + facing[4 + k] * lift - facing[8 + k] * BROWSER.behind;
     pose.rotation[k] = sheet.rotation[k];
   }
-  pose.size = [sheet.size[0] * BROWSER.grow[0], sheet.size[1] * BROWSER.grow[1], 0.02];
   pose.alpha = (shown ? clamp(1 - away / BROWSER.leave) : 0) * sheet.alpha;
   pose.texture = 1;
   pose.dim = sheet.dim;
@@ -527,8 +634,11 @@ export type View = {
   focal: number;
 };
 
-/** inArea: the stacked phone layout draws the scene into a band above the text, so nothing shifts vertically */
-export function viewAt(scene: Scene, at: number, width: number, height: number, gaze: { x: number; y: number }, inArea = false): View {
+/** A stacked scene has its own band above the text. Beside the text, frame the papers between copy and rail. */
+export function viewAt(
+  scene: Scene, at: number, width: number, height: number, gaze: { x: number; y: number }, inArea = false,
+  layout?: { captions: { right: number }[]; railLeft: number },
+): View {
   const cameras = scene.cameras;
   const i = Math.min(cameras.length - 2, Math.floor(at));
   const t = smooth((clamp(at - i) - 0.1) / 0.8);
@@ -536,14 +646,25 @@ export function viewAt(scene: Scene, at: number, width: number, height: number, 
   const b = cameras[i + 1];
   const aspect = width / height;
   const wide = clamp((aspect - 0.9) / 0.6);
-  const shiftX = lerp(a.shiftX, b.shiftX, t) * wide;
-  const shiftY = inArea ? 0 : lerp(a.shiftY, b.shiftY, t) + (1 - wide) * NARROW_LIFT;
+  let shiftX = inArea ? 0 : lerp(a.shiftX, b.shiftX, t) * wide;
+  let shiftY = inArea ? 0 : lerp(a.shiftY, b.shiftY, t) + (1 - wide) * NARROW_LIFT;
   const target = lerp3(a.target, b.target, t);
   const offset = lerp3(a.eye, b.eye, t).map((v, k) => v - target[k]) as Vec3;
   const reach = Math.hypot(...offset);
   const halfWidth = lerp(a.halfWidth, b.halfWidth, t);
   const lens = Math.tan(FIELD_OF_VIEW / 2) * reach * 0.9;
-  const pullBack = Math.max(1, halfWidth / (lens * aspect * (1 - Math.abs(shiftX))), inArea ? (halfWidth * 0.95) / lens : 0);
+  let pullBack = Math.max(1, halfWidth / (lens * aspect * (1 - Math.abs(shiftX))), inArea ? (halfWidth * 0.95) / lens : 0);
+  if (!inArea && layout && at < AT.versions) {
+    const left = lerp(layout.captions[i].right, layout.captions[i + 1].right, t);
+    const right = layout.railLeft;
+    const available = Math.max(1, right - left);
+    // The opening fan is wider than the stack and the six strips. Ease back to the full scene for versions.
+    const radius = lerp(4.4, 2.55, smooth(at));
+    const weight = 1 - smooth(at - AT.ready);
+    shiftX = lerp(shiftX, (left + right) / width - 1, weight);
+    shiftY = lerp(shiftY, 0, weight);
+    pullBack = lerp(pullBack, Math.max(1, radius * height / (lens * available)), weight);
+  }
   const eye: Vec3 = [target[0] + offset[0] * pullBack + gaze.x * 0.6, target[1] + offset[1] * pullBack - gaze.y * 0.4, target[2] + offset[2] * pullBack];
   const projection = perspective(FIELD_OF_VIEW, aspect, 0.1, 120);
   projection[8] = -shiftX;
@@ -597,6 +718,11 @@ export const TILE_EXIT_PACE = 0.13;
 
 export function paceAt(position: number, target: number) {
   const segment = target >= position ? Math.floor(position) : Math.ceil(position) - 1;
+  // Spread the six launches over time despite exponential following. A long fling
+  // passes these stages at normal speed and never waits for the assembly.
+  if ((segment === AT.base || segment === AT.pick) && Math.abs(target - position) <= 1) {
+    return Math.min(1, (segment === AT.base ? 0.135 : 0.083) / Math.max(0.01, Math.abs(target - position)));
+  }
   const pace = SLOW_SEGMENTS[segment] ?? 1;
   const away = Math.abs(position - AT.feats);
   const reach = TILES_HIDDEN + 0.25;
@@ -652,9 +778,9 @@ export function faceLight(pose: Pose, normal: Vec3) {
   return Math.max(nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2], 0) * 0.7 + 0.38;
 }
 
-/** A sheet in the air sways with the wind it feels (the mockup bends it; a DOM plane turns instead). */
+/** A small whole-page tilt complements the independent bends at the two margins. */
 export function airSway(thing: Thing): Vec3 {
   if (!thing.sheet) return [0, 0, 0];
-  const k = thing.pose.texture * 1.4;
+  const k = thing.pose.texture * 0.62 * (1 - (thing.flat ?? 0));
   return [thing.air[1] * k, -thing.air[0] * k, 0];
 }

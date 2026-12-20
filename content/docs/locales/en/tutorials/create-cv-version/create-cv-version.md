@@ -36,9 +36,9 @@ Open the preview and switch between the available LiveCV languages. Read it as a
 recruiter would: does the summary fit the role, are the strongest achievements
 near the top, and did you leave out anything that should stay private?
 
-The preview uses the current selection from the Experience Base. A link that is already
-public is different: it keeps showing its last immutable snapshot until you
-publish the version again.
+The preview shows your current selection from the Experience Base and where the PDF
+pages break. Readers opening the public link scroll through one continuous page.
+Both the link and its PDF download show the latest published version.
 
 ## Edit or remove a version
 

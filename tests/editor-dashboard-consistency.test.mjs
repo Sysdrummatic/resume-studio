@@ -48,7 +48,8 @@ test("the editor opens with the dashboard's page head over the dotted floor", ()
 
 test("the preview keeps space above the CV hero", () => {
   // inside the sticky hero, so the space does not scroll away and the hero never moves
-  assert.match(css, /\.resume-editor-preview-frame \.hero \{\s*top: 0;\s*padding-block: 32px 16px;/);
+  // The CV is inside the sheet's iframe, so its breathing room lives in the CV stylesheet.
+  assert.match(read("app/resume/resume.css"), /\.resume-editor-basic--plain:where\(\.resume-renderer--embedded\) \.hero \{\s*padding-top: 12mm;/);
   assert.doesNotMatch(css, /\.resume-editor-preview-frame \.resume-view-page \{[^}]*padding-top/);
 });
 

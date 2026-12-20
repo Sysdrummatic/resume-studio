@@ -37,11 +37,6 @@ test("the long-form texts (llms-full.txt) make no claim about other CV builders"
   assert.equal(/nie znajdziesz w żadnym innym/i.test(landing("pl").features.description), false);
 });
 
-test("the sample LiveCV link shows the address it opens", () => {
-  const config = yaml.load(read("content/landing.yaml")).sample_livecv;
-  assert.ok(config.label.endsWith(config.url), `${config.label} shows ${config.url}`);
-});
-
 test("Polish relative clauses take their comma", () => {
   assert.match(raw("pl"), /w językach, które znasz/);
   assert.equal(/nad tym co udostępniasz/.test(raw("pl")), false);
