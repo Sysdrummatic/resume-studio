@@ -1,5 +1,7 @@
 editor:
   text:
+    "Fit to width": Fit to width
+    "Actual size": Actual size
     "Open enlarged CV preview": Open enlarged LiveCV preview
     "Enlarged CV preview": Enlarged LiveCV preview
     "Close preview": Close preview
@@ -62,7 +64,7 @@ editor:
     "Relaxed": Relaxed
     "Section dividers": Section dividers
     "Initials badge in header": Initials badge in header
-    "QR code to the live link": QR code to the live link
+    "Show all QR codes": Show all QR codes
     "Basics": Basics
     "Optional": Optional
     "Personal details": Personal details
@@ -136,6 +138,9 @@ editor:
     "Loading preview…": Loading preview…
     "Template": Template
     "Primary color": Primary color
+    "CV layout": CV layout
+    "One column": One column
+    "Two columns": Two columns
     "Text size": Text size
     "Density": Density
     "Details": Details

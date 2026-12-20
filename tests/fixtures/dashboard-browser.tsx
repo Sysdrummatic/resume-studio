@@ -8,6 +8,11 @@ import "../../app/onboarding/onboarding.css";
 import DashboardClient from "../../app/dashboard/dashboard-client";
 import WorkspaceBreadcrumbs from "../../app/components/workspace-breadcrumbs";
 import EditorCanvasClient from "../../app/master-resume/editor-canvas-client";
+import { ResumePreviewFrame } from "../../app/components/design-system/molecules/ResumePreviewFrame";
+import { BasicResumeDocument } from "../../app/components/resume-renderer/BasicResumeDocument";
+import ResumeLivePreview from "../../app/master-resume/resume-live-preview";
+import { normalizeResumeDocument } from "../../app/lib/resume-schema";
+import { normalizeResumeStyle } from "../../app/lib/resume-style";
 import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { AppI18nProvider } from "../../app/components/app-i18n-provider";
 import type { AppI18nContextValue } from "../../app/i18n/types";
@@ -96,6 +101,11 @@ const presets = [
   updated_at: "2026-09-08T12:00:00Z"
 }));
 const query = new URLSearchParams(location.search);
+const sample = normalizeResumeDocument(content("en"), "Ada Example");
+if (query.has("invalid-preset-source")) {
+  documents[1].yaml_content = "experience: [invalid";
+  presets[1].document_id = documents[1].id;
+}
 if (query.has("pl-default")) {
   const polishContent = content("pl");
   polishContent.summary = polishContent.summary.slice(0, 1);
@@ -145,7 +155,16 @@ fetch(query.has("pl") ? "/fixture-i18n.json?locale=pl" : "/fixture-i18n.json")
             </div>
           </header>
           <main className="app-shell app-main">
-            {query.has("editor") ? (
+            {query.has("hub") ? (
+              <div style={{ width: 300 }}><ResumePreviewFrame resume={sample} locale="en" /></div>
+            ) : query.has("expanded") ? (
+              <ResumeLivePreview resume={sample} locale="en" styleCode="sample-two-column" yamlContent=""
+                isExpanded onExpand={() => {}} onClose={() => {}} cvStyle={normalizeResumeStyle({ textSize: "large" })} />
+            ) : query.has("print") ? (
+              <main className="container pb-8 public-resume-route cv-domain-page">
+                <BasicResumeDocument resume={sample} locale="en" mode="public" status="public" />
+              </main>
+            ) : query.has("editor") ? (
               <EditorCanvasClient
                 draftPdfEnabled={false}
                 onboarding={query.has("onboarding") ? {

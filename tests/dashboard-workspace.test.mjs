@@ -47,18 +47,19 @@ test("filtering is case insensitive, preserves test CVs and does not mutate save
   );
   assert.equal(presets.length, 3);
 });
-test("selection resolves the current row after save/publish and falls back after delete/filter", () => {
+test("selection resolves the explicitly selected row after save or publish", () => {
   assert.equal(getSelectedDashboardPreset(presets, "b"), presets[1]);
   const updated = presets.map((p) =>
     p.id === "b" ? { ...p, title: "Updated", is_public: true } : p
   );
   assert.equal(getSelectedDashboardPreset(updated, "b").title, "Updated");
-  assert.equal(
-    getSelectedDashboardPreset(
-      presets.filter((p) => p.id !== "b"),
-      "b"
-    ).id,
-    "a"
-  );
   assert.equal(getSelectedDashboardPreset([], "a"), null);
+});
+
+test("hiding a selected version removes its action target and never selects a different CV", () => {
+  const selectedId = "b";
+  assert.equal(getSelectedDashboardPreset(filterDashboardPresets(presets, "", "public"), selectedId), null);
+  assert.equal(getSelectedDashboardPreset(filterDashboardPresets(presets, "engineer", "all"), selectedId), null);
+  assert.equal(getSelectedDashboardPreset(filterDashboardPresets(presets, "", "all"), selectedId), presets[1]);
+  assert.equal(getSelectedDashboardPreset(presets, null), null);
 });

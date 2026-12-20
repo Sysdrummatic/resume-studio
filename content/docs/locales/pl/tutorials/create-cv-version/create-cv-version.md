@@ -36,8 +36,9 @@ Wybierz wersję z listy **Twoje LiveCV** i kliknij **Otwórz LiveCV**, aby powi�
 podsumowanie pasuje do roli, czy najważniejsze osiągnięcia są wysoko i czy nie
 udostępniasz informacji, które powinny pozostać prywatne?
 
-Podgląd korzysta z bieżącego wyboru z Bazy doświadczeń. Publiczny link jest inny: do
-czasu kolejnej publikacji pokazuje ostatnią niezmienną migawkę.
+Podgląd pokazuje bieżący wybór z Bazy doświadczeń i podział na strony w PDF.
+Pod publicznym linkiem czytelnik przewija LiveCV jako jedną ciągłą stronę.
+Zarówno link, jak i pobierany z niego PDF pokazują ostatnią opublikowaną wersję.
 
 ## Edytuj lub usuń wersję
 

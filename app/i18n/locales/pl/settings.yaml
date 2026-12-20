@@ -2,6 +2,12 @@ settings:
   text:
     "Account settings": Ustawienia konta
     "Admin settings": Ustawienia administratora
+    "CV templates": Szablony CV
+    "Compare templates using the same sample CV.": Porównaj szablony na przykładzie tego samego CV.
+    "Open gallery": Otwórz galerię
+    "Previous template": Poprzedni szablon
+    "Next template": Następny szablon
+    "Choose a template": Wybierz szablon
     "Testing tools": Narzędzia testowe
     "Onboarding": Pierwsze uruchomienie
     "Test the first-use guide on a separate blank draft. Your Master CV, languages and profile remain unchanged.": Przetestuj przewodnik pierwszego uruchomienia na osobnym, pustym szkicu. Baza doświadczeń, wersje językowe i profil pozostaną bez zmian.

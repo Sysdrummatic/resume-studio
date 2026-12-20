@@ -1,5 +1,22 @@
 # Tech debt
 
+## Tailwind nie jest kompilowany, choć reguły go wymagają (stan z 2026-12-13)
+
+`tailwind.config.js` istnieje, ale w `package.json` nie ma `tailwindcss`, a w CSS brak dyrektyw `@tailwind`.
+Klasy Tailwind nic nie stylują; `CLAUDE.md` każe ich używać. Do czasu decyzji style trafiają do zwykłych plików CSS.
+
+## Podział arkusza A4 na strony
+
+**Rozwiązane 2026-12-19.** Podglądy korzystają z układu stron generowanego PDF
+również na telefonach (ADR 0014). Edytor wyświetla HTML podczas pisania i obliczania
+układu. HTML pozostaje dostępny także w razie błędu generowania podglądu.
+
+## Publiczny LiveCV renderuje CV dwa razy na szerokim ekranie
+
+**Rozwiązane 2026-12-19.** Publiczne LiveCV ma jeden ciągły widok HTML niezależnie
+od szerokości ekranu. Po załadowaniu skryptów przeglądarka zachowuje treść dostarczoną
+przez serwer. Pobieranie PDF nadal korzysta z tej samej opublikowanej wersji CV.
+
 ## Osierocona migracja `auth_signup_policy_and_staff_mfa` (tylko na `test`)
 
 **Status (2026-10-03):** otwarte. Prod nie jest w pełni zgodny z test.
@@ -249,10 +266,9 @@ tworzyć rewizje i cofać dokumenty kont user/recruiter). Niski priorytet: `is_l
   (nieminifikowany), węzły DOM strony 601 → 1892 (ściany brył i tekst CV na arkuszach). Zmierzyć
   `next build` + `next start`; jeśli DOM boli, łączyć warstwy ścian (światło i mgła) albo
   renderować tekst arkuszy tylko na etapach, na których jest czytelny.
-- **Kartki nie wyginają się.** Makieta (WebGL) wygina arkusz w locie (łuk i fala na
-  krawędzi, sprężyna). Płaszczyzna DOM nie zgina się, więc ta sama sprężyna obraca
-  arkusz o kilka stopni (`airSway` w `scene-model.ts`). Wierniej: arkusz z 3–4 pasków
-  obracanych osobno, kosztem powielenia treści CV na każdym pasku.
+- **Zginanie kartek (#331).** Sprężyna steruje pochyleniem arkusza i ugięciem jego
+  marginesów. Środek pozostaje płaski, aby paski trafiały w zmierzone wiersze CV
+  bez powielania tekstu w DOM.
 
 ## Redesign UI (epik #190): przejściowe długi etapu #288 (stan z 2026-11-19)
 
@@ -320,7 +336,7 @@ edytorze (specyficzność), przycisk główny edytora i `/docs`, objaśnienia `/
   plakietki) ma 3,4:1, a `#007d6c` na `#e6f4f2` 4,48:1. Domena CV (`resume.css`) i parytet z PDF, kolor
   wybiera użytkownik („Kolor główny”), więc poprawka wymaga decyzji: ciemniejszy domyślny akcent albo
   tekst ciemny na jasnym akcencie liczony z koloru. `/impeccable colorize app/resume`.
-- **Tekst 11,5 px w arkuszu CV** (podgląd w edytorze i LiveCV) — skala CV jest spięta z PDF
+- **Tekst 11,5 px w arkuszu CV** (podgląd w edytorze) — skala podglądu jest spięta z PDF
   (`tests/pdf-web-style-parity.test.mjs`), zmiana tylko razem z motywem PDF.
 - **Dwa wejścia do testu onboardingu w `/adminsettings`.** Karta „Onboarding test” z „Resume test” i sekcja
   „Testing tools → Onboarding” z „Start now” prowadzą do tego samego (tekst pod przyciskami: „Start now
@@ -362,3 +378,9 @@ nie dało się zrobić bez decyzji albo co wykracza poza zakres.
   blokuje publikację (ADR 0024). Nie zmienione — to decyzja produktowa.
 - **Ikony i kolory w CV:** biały tekst na domyślnym turkusie (3,4:1) — patrz sekcja „Design review
   całego portalu” wyżej.
+
+## Punktory na granicy stron PDF
+
+**Rozwiązane 2026-12-15 w #312.** Krótkie punkty przechodzą na kolejną stronę
+wraz z tekstem. Testy w `tests/pdf-template-design.test.mjs` obejmują także
+pojedynczy punkt zajmujący kilka stron.

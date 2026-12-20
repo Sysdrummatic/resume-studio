@@ -1,0 +1,69 @@
+/* Tide · Product and business leadership */
+.resume-view-page.resume-template--tide {
+  --name: 63px;
+  --head: var(--serif);
+  --weight: 500;
+  --text: #183446;
+  --muted: #446071;
+  --gap: 29px;
+  & .resume .hero {
+    background: #102d40;
+    color: #fff;
+    border: none;
+    padding: 55px var(--pad);
+    margin-inline: calc(-1 * var(--pad));
+    overflow: hidden;
+  }
+  & .hero__title {
+    position: relative;
+    z-index: 1;
+  }
+  & .hero__title p {
+    color: #bbe5e7;
+    font-weight: 420;
+  }
+  & .logo-circle {
+    border-radius: 0;
+    background: none;
+    border-block: 1px solid;
+    color: #d4be91;
+    font-weight: 400;
+  }
+  & .hero:after {
+    content: "";
+    position: absolute;
+    right: -265px;
+    top: -146px;
+    width: 530px;
+    height: 530px;
+    background: repeating-radial-gradient(circle, transparent 0 16px, #b6dadd50 17px 18px, transparent 18px 24px);
+  }
+  & .sidebar {
+    border-left: 1px solid #b3c9ce;
+    padding-left: 23px;
+  }
+  & .section-title {
+    border: 0;
+    padding: 0;
+  }
+  & .section-dot {
+    display: block;
+    width: 24px;
+    height: 2px;
+    background: #a98243;
+  }
+  & .timeline-item__content h3 {
+    font: 500 1.44em var(--serif);
+  }
+  & .pill-list li {
+    background: none;
+    border-bottom: 1px solid var(--accent);
+    border-radius: 0;
+    padding: 2px 5px;
+  }
+  & .meter__dot {
+    height: 8px;
+    width: 8px;
+    border-radius: 100%;
+  }
+}

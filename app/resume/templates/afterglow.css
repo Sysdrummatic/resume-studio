@@ -1,0 +1,107 @@
+/* Afterglow · Visual design and media */
+.resume-view-page.resume-template--afterglow {
+  --name: 74px;
+  --weight: 610;
+  --track: -0.065em;
+  --head: var(--serif);
+  --text: #281134;
+  --section: var(--sans);
+  --caps: none;
+  --label: 21px;
+  --ls: -0.055em;
+  --gap: 27px;
+  --side: 31%;
+  --col: 30px;
+  & .resume .hero {
+    background: linear-gradient(112deg, #fbd7f2 4%, #e0c2ff 54%, #ffab6e);
+    padding: 57px var(--pad) 49px;
+    margin-inline: calc(-1 * var(--pad));
+    isolation: isolate;
+    border: none;
+    overflow: hidden;
+  }
+  & .hero:after {
+    position: absolute;
+    content: "";
+    right: -244px;
+    bottom: -336px;
+    width: 536px;
+    height: 589px;
+    border-radius: 46%;
+    transform: rotate(32deg);
+    background: repeating-radial-gradient(ellipse at 40% 42%, #592084 0 8px, #ffa973 9px 17px, #f9c2f2 18px 25px);
+  }
+  & .hero__title {
+    position: relative;
+    z-index: 1;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+  & .hero__title p {
+    font-weight: 600;
+    color: #431b60;
+  }
+  & .logo-circle {
+    background: #32133f;
+    color: #ffd9fb;
+    border-radius: 50%;
+    font-weight: 500;
+    transform: rotate(-13deg);
+    width: 92px;
+    height: 92px;
+    font-size: 32px;
+  }
+  & .section-title {
+    border: 0;
+    padding: 0;
+    color: #32133f;
+  }
+  & .section-dot {
+    display: block;
+    width: 18px;
+    height: 18px;
+    background: var(--accent);
+    clip-path: polygon(
+      50% 0,
+      62% 34%,
+      91% 9%,
+      69% 39%,
+      100% 50%,
+      69% 60%,
+      91% 91%,
+      62% 66%,
+      50% 100%,
+      39% 66%,
+      9% 91%,
+      31% 60%,
+      0 50%,
+      31% 39%,
+      9% 9%,
+      39% 34%
+    );
+  }
+  & .sidebar {
+    padding: 23px;
+    background: #f5ebff;
+    border-radius: 30px;
+  }
+  & .pill-list li {
+    background: #fff;
+    border: 1px solid #b98fd0;
+    border-radius: 25px;
+  }
+  & .meter__dot {
+    height: 8px;
+    width: 8px;
+    border-radius: 50%;
+  }
+  & .timeline-item__period {
+    color: var(--ink);
+    font-weight: 620;
+  }
+  @media screen and (max-width: 767px) {
+    & .hero:after {
+      opacity: 0.17;
+    }
+  }
+}

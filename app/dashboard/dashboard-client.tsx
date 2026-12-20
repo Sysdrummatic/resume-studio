@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { flushSync } from "react-dom";
 import { normalizeResumeDocument } from "../lib/resume-schema";
 import type { ResumeLocale } from "../lib/resume-schema";
@@ -16,6 +16,7 @@ import { buildPublishedResumeExportUrls, parseCanonicalPublicPath } from "../lib
 import { StatusToast, useStatusToast } from "../components/status-toast";
 import PublishSavedVersionModal, { type PublishDraft } from "../components/PublishSavedVersionModal";
 import PublicationLanguageFields, { validatePublicationLanguages, type PublicationLanguages } from "../components/PublicationLanguageFields";
+import { A4Sheet } from "../components/resume-renderer/A4Sheet";
 import { BasicResumeDocument } from "../components/resume-renderer/BasicResumeDocument";
 import ResumeLanguageSwitcher, { type ResumeLanguageOption } from "../components/resume-language-switcher";
 import { FileText, Globe, LockKeyhole, Plus, ArrowUpRight } from "lucide-react";
@@ -35,7 +36,8 @@ import {
   StatePill,
   TextInput,
 } from "../components/design-system/primitives";
-import { normalizeResumeStyle, presetStyleSource, RESUME_TEMPLATE_PALETTES, type ResumeStyleSettings, type ResumeVisualTemplate } from "../lib/resume-style";
+import { normalizeResumeStyle, presetStyleSource, RESUME_TEMPLATES, switchResumeTemplate, type ResumeStyleSettings, type ResumeVisualTemplate } from "../lib/resume-style";
+import { ResumeColumnsControl } from "../components/resume-columns-control";
 import { useAppI18n } from "../components/app-i18n-provider";
 import { formatAppMessage } from "../i18n/locale";
 import type { AppDictionary } from "../i18n/types";
@@ -73,6 +75,20 @@ type PresetApiResponse = {
   preset?: ResumePresetRow;
 };
 
+async function requestPresetMutation(path: string, init: RequestInit): Promise<{
+  ok: boolean;
+  result: PresetApiResponse;
+}> {
+  try {
+    const response = await fetch(path, init);
+    const result = (await response.json()) as PresetApiResponse | null;
+    return { ok: response.ok, result: result ?? {} };
+  } catch {
+    // A disconnected request or a non-JSON upstream error uses the action's
+    // localized fallback, not an unhandled rejection.
+    return { ok: false, result: {} };
+  }
+}
 
 const EMPTY_SELECTION: ResumePresetSelection = {
   summary: [],
@@ -96,12 +112,11 @@ const PRESET_OPTION_KEYS: PresetOptionKey[] = [
   "tech_stack",
 ];
 
-const PRESET_TEMPLATE_OPTIONS: Array<{ value: ResumeVisualTemplate; labelKey: string }> = [
-  { value: "sample-two-column", labelKey: "template_sample_two_column" },
-  { value: "signal-grid", labelKey: "template_signal_grid" },
-  { value: "atelier-noir", labelKey: "template_atelier_noir" },
-  { value: "terminal-stack", labelKey: "template_terminal_stack" },
-];
+const PRESET_TEMPLATE_OPTIONS: Array<{ value: ResumeVisualTemplate; name: string; labelKey?: string }> = RESUME_TEMPLATES.map((template) => ({
+  value: template.id,
+  name: template.name,
+  labelKey: "labelKey" in template ? template.labelKey : undefined,
+}));
 
 type DashboardLabels = AppDictionary["dashboard"];
 
@@ -110,6 +125,7 @@ type DashboardLabels = AppDictionary["dashboard"];
  * mounts a fresh dialog (its form state starts from the new value, not the previous one).
  */
 function useDialogValue<T>(value: T | null) {
+  const dialogId = useId();
   const isOpen = value !== null;
   const [state, setState] = useState({ value, opening: isOpen ? 1 : 0, wasOpen: isOpen });
   if (isOpen !== state.wasOpen || (isOpen && value !== state.value)) {
@@ -119,12 +135,27 @@ function useDialogValue<T>(value: T | null) {
       wasOpen: isOpen,
     });
   }
-  return { value: isOpen ? value : state.value, open: isOpen, key: state.opening };
+  return { value: isOpen ? value : state.value, open: isOpen, key: `${dialogId}-${state.opening}` };
 }
 
-type DocumentWithViewTransition = Document & {
-  startViewTransition?: (update: () => void) => { finished: Promise<void> };
-};
+// Opening the dialog mounts a new srcDoc. Capture it only after the portal is visible.
+// No `[open]` in the selector: the dialog may call showModal() after this runs, and the check would skip the wait.
+function waitForPreviewSheet() {
+  const frame = document.querySelector<HTMLIFrameElement>(".dashboard-preset-preview iframe");
+  if (!frame || frame.style.visibility === "visible") return;
+  return new Promise<void>((resolve) => {
+    const finish = () => {
+      observer.disconnect();
+      window.clearTimeout(timeout);
+      resolve();
+    };
+    const observer = new MutationObserver(() => {
+      if (frame.style.visibility === "visible") finish();
+    });
+    const timeout = window.setTimeout(finish, 1500);
+    observer.observe(frame, { attributes: true, attributeFilter: ["style"] });
+  });
+}
 
 /**
  * Runs a state change inside a view transition (dashboard.css names the elements for `kind`
@@ -134,9 +165,8 @@ type DocumentWithViewTransition = Document & {
 let latestViewTransition = 0;
 
 function withViewTransition(kind: "sheet" | "filter", update: () => void) {
-  const viewTransitionDocument = document as DocumentWithViewTransition;
   if (
-    typeof viewTransitionDocument.startViewTransition !== "function" ||
+    typeof document.startViewTransition !== "function" ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   ) {
     update();
@@ -145,7 +175,10 @@ function withViewTransition(kind: "sheet" | "filter", update: () => void) {
   const root = document.documentElement;
   const run = ++latestViewTransition;
   root.dataset.dashboardVt = kind;
-  const transition = viewTransitionDocument.startViewTransition(() => flushSync(update));
+  const transition = document.startViewTransition(async () => {
+    flushSync(update);
+    if (kind === "sheet") await waitForPreviewSheet();
+  });
   void transition.finished.catch(() => undefined).finally(() => {
     // A newer transition owns the attribute; clearing it here would drop its names mid-animation.
     if (run === latestViewTransition) delete root.dataset.dashboardVt;
@@ -413,15 +446,11 @@ function PresetModal({
               onChange={(event) => {
                 const template = event.target.value as ResumeVisualTemplate;
                 setStyleEdited(true);
-                setStyleSettings({
-                  ...styleSettings,
-                  template,
-                  accentColor: RESUME_TEMPLATE_PALETTES[template].accent,
-                });
+                setStyleSettings((current) => switchResumeTemplate(current, template));
               }}
             >
               {PRESET_TEMPLATE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>{labels[option.labelKey]}</option>
+                <option key={option.value} value={option.value}>{option.labelKey ? labels[option.labelKey] : option.name}</option>
               ))}
             </Select>
             <Field label={labels.primary_color}>
@@ -440,6 +469,15 @@ function PresetModal({
                 </span>
               )}
             </Field>
+            <ResumeColumnsControl
+              className="dashboard-preset-style__columns"
+              value={styleSettings.columns}
+              onChange={(columns) => {
+                if (columns === styleSettings.columns) return;
+                setStyleEdited(true);
+                setStyleSettings({ ...styleSettings, columns });
+              }}
+            />
           </div>
 
           {indexingEnabled ? (
@@ -525,6 +563,7 @@ export function PresetPreviewModal({
     : masterResume.locale;
   const [activeLocale, setActiveLocale] = useState<ResumeLocale>(initialLocale);
   const previewContainerRef = useRef<HTMLDivElement>(null);
+  const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null);
   const activeDocument =
     availableDocuments.find((document) => document.locale === activeLocale) ||
     availableDocuments.find((document) => document.locale === masterResume.locale) ||
@@ -557,19 +596,21 @@ export function PresetPreviewModal({
           <p className={previewResult.status === "empty" ? "ocv-meta" : "dashboard-error"}>{fallbackMessage}</p>
         ) : (
           <div className="dashboard-thumb">
-            {/* ponytail: the real renderer at its natural width, zoomed down; inert, so the button is the only target */}
-            <div ref={previewContainerRef} className="dashboard-thumb__page" inert aria-hidden="true">
-              <BasicResumeDocument
-                locale={activeDocument.locale}
-                resume={previewResult.resume}
-                status={preset.is_public ? "public" : "draft"}
-                aiGenerated={preset.ai_generated}
-                mode="public"
-                showChrome={false}
-                cvStyle={cvStyle}
-                scrollContainerRef={previewContainerRef as React.RefObject<HTMLElement>}
-              />
-            </div>
+            {/* The real renderer on an A4 sheet at the desktop width, scaled down; inert, so the button is the only target */}
+            <A4Sheet title={preset.title} decorative>
+              <div ref={previewContainerRef} className="dashboard-thumb__page" inert aria-hidden="true">
+                <BasicResumeDocument
+                  locale={activeDocument.locale}
+                  resume={previewResult.resume}
+                  status={preset.is_public ? "public" : "draft"}
+                  aiGenerated={preset.ai_generated}
+                  mode="public"
+                  showChrome={false}
+                  cvStyle={cvStyle}
+                  scrollContainerRef={previewContainerRef as React.RefObject<HTMLElement>}
+                />
+              </div>
+            </A4Sheet>
             <button type="button" className="dashboard-thumb__open" aria-label={labels.open_cv} title={labels.open_cv} onClick={onClose} />
           </div>
         )}
@@ -599,22 +640,27 @@ export function PresetPreviewModal({
           <p className={previewResult.status === "empty" ? "ocv-meta" : "dashboard-error"}>{fallbackMessage}</p>
         </div>
       ) : (
-        <div ref={previewContainerRef} className="dashboard-preset-preview">
-          <BasicResumeDocument
-            locale={activeDocument.locale}
-            resume={previewResult.resume}
-            languages={cvLanguages}
-            onLanguageSelect={setActiveLocale}
-            status={preset.is_public ? "public" : "draft"}
-            aiGenerated={preset.ai_generated}
-            mode="public"
-            personSlug={publicLink?.personSlug}
-            publicId={publicLink?.publicId}
-            draftPdfEnabled={draftPdfEnabled}
-            cvStyle={cvStyle}
-            scrollContainerRef={previewContainerRef as React.RefObject<HTMLElement>}
-          />
+        <>
+        <div ref={setToolbarHost} data-resume-toolbar />
+        <div className="dashboard-preset-preview">
+          <A4Sheet mode="flow" title={preset.title} toolbarHost={toolbarHost}>
+            <BasicResumeDocument
+              locale={activeDocument.locale}
+              resume={previewResult.resume}
+              languages={cvLanguages}
+              onLanguageSelect={setActiveLocale}
+              status={preset.is_public ? "public" : "draft"}
+              aiGenerated={preset.ai_generated}
+              mode="public"
+              personSlug={publicLink?.personSlug}
+              publicId={publicLink?.publicId}
+              draftPdfEnabled={draftPdfEnabled}
+              cvStyle={cvStyle}
+              embedded
+            />
+          </A4Sheet>
         </div>
+        </>
       )}
     </Modal>
   );
@@ -725,7 +771,7 @@ export default function DashboardClient({
   const importFileInputRef = useRef<HTMLInputElement | null>(null);
   const [pendingImport, setPendingImport] = useState<{ fileName: string; yamlContent: string } | null>(null);
   const [isImporting, setIsImporting] = useState(false);
-  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
+  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(initialPresets[0]?.id ?? null);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<DashboardFilter>("all");
   const [yamlReady, setYamlReady] = useState(false);
@@ -790,13 +836,13 @@ export default function DashboardClient({
       return;
     }
     if (!window.jsyaml) {
-      showToast("The document reader is still loading. Try again in a moment.", "error");
+      showToast(labels.messages.reader_loading, "error");
       return;
     }
     try {
       setOptions(buildPresetOptionsFromDocument(asObject(window.jsyaml.load(source.yaml_content)), labels.option_labels));
     } catch {
-      showToast("Your Experience Base could not be read. Open the editor to review it.", "error");
+      showToast(labels.messages.master_read_failed, "error");
       return;
     }
     setModalDocument(source);
@@ -865,7 +911,7 @@ export default function DashboardClient({
     allowIndexing: boolean;
   }) {
     const { preset, selectedLocales, defaultLocale, allowIndexing } = payload;
-    const response = await fetch(`/api/resume/presets/${encodeURIComponent(preset.id)}/publish`, {
+    const { ok, result } = await requestPresetMutation(`/api/resume/presets/${encodeURIComponent(preset.id)}/publish`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -875,8 +921,7 @@ export default function DashboardClient({
         selectedLocales,
       }),
     });
-    const result = (await response.json()) as PresetApiResponse;
-    if (!response.ok || result.error || !result.preset) {
+    if (!ok || result.error || !result.preset) {
       showToast(
         result.error || labels.messages.publish_failed,
         "error",
@@ -893,11 +938,10 @@ export default function DashboardClient({
   }
 
   async function unpublishPreset(preset: ResumePresetRow) {
-    const response = await fetch(`/api/resume/presets/${encodeURIComponent(preset.id)}/unpublish`, {
+    const { ok, result } = await requestPresetMutation(`/api/resume/presets/${encodeURIComponent(preset.id)}/unpublish`, {
       method: "POST",
     });
-    const result = (await response.json()) as PresetApiResponse;
-    if (!response.ok || result.error || !result.preset) {
+    if (!ok || result.error || !result.preset) {
       showToast(result.error || labels.messages.unpublish_failed, "error");
       return;
     }
@@ -908,23 +952,29 @@ export default function DashboardClient({
     showToast(labels.messages.unpublished);
   }
 
-  async function deletePreset(preset: ResumePresetRow) {
+  async function deletePreset(preset: ResumePresetRow): Promise<boolean> {
     setDeletingPresetId(preset.id);
-    const response = await fetch(`/api/resume/presets/${encodeURIComponent(preset.id)}`, {
-      method: "DELETE",
-    });
-    const result = (await response.json()) as PresetApiResponse;
-    setDeletingPresetId(null);
-
-    if (!response.ok || result.error) {
-      showToast(result.error || labels.messages.delete_failed, "error");
-      return;
+    try {
+      const { ok, result } = await requestPresetMutation(
+        `/api/resume/presets/${encodeURIComponent(preset.id)}`,
+        { method: "DELETE" },
+      );
+      if (!ok || result.error || result.ok !== true) {
+        showToast(result.error || labels.messages.delete_failed, "error");
+        return false;
+      }
+    } finally {
+      setDeletingPresetId((id) => (id === preset.id ? null : id));
     }
 
     setPresets((current) => current.filter((item) => item.id !== preset.id));
+    setSelectedPresetId((id) =>
+      id === preset.id ? visiblePresets.find((item) => item.id !== preset.id)?.id ?? null : id,
+    );
     setPreviewPreset((current) => (current?.id === preset.id ? null : current));
     setActivePreset((current) => (current?.id === preset.id ? null : current));
     showToast(labels.messages.deleted, "error");
+    return true;
   }
 
   function copyPublicLink(preset: ResumePresetRow) {
@@ -957,7 +1007,7 @@ export default function DashboardClient({
       return;
     }
 
-    window.open(exportUrls.pdfUrl, "_blank");
+    window.open(exportUrls.pdfActionUrl, "_blank", "noopener,noreferrer");
     showToast(labels.messages.preparing_pdf);
   }
 
@@ -1372,7 +1422,10 @@ export default function DashboardClient({
                 busy={deletingPresetId === deleteDialog.value.id}
                 onClick={() => {
                   const preset = deleteDialog.value;
-                  if (preset) void deletePreset(preset).then(() => setConfirmDeletePreset(null));
+                  if (!preset) return;
+                  void deletePreset(preset).then((deleted) => {
+                    if (deleted) setConfirmDeletePreset((current) => (current?.id === preset.id ? null : current));
+                  });
                 }}
               >
                 {deletingPresetId === deleteDialog.value.id ? labels.delete_modal.deleting : labels.delete_modal.delete}

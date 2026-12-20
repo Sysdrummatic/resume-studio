@@ -1,5 +1,7 @@
 editor:
   text:
+    "Fit to width": Dopasuj do szerokości
+    "Actual size": Rozmiar rzeczywisty
     "Open enlarged CV preview": Otwórz powiększony podgląd LiveCV
     "Enlarged CV preview": Powiększony podgląd LiveCV
     "Close preview": Zamknij podgląd
@@ -63,7 +65,7 @@ editor:
     "Relaxed": Luźny
     "Section dividers": Separatory sekcji
     "Initials badge in header": Inicjały w nagłówku
-    "QR code to the live link": Kod QR prowadzący do publicznego LiveCV
+    "Show all QR codes": Pokaż wszystkie kody QR
     "Basics": Podstawowe
     "Optional": Opcjonalne
     "Personal details": Dane osobowe
@@ -137,6 +139,9 @@ editor:
     "Loading preview…": Ładowanie podglądu…
     "Template": Szablon
     "Primary color": Kolor główny
+    "CV layout": Układ CV
+    "One column": Jedna kolumna
+    "Two columns": Dwie kolumny
     "Text size": Rozmiar tekstu
     "Density": Gęstość
     "Details": Szczegóły
