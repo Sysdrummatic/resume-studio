@@ -185,6 +185,7 @@ export type AppDictionary = {
       select: WalkthroughStepCopy;
       template: WalkthroughStepCopy;
       color: WalkthroughStepCopy;
+      layout: WalkthroughStepCopy;
       save_private: WalkthroughStepCopy;
       save_public: WalkthroughStepCopy;
     };

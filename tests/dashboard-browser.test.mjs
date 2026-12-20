@@ -683,6 +683,8 @@ test(
       await tip.getByRole("button", { name: "Next", exact: true }).click();
       await tip.getByRole("heading", { name: "Choose an accent color" }).waitFor();
       await tip.getByRole("button", { name: "Next", exact: true }).click();
+      await tip.getByRole("heading", { name: "Choose one or two columns" }).waitFor();
+      await tip.getByRole("button", { name: "Next", exact: true }).click();
       await tip.getByText(/Update LiveCV.*existing public link/).waitFor();
       assert.equal(await versionEditor.getByRole("button", { name: "Update LiveCV", exact: true }).isDisabled(), true);
       await page.keyboard.press("Escape");

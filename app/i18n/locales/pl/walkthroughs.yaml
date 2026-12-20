@@ -20,7 +20,7 @@ walkthroughs:
       text: Użyj formularza lub trybu YAML, aby dodać wpis albo zmienić istniejący. Sprawdź podgląd i upewnij się, że edytujesz właściwy język.
     save:
       title: Zapisz w Bazie doświadczeń
-      text: Po zakończeniu przewodnika wybierz Zapisz Bazę doświadczeń i potwierdź w oknie historii. Baza pozostanie prywatna, a opublikowane LiveCV nie zmienią się automatycznie.
+      text: Po zakończeniu przewodnika wybierz Zapisz Bazę doświadczeń, opcjonalnie dodaj opis zmian i potwierdź. Zapis dodaje punkt w historii wersji. Baza pozostanie prywatna, a opublikowane LiveCV nie zmienią się automatycznie.
   publish:
     launch: Jak opublikować LiveCV
     select:
@@ -45,10 +45,13 @@ walkthroughs:
       text: Wybierz LiveCV, którego wygląd chcesz zmienić, i uruchom przewodnik ponownie. Jeśli nie masz wersji, zapisz Bazę doświadczeń i wybierz Utwórz LiveCV.
     template:
       title: Wybierz szablon
-      text: Szablon zmienia układ tego LiveCV, a nie treść w Bazie doświadczeń. Wybierz go przed ustawieniem własnego koloru.
+      text: Szablon zmienia wygląd tego LiveCV, a nie treść w Bazie doświadczeń. Jeśli zostawisz domyślny kolor szablonu, akcent dopasuje się do nowego szablonu.
     color:
       title: Dobierz kolor akcentu
-      text: Użyj pola Kolor główny, by zmienić akcent tej wersji. Zmiana szablonu przywraca domyślny kolor nowego szablonu.
+      text: Użyj pola Kolor główny, by zmienić akcent tej wersji. Własny kolor zostaje po zmianie szablonu.
+    layout:
+      title: Wybierz jedną lub dwie kolumny
+      text: Układ CV określa, czy to LiveCV ma jedną kolumnę, czy dwie. Zmienia tylko rozmieszczenie treści, a nie to, które wpisy są widoczne.
     save_private:
       title: Zapisz i sprawdź efekt
       text: Zakończ przewodnik, wprowadź zmiany i wybierz Zapisz LiveCV. Użyj Otwórz LiveCV, by sprawdzić efekt. Wersja pozostanie prywatna do momentu publikacji.

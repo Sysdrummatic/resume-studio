@@ -479,15 +479,16 @@ function PresetModal({
                 </span>
               )}
             </Field>
-            <ResumeColumnsControl
-              className="dashboard-preset-style__columns"
-              value={styleSettings.columns}
-              onChange={(columns) => {
-                if (columns === styleSettings.columns) return;
-                setStyleEdited(true);
-                setStyleSettings({ ...styleSettings, columns });
-              }}
-            />
+            <div className="dashboard-preset-style__columns" data-walkthrough="appearance-layout">
+              <ResumeColumnsControl
+                value={styleSettings.columns}
+                onChange={(columns) => {
+                  if (columns === styleSettings.columns) return;
+                  setStyleEdited(true);
+                  setStyleSettings({ ...styleSettings, columns });
+                }}
+              />
+            </div>
           </div>
 
           {indexingEnabled ? (
@@ -539,6 +540,7 @@ function PresetModal({
         <ProductWalkthrough inDialog onEnd={() => setShowWalkthrough(false)} steps={[
           walkthroughStep("appearance-template", appearance.template),
           walkthroughStep("appearance-color", appearance.color),
+          walkthroughStep("appearance-layout", appearance.layout),
           walkthroughStep("appearance-save", isPublished ? appearance.save_public : appearance.save_private),
         ]} />
       )}

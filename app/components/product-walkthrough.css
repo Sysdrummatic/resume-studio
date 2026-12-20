@@ -34,3 +34,13 @@
 .product-walkthrough__actions .ocv-btn {
   min-height: var(--ocv-hit);
 }
+
+/*
+ * Inside a dialog Joyride sizes the overlay to the dialog but draws the spotlight in viewport
+ * coordinates, so only part of the dialog was dimmed. A fixed overlay has no offsetParent,
+ * which makes Joyride size it to the viewport and the two coordinate systems agree.
+ */
+dialog .react-joyride__overlay {
+  position: fixed !important;
+  inset: 0 !important;
+}

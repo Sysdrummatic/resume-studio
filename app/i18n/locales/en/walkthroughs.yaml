@@ -20,7 +20,7 @@ walkthroughs:
       text: Use the form or YAML to add a new entry or update an existing one. Check the preview and make sure you edited the intended language.
     save:
       title: Save to your Experience Base
-      text: After ending this guide, choose Save Experience Base and confirm in the history dialog. Your Experience Base stays private, and published LiveCVs do not change automatically.
+      text: After ending this guide, choose Save Experience Base, add an optional change note and confirm. This adds a point to the revision history. Your Experience Base stays private, and published LiveCVs do not change automatically.
   publish:
     launch: How to publish a LiveCV
     select:
@@ -45,10 +45,13 @@ walkthroughs:
       text: Choose the LiveCV you want to style, then restart this guide. If you don't have a version yet, save your Experience Base and choose Create LiveCV.
     template:
       title: Choose a template
-      text: Template changes the layout of this LiveCV, not the content in your Experience Base. Choose it before setting a custom color.
+      text: The template changes the look of this LiveCV, not the content in your Experience Base. If you kept the template's default color, the accent follows the new template.
     color:
       title: Choose an accent color
-      text: Use Primary color to change the accent for this version. Choosing another template resets the accent to that template's default.
+      text: Use Primary color to change the accent for this version. A custom color stays when you switch templates.
+    layout:
+      title: Choose one or two columns
+      text: CV layout sets whether this LiveCV uses one column or two. It changes only the arrangement, not which entries are included.
     save_private:
       title: Save and review the result
       text: End the guide, make your changes and choose Save LiveCV. Use Open LiveCV to check the result. The version stays private until you publish it.
