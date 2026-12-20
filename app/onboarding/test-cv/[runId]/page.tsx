@@ -5,6 +5,7 @@ import { isTestRunId } from "../../../lib/onboarding-test";
 import { normalizeResumeDocument } from "../../../lib/resume-schema";
 import { firstCvSelection } from "../../../lib/resume-onboarding";
 import { applyResumeSelectionToRawDocument } from "../../../lib/preset-selection";
+import { A4Sheet } from "../../../components/resume-renderer/A4Sheet";
 import { BasicResumeDocument } from "../../../components/resume-renderer/BasicResumeDocument";
 import yaml from "js-yaml";
 import type { Metadata } from "next";
@@ -34,7 +35,9 @@ export default async function TestCvPage({ params }: { params: Promise<{ runId: 
   return (
     <section className="stack">
       <h1>{dictionary.onboarding.text["Onboarding test CV"]}</h1>
-      <BasicResumeDocument locale={run.locale} resume={selected} showChrome={false} />
+      <A4Sheet mode="flow">
+        <BasicResumeDocument locale={run.locale} resume={selected} showChrome={false} embedded />
+      </A4Sheet>
     </section>
   );
 }

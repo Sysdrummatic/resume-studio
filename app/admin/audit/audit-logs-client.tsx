@@ -4,6 +4,7 @@ import { useState } from "react";
 import { StatusToast, useStatusToast } from "../../components/status-toast";
 import { useAppI18n } from "../../components/app-i18n-provider";
 import { formatAppMessage } from "../../i18n/locale";
+import { Button, Modal, Panel, Select, TextInput } from "../../components/design-system/primitives";
 
 type AuditLog = {
   id: string;
@@ -90,125 +91,116 @@ export default function AuditLogsClient({ initialLogs }: Props) {
     void loadLogs();
   }
 
+  const expandedLog = logs.find((item) => item.id === expandedId);
+
   return (
-    <div className="stack" style={{ gap: "1.5rem" }}>
+    <>
       <StatusToast toast={toast} onClose={closeToast} />
 
-      <section className="card stack">
-        <div className="section-row">
-          <h2 style={{ margin: 0, fontSize: "1rem" }}>{text.Filters}</h2>
-          <div className="actions-row">
-            <button type="button" className="button button--ghost button--small" onClick={clearFilters} disabled={isLoading}>
-              {text.Clear}
-            </button>
-            <button type="button" className="button button--primary button--small" onClick={() => void applyFilters()} disabled={isLoading}>
-              {isLoading ? text["Loading…"] : text.Apply}
-            </button>
-          </div>
+      <Panel
+        as="section"
+        className="admin-filters"
+        aria-label={text.Filters}
+      >
+        <p className="ocv-label admin-filters__head">{text.Filters}</p>
+        <TextInput
+          label={text["Actor ID"]}
+          value={filters.actorUserId}
+          onChange={(event) => updateFilter("actorUserId", event.target.value)}
+        />
+        <TextInput
+          label={text["Target User ID"]}
+          value={filters.targetUserId}
+          onChange={(event) => updateFilter("targetUserId", event.target.value)}
+        />
+        <TextInput
+          label={text["Action Type"]}
+          value={filters.action}
+          onChange={(event) => updateFilter("action", event.target.value)}
+        />
+        <Select label={text["Actor Role"]} value={filters.actorRole} onChange={(event) => updateFilter("actorRole", event.target.value)}>
+          <option value="">{text.Any}</option>
+          <option value="admin">admin</option>
+          <option value="manager">manager</option>
+          <option value="user">user</option>
+          <option value="recruiter">recruiter</option>
+        </Select>
+        <TextInput
+          label={text["Date From"]}
+          type="datetime-local"
+          value={filters.dateFrom}
+          onChange={(event) => updateFilter("dateFrom", event.target.value)}
+        />
+        <TextInput
+          label={text["Date To"]}
+          type="datetime-local"
+          value={filters.dateTo}
+          onChange={(event) => updateFilter("dateTo", event.target.value)}
+        />
+        <div className="admin-filters__actions">
+          <Button variant="primary" size="small" busy={isLoading} onClick={() => void applyFilters()}>
+            {isLoading ? text["Loading…"] : text.Apply}
+          </Button>
+          <Button size="small" disabled={isLoading} onClick={clearFilters}>
+            {text.Clear}
+          </Button>
         </div>
-        <div className="meta-grid">
-          <label>
-            {text["Actor ID"]}
-            <input value={filters.actorUserId} onChange={(event) => updateFilter("actorUserId", event.target.value)} />
-          </label>
-          <label>
-            {text["Target User ID"]}
-            <input value={filters.targetUserId} onChange={(event) => updateFilter("targetUserId", event.target.value)} />
-          </label>
-          <label>
-            {text["Action Type"]}
-            <input value={filters.action} onChange={(event) => updateFilter("action", event.target.value)} />
-          </label>
-          <label>
-            {text["Actor Role"]}
-            <select value={filters.actorRole} onChange={(event) => updateFilter("actorRole", event.target.value)}>
-              <option value="">{text.Any}</option>
-              <option value="admin">admin</option>
-              <option value="manager">manager</option>
-              <option value="user">user</option>
-              <option value="recruiter">recruiter</option>
-            </select>
-          </label>
-          <label>
-            {text["Date From"]}
-            <input type="datetime-local" value={filters.dateFrom} onChange={(event) => updateFilter("dateFrom", event.target.value)} />
-          </label>
-          <label>
-            {text["Date To"]}
-            <input type="datetime-local" value={filters.dateTo} onChange={(event) => updateFilter("dateTo", event.target.value)} />
-          </label>
-        </div>
-      </section>
+      </Panel>
 
-      <div className="table-wrap">
-        <table className="users-table">
+      <Panel className="admin-table-wrap">
+        <table className="admin-table">
           <thead>
             <tr>
-              <th style={{ width: "180px" }}>{text.Timestamp}</th>
+              <th>{text.Timestamp}</th>
               <th>{text.Action}</th>
               <th>{text.Actor}</th>
               <th>{text.Role}</th>
               <th>{text.Target}</th>
-              <th style={{ textAlign: "right" }}>{text.Metadata}</th>
+              <th className="admin-table__right">{text.Metadata}</th>
             </tr>
           </thead>
           <tbody>
             {logs.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ textAlign: "center", padding: "2rem", color: "var(--muted)" }}>
+                <td colSpan={6} className="admin-table__empty">
                   {text["No audit logs found."]}
                 </td>
               </tr>
             ) : (
               logs.map((log) => (
                 <tr key={log.id}>
-                  <td style={{ fontSize: "0.85rem", color: "var(--muted)" }}>{new Date(log.created_at).toLocaleString(locale)}</td>
-                  <td>
-                    <span className="resume-badge" style={{ fontWeight: 600 }}>
-                      {log.action}
-                    </span>
-                  </td>
-                  <td style={{ fontSize: "0.85rem" }}>{log.actor_user_id.slice(0, 8)}...</td>
-                  <td style={{ fontSize: "0.85rem" }}>{String(log.metadata?.actorRole || "-")}</td>
-                  <td style={{ fontSize: "0.85rem" }}>{log.target_user_id ? `${log.target_user_id.slice(0, 8)}...` : "-"}</td>
-                  <td style={{ textAlign: "right" }}>
-                    <button
-                      type="button"
-                      className="button button--ghost button--small"
-                      onClick={() => setExpandedId(expandedId === log.id ? null : log.id)}
-                    >
-                      {expandedId === log.id ? text.Hide : text.Inspect}
-                    </button>
+                  <td className="admin-table__num">{new Date(log.created_at).toLocaleString(locale)}</td>
+                  <td className="admin-table__num">{log.action}</td>
+                  <td className="admin-table__num">{log.actor_user_id.slice(0, 8)}…</td>
+                  <td>{String(log.metadata?.actorRole || "-")}</td>
+                  <td className="admin-table__num">{log.target_user_id ? `${log.target_user_id.slice(0, 8)}…` : "-"}</td>
+                  <td className="admin-table__right">
+                    <Button size="small" variant="quiet" onClick={() => setExpandedId(log.id)}>
+                      {text.Inspect}
+                    </Button>
                   </td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
-      </div>
+      </Panel>
 
-      {expandedId ? (
-        <div className="card stack" style={{ background: "rgba(0,0,0,0.2)", borderStyle: "dashed" }}>
-          <div className="card-header">
-            <h3 style={{ margin: 0, fontSize: "1rem" }}>{formatAppMessage(text["Log Metadata: {id}"], { id: expandedId })}</h3>
-            <button className="button button--small" onClick={() => setExpandedId(null)}>
-              {text.Close}
-            </button>
-          </div>
-          <pre
-            style={{
-              fontSize: "0.8rem",
-              overflowX: "auto",
-              padding: "1rem",
-              background: "var(--surface)",
-              borderRadius: "8px",
-              color: "var(--accent)",
-            }}
-          >
-            {JSON.stringify(logs.find((item) => item.id === expandedId)?.metadata, null, 2)}
-          </pre>
-        </div>
-      ) : null}
-    </div>
+      <Modal
+        open={Boolean(expandedLog)}
+        title={formatAppMessage(text["Log Metadata: {id}"], { id: expandedId ?? "" })}
+        closeLabel={text.Close}
+        onClose={() => setExpandedId(null)}
+        footer={
+          <Button variant="primary" onClick={() => setExpandedId(null)}>
+            {text.Close}
+          </Button>
+        }
+      >
+        <pre className="admin-code" tabIndex={0}>
+          {JSON.stringify(expandedLog?.metadata, null, 2)}
+        </pre>
+      </Modal>
+    </>
   );
 }

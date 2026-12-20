@@ -1,81 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { createServer } from "node:http";
-import { readFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { readAppDictionary } from "./helpers/app-i18n.mjs";
+import { browserFixture } from "./helpers/browser-fixture.mjs";
 
 test(
   "dashboard browser regression (isolated data/API, real renderer)",
   { skip: process.env.DASHBOARD_BROWSER_TEST !== "1", timeout: 120000 },
-  async () => {
-    const require = createRequire(import.meta.url);
-    const { webpack } = require("next/dist/compiled/webpack/webpack");
+  async (t) => {
     const { chromium } = await import("playwright");
-    const output = path.resolve("tmp/dashboard-browser");
-    await mkdir(output, { recursive: true });
-    await new Promise((resolve, reject) => {
-      const compiler = webpack({
-        mode: "development",
-        devtool: false,
-        entry: path.resolve("tests/fixtures/dashboard-browser.tsx"),
-        output: { path: output, filename: "bundle.js" },
-        resolve: { extensions: [".tsx", ".ts", ".js"] },
-        module: {
-          rules: [
-            {
-              test: /\.(tsx?|css)$/,
-              exclude: /node_modules/,
-              use: path.resolve("tests/helpers/dashboard-browser-loader.cjs")
-            }
-          ]
-        }
-      });
-      compiler.run((error, stats) =>
-        compiler.close(() =>
-          error || stats.hasErrors()
-            ? reject(error || new Error(stats.toString({ all: false, errors: true })))
-            : resolve()
-        )
-      );
-    });
-    const server = createServer(async (req, res) => {
-      try {
-        if (req.url?.startsWith("/fixture-i18n.json")) {
-          // The guide follows the application locale, so a Polish run needs the Polish dictionary.
-          const locale = new URL(req.url, "http://fixture").searchParams.get("locale") === "pl" ? "pl" : "en";
-          const dictionary = readAppDictionary(locale);
-          res.setHeader("Content-Type", "application/json");
-          res.end(
-            JSON.stringify({
-              locale,
-              locales: [{ code: locale, name: locale, nativeName: locale }],
-              dictionary
-            })
-          );
-        } else if (req.url === "/bundle.js") {
-          res.setHeader("Content-Type", "text/javascript");
-          res.end(await readFile(path.join(output, "bundle.js")));
-        } else if (req.url === "/test-geist.woff2") {
-          res.end(await readFile("node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2"));
-        } else if (req.url?.startsWith("/fonts/")) {
-          res.end(await readFile(path.join(process.cwd(), "public", req.url)));
-        } else {
-          res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.end(
-            '<!doctype html><html data-app-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>@font-face{font-family:Geist;src:url(/test-geist.woff2);font-weight:100 900}:root{--font-geist-sans:Geist;--font-geist-mono:monospace}</style></head><body><div id="root"></div><script>window.process={env:{}};</script><script src="/bundle.js"></script></body></html>'
-          );
-        }
-      } catch {
-        res.writeHead(404);
-        res.end();
-      }
-    });
-    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { server, output, base } = await browserFixture("dashboard-browser");
     let browser;
     try {
-      browser = await chromium.launch({ headless: true });
+      browser = await chromium.launch({ headless: true, ignoreDefaultArgs: ["--hide-scrollbars"] });
       const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
       page.setDefaultTimeout(8000);
       async function editSelectionFromSettings() {
@@ -85,7 +21,83 @@ test(
       }
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
-      const base = `http://127.0.0.1:${server.address().port}`;
+      let sheetWorkers = 0;
+      page.on("worker", () => sheetWorkers++);
+      await t.test("the print sheet keeps desktop columns on one A4 page", async () => {
+        const { PDFParse } = await import("pdf-parse");
+        await page.goto(`${base}/?print`);
+        const root = page.locator(".resume-view-page");
+        await root.evaluate((el) => el.classList.add("resume-print-faithful"));
+        await page.evaluate(() => document.fonts.ready);
+        const columns = () => page.locator(".layout").evaluate((el) =>
+          getComputedStyle(el).gridTemplateColumns.split(" ").map(value => Math.round(parseFloat(value))));
+        const desktop = await columns();
+        await page.emulateMedia({ media: "print" });
+        for (const width of [1440, 390]) {
+          await page.setViewportSize({ width, height: 900 });
+          const data = await page.pdf({ preferCSSPageSize: true, printBackground: true, path: path.join(output, `print-${width}.pdf`) });
+          const pdf = new PDFParse({ data });
+          try {
+            const text = await pdf.getText();
+            assert.equal(text.total, 1);
+            // zoom rounds computed track sizes, so allow 1px either way.
+            const printed = await columns();
+            assert.equal(printed.length, desktop.length);
+            printed.forEach((value, i) => assert.ok(Math.abs(value - desktop[i]) <= 1, `column ${i}: ${value}px vs desktop ${desktop[i]}px`));
+            assert.match(text.text, /Selected profile/);
+          } finally {
+            await pdf.destroy();
+          }
+        }
+      });
+      await page.emulateMedia({ media: "screen" });
+      await t.test("the Personal Hub sheet settles when a classic scrollbar just fits", async () => {
+        await page.setViewportSize({ width: 1440, height: 1100 });
+        await page.goto(`${base}/?hub`);
+        await page.frameLocator("iframe").locator(".resume").waitFor();
+        await page.locator(".resume-preview-frame").evaluate(el => el.style.height = "415px");
+        const widths = await page.locator(".a4-sheet__page").evaluate(async el => {
+          const values = [];
+          for (let i = 0; i < 16; i++) {
+            await new Promise(requestAnimationFrame);
+            values.push(el.clientWidth);
+          }
+          return values.slice(-8);
+        });
+        assert.equal(new Set(widths).size, 1, widths.join(","));
+      });
+      await t.test("inline and enlarged editor previews keep A4 pages and allow zoom on phones", async () => {
+        await page.setViewportSize({ width: 800, height: 1000 });
+        await page.goto(`${base}/?expanded`);
+        const sheet = page.locator(".resume-editor-preview-modal__sheet");
+        const summary = sheet.frameLocator("iframe").locator(".cv-paper").getByText("Selected profile");
+        await summary.waitFor();
+        await page.frameLocator(".resume-editor-preview-frame iframe").locator(".cv-paper").getByText("Selected profile").waitFor();
+        const font = await summary.evaluate(el => parseFloat(getComputedStyle(el).fontSize) * el.getScreenCTM().a);
+        const scale = await sheet.locator("iframe").evaluate(el => el.getBoundingClientRect().width / el.offsetWidth);
+        assert.ok(font * scale >= 14, `effective font ${font * scale}px`);
+        assert.ok(await sheet.evaluate(el => el.scrollWidth > el.clientWidth));
+        await page.getByRole("button", { name: "Fit to width" }).click();
+        await page.waitForFunction(() => {
+          const el = document.querySelector(".resume-editor-preview-modal__sheet");
+          return el.scrollWidth === el.clientWidth;
+        });
+        await page.getByRole("button", { name: "Actual size" }).click();
+        assert.ok(await sheet.evaluate(el => el.scrollWidth > el.clientWidth));
+
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.getByRole("button", { name: "Fit to width" }).click();
+        await summary.waitFor();
+        assert.ok(await sheet.evaluate(el => el.scrollWidth === el.clientWidth));
+      });
+      await page.setViewportSize({ width: 1440, height: 1100 });
+      await page.goto(`${base}/?pl&invalid-preset-source`);
+      await page.locator(".dashboard-library-item").filter({ hasText: "Private designer" }).click();
+      const invalidSourceMenu = page.locator(".dashboard-preset-menu");
+      await invalidSourceMenu.locator("summary").click();
+      await invalidSourceMenu.getByRole("menuitem", { name: "Edytuj", exact: true }).click();
+      await page.getByText("Nie udało się odczytać Bazy doświadczeń. Otwórz edytor i sprawdź dane.", { exact: true }).waitFor();
+      assert.equal(await page.getByRole("dialog").count(), 0, "editing does not open when the source is invalid");
       await page.goto(base);
       try {
         await page
@@ -99,11 +111,9 @@ test(
       }
       assert.equal(await page.locator(".dashboard-library-item").count(), 3);
       assert.equal(
-        await page.locator(".dashboard-library__create").evaluate((element) =>
-          element.nextElementSibling?.classList.contains("dashboard-library__filters")
-        ),
-        true,
-        "CV creation is placed above search and filters"
+        await page.locator(".dashboard-workspace__heading .dashboard-library__create").count(),
+        1,
+        "CV creation is the page heading's primary action (#291)"
       );
       assert.equal(await page.locator(".dashboard-next").count(), 0, "The removed next-step panel stays absent");
       assert.equal(await page.getByRole("navigation", { name: "Breadcrumb" }).count(), 1);
@@ -111,9 +121,10 @@ test(
       const breadcrumbBox = await page
         .getByRole("navigation", { name: "Breadcrumb" })
         .boundingBox();
+      const headingBox = await page.getByRole("heading", { level: 1 }).boundingBox();
       assert.ok(
-        Math.abs(breadcrumbBox.y - headerBox.y - headerBox.height) <= 1,
-        "Breadcrumbs sit directly below the existing top navigation"
+        breadcrumbBox.y >= headerBox.y + headerBox.height && breadcrumbBox.y < headingBox.y,
+        "Breadcrumbs sit between the top navigation and the page heading"
       );
       await page.evaluate(() => document.fonts.ready);
       const preview = page.locator(".dashboard-library-preview");
@@ -121,38 +132,84 @@ test(
       const openCvBox = await actionBar.getByRole("button", { name: "Open LiveCV", exact: true }).boundingBox();
       const settingsBox = await page.locator(".dashboard-preset-menu > summary").boundingBox();
       assert.equal(openCvBox.height, settingsBox.height, "Open LiveCV and settings share a consistent action height");
-      assert.equal(settingsBox.width, 40, "The settings control has a larger, usable target");
+      assert.equal(settingsBox.width, 44, "The settings control has a full-size target");
       assert.equal(
         await preview
+          .frameLocator("iframe")
           .locator(
             '[data-cv-text-size="large"][data-cv-density="compact"][data-cv-header-photo="off"]'
           )
           .count(),
         1
       );
+      await preview.frameLocator("iframe").locator(".cv-paper").first().waitFor();
+      assert.equal(await preview.frameLocator("iframe").locator(".cv-paper").count(), 1);
       assert.doesNotMatch(
-        await preview.innerText(),
+        await preview.frameLocator("iframe").locator("body").innerText(),
         /UNSELECTED|PRIVATE COMPANY|PRIVATE SKILL|Private role/
       );
-      await preview.getByRole("button", { name: "Polski", exact: true }).click();
-      await preview.getByText("Projektantka", { exact: true }).waitFor();
-      await preview.getByRole("button", { name: "English", exact: true }).click();
+      assert.equal(
+        await preview.locator("iframe").getAttribute("tabindex"),
+        "-1",
+        "The detail sheet is a picture of the CV; its controls live in the preview dialog"
+      );
+      assert.equal(
+        await preview.frameLocator("iframe").locator(".dashboard-thumb__page").evaluate((element) => element.inert),
+        true
+      );
+      await page.evaluate(() => {
+        const start = document.startViewTransition.bind(document);
+        document.startViewTransition = (update) => start(async () => {
+          await update();
+          const frame = document.querySelector(".dashboard-preset-preview iframe");
+          window.sheetCaptured = Boolean(frame?.contentDocument?.querySelector(".cv-paper, .summary-text") &&
+            frame.getBoundingClientRect().width && getComputedStyle(frame).visibility === "visible");
+        });
+      });
+      const thumbnailWorkers = sheetWorkers;
+      const previewStart = Date.now();
       await actionBar.getByRole("button", { name: "Open LiveCV", exact: true }).click();
       const expanded = page.getByRole("dialog", { name: "LiveCV version preview", exact: true });
       await expanded.waitFor();
-      assert.equal(await expanded.locator('[data-cv-density="compact"]').count(), 1);
-      await expanded.getByRole("button", { name: "Close", exact: true }).click();
+      assert.equal(await expanded.frameLocator("iframe").locator('[data-cv-density="compact"]').count(), 1);
+      const firstPage = expanded.frameLocator("iframe").locator(".cv-paper").first();
+      await firstPage.waitFor();
+      console.log("Dashboard preview ms", Date.now() - previewStart, "new workers", sheetWorkers - thumbnailWorkers);
+      assert.equal(sheetWorkers, thumbnailWorkers, "reuse the thumbnail layout when expanding the same CV");
+      const bounds = await firstPage.boundingBox();
+      assert.ok(Math.abs(bounds.width / bounds.height - 210 / 297) < 0.002);
+      await page.waitForFunction(() => window.sheetCaptured !== undefined);
+      assert.equal(await page.evaluate(() => window.sheetCaptured), true, "transition captured an empty sheet");
+      assert.match(await expanded.getByRole("link", { name: "PDF", exact: true }).getAttribute("href"), /&mode=template/);
+      await expanded.getByRole("button", { name: "Polski", exact: true }).click();
+      await expanded.frameLocator("iframe").locator(".cv-paper").getByText("Projektantka", { exact: true }).waitFor();
+      assert.ok(sheetWorkers > thumbnailWorkers, "a different language needs its own layout");
+      await expanded.getByRole("button", { name: "English", exact: true }).click();
+      await expanded.getByRole("button", { name: "Close", exact: true }).last().click();
+      await expanded.waitFor({ state: "hidden" });
+      assert.equal(
+        await actionBar.getByRole("button", { name: "Open LiveCV", exact: true }).evaluate((element) => element === document.activeElement),
+        true,
+        "Closing the preview returns focus to the button that opened it"
+      );
+      await preview.locator(".dashboard-thumb__open").click();
+      await expanded.waitFor();
+      await page.keyboard.press("Escape");
+      await expanded.waitFor({ state: "hidden" });
       const search = page.getByRole("searchbox", { name: "Search LiveCV versions" });
       await search.fill("no matching title");
-      await page.getByText("No CV selected", { exact: true }).waitFor();
+      await page.getByText("No LiveCV selected", { exact: true }).waitFor();
       await page.getByRole("button", { name: "Clear filters", exact: true }).click();
       await page.locator(".dashboard-library-item").filter({ hasText: "Private designer" }).click();
       assert.equal(await page.getByRole("button", { name: "Copy LiveCV link", exact: true }).count(), 0);
+      await actionBar.getByRole("button", { name: "Open LiveCV", exact: true }).click();
       assert.equal(
-        await preview.getByRole("button", { name: "PDF", exact: true }).isDisabled(),
+        await expanded.getByRole("button", { name: "PDF", exact: true }).isDisabled(),
         true,
         "Private preview must retain the draft-PDF feature gate"
       );
+      await page.keyboard.press("Escape");
+      await expanded.waitFor({ state: "hidden" });
       await page.locator(".dashboard-library-item").filter({ hasText: "Onboarding test" }).click();
       assert.equal(
         await preview.count(),
@@ -168,27 +225,62 @@ test(
       const fixture = await page.evaluate(() => window.dashboardFixture);
       let saved = fixture.presets[1];
       const requests = [];
-      let failPublish = true;
+      const publishFailures = ["offline", "non-json", "api"];
+      const unpublishFailures = ["offline", "non-json"];
+      const deleteFailures = ["offline", "non-json", "api"];
+      const expectFailure = async (message) => {
+        await page.getByText(message, { exact: true }).waitFor();
+        // Native dialogs make the background inert. Let the toast expire in that case.
+        if (!await page.locator("dialog:modal").count()) {
+          await page.getByRole("button", { name: "Close notification" }).click();
+        }
+        await page.getByText(message, { exact: true }).waitFor({ state: "hidden" });
+      };
       await page.route("**/api/resume/presets/**", async (route) => {
         const request = route.request();
         const body = request.postDataJSON();
         requests.push({ url: request.url(), method: request.method(), body });
-        if (request.url().endsWith("/publish")) {
-          if (failPublish) {
-            failPublish = false;
-            await route.fulfill({ status: 500, json: { error: "Temporary publish failure" } });
-            return;
-          }
-          saved = { ...saved, is_public: true, canonical_public_path: "/ada-example/private-cv" };
-        } else if (request.url().endsWith("/unpublish")) saved = { ...saved, is_public: false };
+        const action = request.url().split("/").at(-1);
+        const failure = action === "publish" ? publishFailures.shift()
+          : action === "unpublish" ? unpublishFailures.shift()
+          : request.method() === "DELETE" ? deleteFailures.shift() : undefined;
+        if (failure === "offline") return route.abort("internetdisconnected");
+        if (failure === "non-json") return route.fulfill({ status: 500, contentType: "text/html", body: "<h1>Unavailable</h1>" });
+        if (failure === "api") {
+          return route.fulfill({
+            status: 500,
+            json: { error: action === "publish" ? "Temporary publish failure" : "Temporary delete failure" }
+          });
+        }
+        if (action === "publish") saved = { ...saved, is_public: true, canonical_public_path: "/ada-example/private-cv" };
+        else if (action === "unpublish") saved = { ...saved, is_public: false };
         else if (request.method() === "PATCH")
           saved = { ...saved, title: body.title, selection: body.selection, style_settings: body.styleSettings };
         await route.fulfill({ json: { ok: true, preset: saved } });
       });
+      const visibilityFilters = page.getByRole("group", { name: "Filter LiveCV versions" });
+      await visibilityFilters.getByRole("button", { name: "Public", exact: true }).click();
+      // The filter applies inside a view transition, so the list updates after the click resolves.
+      await page.locator(".dashboard-library-item").nth(1).waitFor({ state: "detached" });
+      assert.equal(await page.locator(".dashboard-library-item").count(), 1);
+      assert.equal(
+        await actionBar.count(),
+        0,
+        "Filtering out the selected private CV must not silently retarget actions to another CV"
+      );
+      const detailTitle = page.locator("#dashboard-detail-title").getByText("Private designer", { exact: true });
+      await visibilityFilters.getByRole("button", { name: "All", exact: true }).click();
+      await detailTitle.waitFor();
+      await search.fill("Published designer");
+      await page.getByText("No LiveCV selected", { exact: true }).waitFor();
+      await search.clear();
+      await detailTitle.waitFor();
+      assert.deepEqual(requests, [], "Filtering and searching never persist a change");
+
       await editSelectionFromSettings();
-      const edit = page.locator('.dashboard-modal[role="dialog"]').filter({ has: page.locator("input:not([type])") }).first();
+      const edit = page.getByRole("dialog", { name: "Edit LiveCV version", exact: true });
       await edit.locator("input:not([type])").first().fill("Updated designer");
-      await edit.locator(".actions-row .button--primary").click();
+      await edit.getByRole("button", { name: "Save LiveCV", exact: true }).click();
       await page
         .locator(".dashboard-library-item")
         .filter({ hasText: "Updated designer" })
@@ -197,27 +289,37 @@ test(
       assert.equal(requests.at(-1).body.documentId, "document-en");
       assert.deepEqual(requests.at(-1).body.styleSettings, {}, "renaming an inherited-style CV must keep its inheritance marker");
       await editSelectionFromSettings();
-      const styleEdit = page.locator('.dashboard-modal[role="dialog"]');
+      const styleEdit = edit;
+      const single = styleEdit.getByRole("button", { name: "One column" });
+      assert.equal(await styleEdit.getByRole("button", { name: "Two columns" }).getAttribute("aria-pressed"), "true");
+      await single.focus();
+      await page.keyboard.press("Space");
       await styleEdit.locator(".dashboard-preset-style select").selectOption("signal-grid");
-      await styleEdit.locator(".actions-row .button--primary").click();
+      assert.equal(await single.getAttribute("aria-pressed"), "true");
+      await styleEdit.getByRole("button", { name: "Save LiveCV", exact: true }).click();
       await styleEdit.waitFor({ state: "hidden" });
       assert.equal(requests.at(-1).body.styleSettings.template, "signal-grid", "an explicit style edit must save a preset-owned style");
+      assert.equal(requests.at(-1).body.styleSettings.columns, 1);
+      await editSelectionFromSettings();
+      assert.equal(await single.getAttribute("aria-pressed"), "true");
+      await styleEdit.getByRole("button", { name: "Two columns" }).click();
+      await styleEdit.getByRole("button", { name: "Save LiveCV", exact: true }).click();
+      await styleEdit.waitFor({ state: "hidden" });
+      assert.equal(requests.at(-1).body.styleSettings.columns, 2);
       await page.getByRole("button", { name: "Publish", exact: true }).click();
       const publish = page.getByRole("dialog", { name: "Publish LiveCV version", exact: true });
-      await publish.getByRole("button", { name: "Publish", exact: true }).click();
-      await page.getByText("Temporary publish failure", { exact: true }).waitFor();
-      assert.equal(
-        await publish.isVisible(),
-        true,
-        "Retry keeps the user's publish dialog and choices"
-      );
+      for (const message of ["LiveCV version publish failed.", "LiveCV version publish failed.", "Temporary publish failure"]) {
+        await publish.getByRole("button", { name: "Publish", exact: true }).click();
+        await expectFailure(message);
+        assert.equal(await publish.isVisible(), true, "Failed publish keeps the dialog and choices");
+      }
       await publish.getByRole("button", { name: "Publish", exact: true }).click();
       await page.getByRole("button", { name: "Copy LiveCV link", exact: true }).waitFor();
       assert.deepEqual(requests.at(-1).body.selectedLocales, ["en", "pl"]);
       assert.equal(requests.at(-1).body.defaultLocale, "en");
       await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
       await page.getByRole("button", { name: "Copy LiveCV link", exact: true }).click();
-      await page.getByText("Public link copied to the clipboard.", { exact: true }).waitFor();
+      await page.getByText("LiveCV link copied to the clipboard.", { exact: true }).waitFor();
       assert.equal(
         await page.evaluate(() => navigator.clipboard.readText()),
         `${base}/ada-example/private-cv`
@@ -231,6 +333,12 @@ test(
       assert.equal(new URL(popup.url()).searchParams.get("personSlug"), "ada-example");
       assert.equal(new URL(popup.url()).searchParams.get("publicId"), "private-cv");
       await popup.close();
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await menu.locator("summary").click();
+        await menu.getByRole("menuitem", { name: "Unpublish", exact: true }).click();
+        await expectFailure("LiveCV version unpublish failed.");
+        assert.equal(await page.getByRole("button", { name: "Copy LiveCV link", exact: true }).isVisible(), true);
+      }
       await menu.locator("summary").click();
       await menu.getByRole("menuitem", { name: "Unpublish", exact: true }).click();
       await page.getByRole("button", { name: "Publish", exact: true }).waitFor();
@@ -239,36 +347,45 @@ test(
       await menu
         .getByRole("menuitem", { name: "Delete LiveCV version: Updated designer", exact: true })
         .click();
-      const deletion = page.getByRole("dialog", { name: "Delete LiveCV version confirmation" });
+      const deletion = page.getByRole("dialog", { name: "Delete LiveCV version", exact: true });
       await deletion.getByRole("button", { name: "Cancel", exact: true }).click();
       assert.equal(requests.filter((r) => r.method === "DELETE").length, 0);
       await menu.locator("summary").click();
       await menu
         .getByRole("menuitem", { name: "Delete LiveCV version: Updated designer", exact: true })
         .click();
+      for (const message of ["LiveCV version delete failed.", "LiveCV version delete failed.", "Temporary delete failure"]) {
+        await deletion.getByRole("button", { name: "Delete", exact: true }).click();
+        await expectFailure(message);
+        assert.equal(await deletion.isVisible(), true, "Failed delete keeps the confirmation open");
+        assert.equal(await deletion.getByRole("button", { name: "Delete", exact: true }).isEnabled(), true);
+      }
       await deletion.getByRole("button", { name: "Delete", exact: true }).click();
       await page
         .locator(".dashboard-library-item")
         .filter({ hasText: "Updated designer" })
         .waitFor({ state: "detached" });
-      assert.equal(requests.filter((r) => r.method === "DELETE").length, 1);
-      await preview.getByText("Published designer", { exact: true }).waitFor();
+      await deletion.waitFor({ state: "hidden" });
+      assert.equal(requests.filter((r) => r.method === "DELETE").length, 4);
+      await page.locator(".dashboard-library__detail").getByRole("heading", { name: "Published designer" }).waitFor();
       await page.locator('input[type="file"]').setInputFiles({
         name: "backup.yaml",
         mimeType: "text/yaml",
         buffer: Buffer.from("test: fixture")
       });
-      const transfer = page.getByRole("dialog", { name: "Import data confirmation" });
+      const transfer = page.getByRole("dialog", { name: "Import data", exact: true });
       await transfer.getByRole("button", { name: "Cancel", exact: true }).click();
       await page.goto(base);
       await page.getByRole("progressbar", { name: "Experience Base completeness" }).waitFor();
       const filters = page.getByRole("group", { name: "Filter LiveCV versions" });
       await filters.getByRole("button", { name: "Private", exact: true }).focus();
       await page.keyboard.press("Space");
-      assert.equal(await page.locator(".dashboard-library-item").count(), 2);
+      // The filter applies inside a view transition (one frame later), so wait for the list.
+      await page.waitForFunction((count) => document.querySelectorAll(".dashboard-library-item").length === count, 2);
       await filters.getByRole("button", { name: "All", exact: true }).focus();
       await page.keyboard.press("Enter");
-      assert.equal(await page.locator(".dashboard-library-item").count(), 3);
+      // The filter applies inside a view transition (one frame later), so wait for the list.
+      await page.waitForFunction((count) => document.querySelectorAll(".dashboard-library-item").length === count, 3);
       assert.equal(
         await filters
           .getByRole("button", { name: "All", exact: true })
@@ -289,15 +406,16 @@ test(
         })
       );
       await page.getByRole("button", { name: "Create LiveCV", exact: true }).first().click();
-      const create = page.getByRole("dialog", { name: "LiveCV version editor", exact: true });
-      await create.getByLabel("CV name", { exact: true }).fill("New opportunity");
-      await create.getByRole("button", { name: "Save LiveCV", exact: true }).click();
+      const create = page.getByRole("dialog", { name: "Create LiveCV", exact: true });
+      assert.equal(await create.getByRole("button", { name: "Two columns" }).getAttribute("aria-pressed"), "true");
+      await create.getByLabel("LiveCV name", { exact: true }).fill("New opportunity");
+      await create.getByRole("button", { name: "Create LiveCV", exact: true }).click();
       await page
         .locator(".dashboard-library-item")
         .filter({ hasText: "New opportunity" })
         .waitFor();
       assert.equal(
-        await preview.getByRole("heading", { name: "New opportunity" }).count(),
+        await page.locator(".dashboard-library__detail").getByRole("heading", { name: "New opportunity" }).count(),
         1,
         "A newly saved CV becomes the selected preview"
       );
@@ -309,14 +427,33 @@ test(
         if (theme === "light")
           await page.screenshot({ path: path.join(output, "desktop-light.png"), fullPage: true });
         await page.setViewportSize({ width: 390, height: 844 });
-        await preview.getByRole("button", { name: "Polski", exact: true }).click();
-        const languageButton = await preview
+        await page.locator(".dashboard-library__actions").getByRole("button", { name: "Open LiveCV", exact: true }).click();
+        const mobilePreview = page.getByRole("dialog", { name: "LiveCV version preview", exact: true });
+        await mobilePreview.waitFor();
+        const layout = mobilePreview.frameLocator("iframe").locator(".cv-paper").first();
+        await layout.waitFor();
+        const paper = await layout.boundingBox();
+        assert.ok(Math.abs(paper.width / paper.height - 210 / 297) < 0.002);
+        assert.ok(await mobilePreview.evaluate(el => el.scrollWidth <= el.clientWidth), "No horizontal scrolling");
+        const pdfLink = mobilePreview.getByRole("link", { name: "PDF", exact: true });
+        const phonePdf = await pdfLink.getAttribute("href");
+        assert.ok(phonePdf);
+        await page.setViewportSize({ width: 768, height: 900 });
+        await mobilePreview.frameLocator("iframe").locator(".cv-paper").first().waitFor();
+        assert.equal(await pdfLink.getAttribute("href"), phonePdf);
+        await page.setViewportSize({ width: 767, height: 900 });
+        await layout.waitFor();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await mobilePreview.getByRole("button", { name: "Polski", exact: true }).click();
+        const languageButton = await mobilePreview
           .getByRole("button", { name: "Polski", exact: true })
           .boundingBox();
         assert.ok(
           languageButton.height >= 24,
-          "Mobile CV controls stay readable without shrinking the entire document"
+          "Mobile CV controls stay readable above the scaled document"
         );
+        await page.keyboard.press("Escape");
+        await mobilePreview.waitFor({ state: "hidden" });
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.screenshot({ path: path.join(output, `mobile-${theme}.png`), fullPage: true });
         assert.equal(
@@ -326,12 +463,24 @@ test(
         );
         await page.setViewportSize({ width: 1440, height: 1100 });
       }
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${base}/?pl`);
+      await page.getByRole("button", { name: "Utwórz LiveCV", exact: true }).first().click();
+      const columns = page.getByRole("group", { name: "Układ CV" });
+      for (const [theme, label] of [["dark", "Jedna kolumna"], ["light", "Dwie kolumny"]]) {
+        await page.evaluate(theme => document.documentElement.dataset.appTheme = theme, theme);
+        const choice = columns.getByRole("button", { name: label });
+        await choice.click();
+        assert.equal(await choice.getAttribute("aria-pressed"), "true");
+        assert.ok(await columns.evaluate(el => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth));
+      }
+      await page.setViewportSize({ width: 1440, height: 1100 });
       await page.goto(`${base}/?pl-default`);
       await page.getByRole("progressbar", { name: "Experience Base completeness" }).waitFor();
       await page.locator(".dashboard-library-item").filter({ hasText: "Private designer" }).click();
       await editSelectionFromSettings();
       await edit.locator("input:not([type])").first().fill("Renamed English CV");
-      await edit.locator(".actions-row .button--primary").click();
+      await edit.getByRole("button", { name: "Save LiveCV", exact: true }).click();
       await page.locator(".dashboard-library-item").filter({ hasText: "Renamed English CV" }).waitFor();
       assert.deepEqual(requests.at(-1).body.selection, { ...fixture.presets[1].selection, summary: [1] });
       assert.equal(requests.at(-1).body.documentId, "document-en", "Renaming retains the preset's source document");
@@ -344,7 +493,7 @@ test(
       });
       await page.getByRole("button", { name: "Create LiveCV", exact: true }).first().click();
       await create.locator("input:not([type])").first().fill("New Polish CV");
-      await create.locator(".actions-row .button--primary").click();
+      await create.getByRole("button", { name: "Create LiveCV", exact: true }).click();
       await page.locator(".dashboard-library-item").filter({ hasText: "New Polish CV" }).waitFor();
       assert.equal(creationBody.documentId, "document-pl");
       assert.equal(creationBody.defaultLocale, "pl");
@@ -361,13 +510,16 @@ test(
 
       await page.goto(`${base}/?linked-blank`);
       await page.getByRole("progressbar", { name: "Experience Base completeness" }).waitFor();
-      await preview.getByText("Linked-only role", { exact: true }).waitFor();
-      await preview.getByRole("button", { name: "Polski", exact: true }).click();
-      await preview.getByText("Projektantka", { exact: true }).waitFor();
-      assert.doesNotMatch(await preview.innerText(), /Beta Company|Linked-only role/);
+      await preview.frameLocator("iframe").getByText("Linked-only role", { exact: true }).waitFor();
+      await page.locator(".dashboard-library__actions").getByRole("button", { name: "Open LiveCV", exact: true }).click();
+      const linkedPreview = page.getByRole("dialog", { name: "LiveCV version preview", exact: true });
+      await linkedPreview.getByRole("button", { name: "Polski", exact: true }).click();
+      await linkedPreview.frameLocator("iframe").getByText("Projektantka", { exact: true }).waitFor();
+      assert.doesNotMatch(await linkedPreview.frameLocator("iframe").locator("body").innerText(), /Beta Company|Linked-only role/);
+      await page.keyboard.press("Escape");
 
       await page.goto(`${base}/?restricted&empty`);
-      await page.getByRole("heading", { name: "Start with your Experience Base" }).waitFor();
+      await page.getByText("Start with your Experience Base", { exact: true }).waitFor();
       assert.equal(await page.getByRole("button", { name: "Import", exact: true }).count(), 0);
       assert.equal(
         await page.getByRole("button", { name: "Create LiveCV", exact: true }).count(),
@@ -399,10 +551,17 @@ test(
         "/dashboard"
       );
       assert.equal(await breadcrumbs.locator('[aria-current="page"]').innerText(), "Experience Base");
+      await page.getByRole("tab", { name: "Style", exact: true }).click();
+      const stylePanel = page.locator(".resume-editor-style-panel");
+      await stylePanel.getByRole("button", { name: "One column" }).click();
+      await stylePanel.getByRole("combobox").selectOption("riso");
+      assert.equal(await stylePanel.getByRole("button", { name: "One column" }).getAttribute("aria-pressed"), "true");
+      await page.getByRole("tab", { name: "Preview", exact: true }).click();
+      await page.frameLocator(".resume-editor-preview iframe").locator('[data-cv-template="riso"][data-cv-columns="1"]').waitFor();
       await page.getByLabel("First name", { exact: true }).fill("Ada edited");
       const localeButtons = page.locator(".locale-tab-strip");
-      await localeButtons.getByRole("tab", { name: "PL", exact: true }).click();
-      await localeButtons.getByRole("tab", { name: "EN", exact: true }).click();
+      await localeButtons.getByRole("tab", { name: /^PL\b/ }).click();
+      await localeButtons.getByRole("tab", { name: /^EN\b/ }).click();
       assert.equal(
         await page.getByLabel("First name", { exact: true }).inputValue(),
         "Ada edited",
@@ -412,6 +571,21 @@ test(
       await page.setViewportSize({ width: 390, height: 844 });
       await page.screenshot({ path: path.join(output, "editor-mobile.png"), fullPage: true });
       assert.equal(await breadcrumbs.isVisible(), true);
+      // Dispatch a real input event within the collapse delay, even on a slow CI machine.
+      await page.locator("#resume-editor-section-select").selectOption("skills");
+      await page.locator(".resume-human-editor__section").getByRole("button", { name: "Remove", exact: true }).first().click();
+      const confirmation = page.getByRole("dialog", { name: "Confirm removal" });
+      await confirmation.getByRole("button", { name: "Remove", exact: true }).evaluate(async button => {
+        button.click();
+        await Promise.resolve();
+        const field = document.querySelectorAll('input[aria-label="Skill"]')[1];
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, "Fresh edit");
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      const skills = page.locator('input[aria-label="Skill"]');
+      await skills.nth(1).waitFor({ state: "detached" });
+      assert.equal(await skills.first().inputValue(), "Fresh edit");
+      await confirmation.waitFor({ state: "hidden" });
       const progressWrites = [];
       await page.route("**/api/resume/onboarding", (route) => {
         const body = route.request().postDataJSON();
@@ -426,12 +600,14 @@ test(
         assert.equal(await page.locator("#onboarding-title").innerText(), polish ? "Klauzula RODO" : "GDPR clause");
         for (const theme of ["dark", "light"]) {
           await page.evaluate((value) => document.documentElement.dataset.appTheme = value, theme);
+          await page.locator(".onboarding__card").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
           await page.screenshot({ path: path.join(output, `onboarding-${polish ? "pl-mobile" : "en-desktop"}-${theme}.png`), fullPage: true });
         }
         await clause.focus();
         assert.equal(await clause.evaluate((element) => element === document.activeElement), true);
-        await page.getByRole("button", { name: polish ? "Dalej / pomiń" : "Continue / skip", exact: true }).click();
+        // Optional steps read Skip while empty and Continue once filled (design review 2026-12-03).
+        await page.getByRole("button", { name: polish ? /^(Pomiń|Dalej)$/ : /^(Skip|Continue)$/ }).click();
         await page.getByRole("heading", { name: polish ? "Sprawdź swoje pierwsze LiveCV" : "Review your first LiveCV", exact: true }).waitFor();
         assert.equal(progressWrites.at(-1).step, 13);
         await page.getByRole("button", { name: polish ? "Dalej" : "Continue", exact: true }).click();

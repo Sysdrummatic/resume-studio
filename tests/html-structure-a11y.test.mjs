@@ -48,7 +48,8 @@ test("privacy and terms render one h1 and a gap-free hierarchy in every locale",
 test("the CV renderer makes the name the h1 only on the standalone public CV", () => {
   const source = fs.readFileSync(path.join(root, "app/components/resume-renderer/ResumeRenderer.tsx"), "utf8");
   assert.doesNotMatch(source, /<h1[\s>]/, "name heading is chosen by NameHeading, never a literal h1");
-  assert.match(source, /const NameHeading = mode === "public" && !isEmbedded \? "h1" : "h2";/);
+  assert.match(source, /const isPublicPage = mode === "public" && !isEmbedded;/);
+  assert.match(source, /const NameHeading = isPublicPage \? "h1" : "h2";/);
   assert.match(source, /<NameHeading>/);
   assert.equal((source.match(/<NameHeading>/g) ?? []).length, 1);
   assert.match(source, /<h2>\{rendererLabels\.summary\}<\/h2>/);
@@ -69,7 +70,7 @@ test("docs: the markdown title is the single h1 and the rest never skips a level
 });
 
 test("landing and docs hub each declare exactly one h1 in source", () => {
-  for (const file of ["app/page.tsx", "app/components/docs-hub.tsx", "app/cv-templates/page.tsx"]) {
+  for (const file of ["app/components/landing/landing-story.tsx", "app/components/docs-hub.tsx", "app/cv-templates/page.tsx"]) {
     const source = fs.readFileSync(path.join(root, file), "utf8");
     assert.equal((source.match(/<h1[\s>]/g) ?? []).length, 1, file);
   }

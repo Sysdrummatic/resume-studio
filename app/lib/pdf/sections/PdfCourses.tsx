@@ -19,6 +19,7 @@ function courseBlocks(course: ResumeCourse, theme: PdfTheme): PdfTimelineBlock[]
     {
       text: course.name,
       fontSize: theme.typography.sizes.md,
+      fontFamily: theme.typography.families?.entryTitle,
       fontWeight: theme.typography.weights.regular,
     },
   ];
