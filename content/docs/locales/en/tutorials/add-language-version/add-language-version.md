@@ -1,7 +1,7 @@
 ---
 title: Add a language version to your LiveCV
 description: Maintain English and Polish LiveCV content independently and publish the locales you want to share.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 6

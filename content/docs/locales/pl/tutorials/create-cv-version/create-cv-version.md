@@ -1,7 +1,7 @@
 ---
 title: Utwórz wersję LiveCV pod konkretną rolę
 description: Wybierz z Bazy doświadczeń informacje potrzebne w jednej rekrutacji, pozostawiając resztę prywatną.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 4
@@ -22,7 +22,7 @@ dokumentu do przestrzeni publicznej: zapisuje tylko wybrane wpisy.
 1. Otwórz **Panel** i u góry wybierz **Utwórz LiveCV**.
 2. W polu **Nazwa LiveCV** wpisz łatwy do rozpoznania tytuł, na przykład `Frontend Developer – Acme`.
 3. Zaznacz dokładnie jedno podsumowanie, a potem pozostałe wpisy, które chcesz uwzględnić.
-4. W polach **Szablon** i **Kolor główny** dobierz wygląd wersji.
+4. W polach **Szablon** i **Kolor główny** dobierz wygląd wersji, a przełącznikiem **Jedna kolumna** / **Dwie kolumny** wybierz układ.
 5. Kliknij **Utwórz LiveCV**.
 
 ![Okno Utwórz LiveCV z nazwą wersji, ustawieniami wyglądu i wyborem treści](/docs/tutorials/create-cv-version/resources/redesign-create-livecv-pl.webp)

@@ -1,7 +1,7 @@
 ---
 title: Rozwiąż problemy z zapisem i publikacją
 description: Diagnozuj najczęstsze błędy walidacji, limitów i publikacji bez utraty szkicu.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 10

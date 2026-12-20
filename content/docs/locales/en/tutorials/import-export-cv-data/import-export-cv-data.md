@@ -1,7 +1,7 @@
 ---
 title: Import and export your LiveCV data
 description: Create a portable YAML backup and restore it safely in your account.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 7

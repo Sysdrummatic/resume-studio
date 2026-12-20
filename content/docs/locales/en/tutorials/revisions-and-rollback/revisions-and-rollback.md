@@ -1,7 +1,7 @@
 ---
 title: Review changes and roll back a revision
 description: Use revision history to inspect saved documents and restore an earlier language version safely.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 9

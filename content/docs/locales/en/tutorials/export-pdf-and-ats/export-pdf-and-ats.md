@@ -1,7 +1,7 @@
 ---
 title: Export a published LiveCV to PDF or ATS text
 description: Download a recruiter-friendly text file or printable PDF from the published snapshot.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 8

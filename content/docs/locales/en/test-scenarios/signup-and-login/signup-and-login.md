@@ -1,7 +1,7 @@
 ---
 title: Sign-up and sign-in
 description: Verify the full registration, email verification, and sign-in cycle.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 category: test-scenarios
 order: 1
 ---

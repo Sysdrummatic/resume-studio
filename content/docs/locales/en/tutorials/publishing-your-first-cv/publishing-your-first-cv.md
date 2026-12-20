@@ -1,7 +1,7 @@
 ---
 title: Publishing your first LiveCV
 description: From your Experience Base to a tailored LiveCV you can share under a public link.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 1

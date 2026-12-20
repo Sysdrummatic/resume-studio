@@ -1,7 +1,7 @@
 ---
 title: Troubleshoot save and publish problems
 description: Diagnose the most common validation, limit and publication errors without losing your draft.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 10

@@ -1,7 +1,7 @@
 ---
 title: Understand and edit your Experience Base
 description: Learn what belongs in the private source document and how to update it safely.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 3

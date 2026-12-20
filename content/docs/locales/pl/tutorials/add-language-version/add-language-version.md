@@ -1,7 +1,7 @@
 ---
 title: Dodaj wersję językową do LiveCV
 description: Utrzymuj niezależnie polską i angielską treść LiveCV oraz publikuj wybrane języki.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 6

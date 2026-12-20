@@ -1,7 +1,7 @@
 ---
 title: Opublikuj i udostępnij LiveCV
 description: Wybierz publiczne języki, widoczność i zachowanie linku zapisanej wersji LiveCV.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 5
@@ -62,9 +62,9 @@ Przed publikacją języka zobacz [Dodaj wersję językową](/docs/tutorials/add-
 
 ## Jak wygląda publiczne LiveCV
 
-Otwórz [przykładowe LiveCV](/resume), aby obejrzeć układ publicznej strony i przełącznik języków. To przykład, nie publikacja z Twojego konta. W przykładzie eksport jest niedostępny.
+Otwórz [przykładowe LiveCV](/resume), aby obejrzeć układ publicznej strony i przełącznik języków. To przykład, nie publikacja z Twojego konta. W przykładzie eksport jest niedostępny. W panelu **Wybierz szablon** możesz przejrzeć inne szablony i przełączyć układ na jedną lub dwie kolumny.
 
-![Przykładowe publiczne LiveCV Ariany Holt z przełącznikiem języków](/docs/tutorials/publish-and-share-cv/resources/redesign-sample-livecv-pl.webp)
+![Przykładowe publiczne LiveCV Ariany Holt z przełącznikiem języków i panelem wyboru szablonu](/docs/tutorials/publish-and-share-cv/resources/redesign-sample-livecv-pl.webp)
 
 ## Sprawdź rezultat
 

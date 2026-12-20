@@ -1,7 +1,7 @@
 ---
 title: Publish and share a LiveCV
 description: Choose the public languages, visibility and link behavior for a saved LiveCV version.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 5
@@ -63,9 +63,9 @@ For language setup before publishing, see [Add a language version](/docs/tutoria
 
 ## What a public LiveCV looks like
 
-Open the [sample LiveCV](/resume) to see the public page layout and language switcher. It is not a publication from your account. Export is disabled on the sample.
+Open the [sample LiveCV](/resume) to see the public page layout and language switcher. It is not a publication from your account. Export is disabled on the sample. Use the **Choose a template** panel to browse other templates and switch between one and two columns.
 
-![Ariana Holt’s sample public LiveCV with the language switcher](/docs/tutorials/publish-and-share-cv/resources/redesign-sample-livecv-en.webp)
+![Ariana Holt’s sample public LiveCV with the language switcher and the template picker](/docs/tutorials/publish-and-share-cv/resources/redesign-sample-livecv-en.webp)
 
 ## Check the result
 

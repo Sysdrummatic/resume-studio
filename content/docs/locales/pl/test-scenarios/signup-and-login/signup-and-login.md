@@ -1,7 +1,7 @@
 ---
 title: Rejestracja i logowanie
 description: Sprawdź pełny cykl rejestracji, weryfikacji e-maila i logowania.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 category: test-scenarios
 order: 1
 ---

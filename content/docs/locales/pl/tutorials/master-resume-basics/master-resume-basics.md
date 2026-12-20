@@ -1,7 +1,7 @@
 ---
 title: Poznaj i edytuj Bazę doświadczeń
 description: Dowiedz się, co należy do prywatnego dokumentu źródłowego i jak bezpiecznie go aktualizować.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 3

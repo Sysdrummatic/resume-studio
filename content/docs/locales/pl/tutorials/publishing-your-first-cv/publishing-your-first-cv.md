@@ -1,7 +1,7 @@
 ---
 title: Publikowanie pierwszego LiveCV
 description: Od Bazy doświadczeń do dopasowanego LiveCV, które możesz udostępnić pod publicznym linkiem.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 1

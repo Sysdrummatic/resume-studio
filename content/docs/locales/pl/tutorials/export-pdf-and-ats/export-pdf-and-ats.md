@@ -1,7 +1,7 @@
 ---
 title: Eksportuj opublikowane LiveCV do PDF lub ATS
 description: Pobierz przyjazny rekruterom plik tekstowy albo drukowalny PDF z opublikowanej migawki.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 8

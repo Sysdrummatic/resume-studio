@@ -1,7 +1,7 @@
 ---
 title: Przeglądaj zmiany i przywracaj rewizje
 description: Sprawdzaj historię zapisów i bezpiecznie przywracaj wcześniejszą wersję językową dokumentu.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 9

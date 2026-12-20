@@ -1,7 +1,7 @@
 ---
 title: Importuj i eksportuj dane LiveCV
 description: Utwórz przenośną kopię YAML i bezpiecznie przywróć ją na swoim koncie.
-updatedAt: 2026-12-12
+updatedAt: 2026-12-20
 author: Łukasz Michta
 category: tutorials
 order: 7
