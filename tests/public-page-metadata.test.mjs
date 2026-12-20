@@ -64,7 +64,7 @@ test("every public page wires publicPageMetadata with its own canonical path", (
 
 test("login canonical ignores the ?mode= variants", () => {
   const source = read("app/login/page.tsx");
-  const metadataFn = source.slice(source.indexOf("generateMetadata"), source.indexOf("function resolveAuthMode"));
+  const metadataFn = source.slice(source.indexOf("generateMetadata"), source.indexOf("export default async function LoginPage"));
   assert.doesNotMatch(metadataFn, /searchParams|mode/);
 });
 
@@ -83,6 +83,16 @@ test("pages that get the layout template do not append the brand suffix themselv
 
 test("/cv-templates is noindex,nofollow", () => {
   assert.match(read("app/cv-templates/page.tsx"), /robots: \{ index: false, follow: false \}/);
+});
+
+test("/cv-templates is public, reached from admin settings, and only a verified active admin sees admin details", () => {
+  const page = read("app/cv-templates/page.tsx");
+  assert.doesNotMatch(page, /require\w*Actor/, "the gallery must stay public");
+  assert.match(page, /actor\?\.emailConfirmed && actor\.isActive && isAdminRole\(actor\.role\)/);
+  assert.match(page, /showAdminDetails=\{isAdmin\}/);
+  assert.match(read("app/cv-templates/template-gallery.tsx"), /\{showAdminDetails && \(/);
+  assert.match(read("app/adminsettings/page.tsx"), /href="\/cv-templates"/);
+  assert.equal(fs.existsSync(path.join(process.cwd(), "app/adminsettings/cv-templates")), false, "one gallery page, not two");
 });
 
 test("public CV title is Name - Role and description comes from the summary at a word boundary", () => {

@@ -1,0 +1,93 @@
+/* Branch · Software engineering and DevOps */
+.resume-view-page.resume-template--branch {
+  --section: var(--mono);
+  --caps: none;
+  --label: 16px;
+  --ls: -0.03em;
+  --name: 56px;
+  --side: 30%;
+  --gap: 26px;
+  & .resume .hero {
+    background: #102e2d;
+    color: white;
+    border: 0;
+    margin-inline: calc(-1 * var(--pad));
+    padding: 44px var(--pad);
+    overflow: hidden;
+  }
+  & .hero__title {
+    position: relative;
+    z-index: 1;
+  }
+  & .hero__title p {
+    font: 500 1.14em/1.35 var(--mono);
+    color: #86eac5;
+  }
+  & .logo-circle {
+    font: 600 24px/1 var(--mono);
+    color: #7ef0ba;
+    border: 2px solid;
+    border-radius: 18px;
+    background: #193e38;
+  }
+  & .hero:after {
+    content: "";
+    position: absolute;
+    right: -50px;
+    top: -30px;
+    width: 260px;
+    height: 280px;
+    transform: rotate(38deg);
+    background: repeating-radial-gradient(
+      ellipse at 90% 50%,
+      transparent 0 9px,
+      #5dddac66 10px 11px,
+      transparent 11px 16px
+    );
+  }
+  & .timeline:not(.timeline--courses) {
+    border-left: 2px solid var(--border);
+    padding-left: 21px;
+    margin-left: 6px;
+  }
+  & .timeline:not(.timeline--courses) .timeline-item__period:before {
+    display: block;
+    left: -22px;
+    width: 9px;
+    height: 9px;
+    border: 2px solid var(--accent);
+    background: white;
+    box-shadow: none;
+  }
+  & .timeline:not(.timeline--courses) .timeline-item:first-child .timeline-item__period:before {
+    background: var(--accent);
+  }
+  & .timeline-item__period {
+    font: 500 0.84em/1.4 var(--mono);
+    color: var(--ink);
+  }
+  & .section-title:before {
+    content: "//";
+    color: var(--accent);
+    font: 700 16px var(--mono);
+  }
+  & .sidebar {
+    padding: 20px;
+    background: var(--wash);
+    gap: 30px;
+  }
+  & .pill-list li {
+    font-family: var(--mono);
+    border: 1px solid var(--border);
+    padding: 3px 6px;
+    background: white;
+  }
+  & .meter-item {
+    flex-direction: column;
+    align-items: start;
+  }
+  & .meter__dot {
+    width: 20px;
+    height: 4px;
+  }
+}

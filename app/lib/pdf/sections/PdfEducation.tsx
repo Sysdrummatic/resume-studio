@@ -18,11 +18,17 @@ function educationBlocks(entry: ResumeEducation, theme: PdfTheme): PdfTimelineBl
   const { components, typography, spacing, colors } = theme;
 
   return [
-    { text: entry.school, fontSize: typography.sizes.md, fontWeight: typography.weights.bold },
+    {
+      text: entry.school,
+      fontSize: typography.sizes.md,
+      fontFamily: typography.families?.entryTitle,
+      letterSpacing: (typography.letterSpacing?.entryTitle ?? 0) * typography.sizes.md,
+      fontWeight: typography.headingWeight ?? typography.weights.bold,
+    },
     {
       text: entry.degree ?? "",
-      fontSize: typography.sizes.sm,
-      fontWeight: typography.weights.medium,
+      fontSize: typography.sizes.subheading ?? typography.sizes.sm,
+      fontWeight: typography.subheadingWeight ?? typography.weights.medium,
       color: colors.accentDark,
       marginTop: components.timelineItemGap,
       marginBottom: spacing.spaceXs,
@@ -73,7 +79,7 @@ export function PdfEducation({ education, title, theme }: PdfEducationProps) {
           theme={theme}
           allowSplit={pagination.allowSplit[index]}
         >
-          <PdfTimelineBlocks blocks={entries[index]} theme={theme} />
+          <PdfTimelineBlocks blocks={entries[index]} theme={theme} allowSplit={pagination.allowSplit[index]} />
         </PdfTimelineItem>
       ))}
     </PdfSectionCard>

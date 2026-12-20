@@ -691,6 +691,7 @@ test("buildPublishedResumeExportUrls builds every export URL from the canonical 
 
   assert.equal(urls.publicUrl, "/jane-doe/abc123");
   assert.equal(urls.pdfUrl, "/api/resume/export/pdf?personSlug=jane-doe&publicId=abc123&lang=en");
+  assert.equal(urls.pdfActionUrl, urls.pdfUrl + "&mode=template");
   assert.equal(urls.textUrl, "/api/resume/export/text?personSlug=jane-doe&publicId=abc123&lang=en");
   assert.equal(urls.yamlUrl, "/api/resume/export/yaml?personSlug=jane-doe&publicId=abc123&lang=en");
   assert.equal(urls.cvacUrl, "/api/resume/export/cvac?personSlug=jane-doe&publicId=abc123&lang=en");

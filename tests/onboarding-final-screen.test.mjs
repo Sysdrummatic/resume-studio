@@ -17,7 +17,7 @@ test("finished onboarding screen explains each action and offers a PDF download"
 
   assert.equal(client.includes("import { buildPublishedResumeExportUrls }"), true);
   assert.equal(client.includes("Download PDF"), true);
-  assert.equal(client.includes("exportUrls.pdfUrl"), true);
+  assert.equal(client.includes("exportUrls.pdfActionUrl"), true);
   assert.equal(client.includes("live page"), true);
   assert.equal(client.includes("Manage this and every future CV version"), true);
 });

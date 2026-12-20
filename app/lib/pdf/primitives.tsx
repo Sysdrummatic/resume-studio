@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "@react-pdf/renderer";
 import { centeringPadding, opticalCentringMargin, type PdfTheme } from "./theme";
-import { BULLET, type PdfTimelineBlock } from "./pagination";
+import { BULLET, canSplitBullet, sectionLeadHeight, PILL_BORDER_PT, type PdfTimelineBlock } from "./pagination";
 
 type PdfCircleProps = {
   size: number;
@@ -50,6 +50,7 @@ type PdfSectionCardProps = {
    * that `wrap={false}` draws off the sheet. See ./pagination.
    */
   keepTitleWithFirstChild?: boolean;
+  leadHeight?: number;
   children: React.ReactNode;
 };
 
@@ -63,9 +64,11 @@ export function PdfSectionCard({
   sidebar = false,
   wrap = false,
   keepTitleWithFirstChild = true,
+  leadHeight = sectionLeadHeight(theme, sidebar),
   children,
 }: PdfSectionCardProps) {
   const { typography } = theme;
+  const titleColumn = theme.components.titleColumn ?? 0;
   const titleSize = sidebar ? typography.sizes.lgSidebar : typography.sizes.lg;
   const [firstChild, ...restChildren] = React.Children.toArray(children);
 
@@ -82,28 +85,50 @@ export function PdfSectionCard({
    * the card's current fragment has no children left and drops it too, so the
    * whole section moves cleanly. Verified in tests/pdf-render-geometry.test.mjs.
    */
+  // A `rule` section (ADR 0027) has no card surface; a hairline under the title
+  // separates it instead. Its height is sectionRuleHeight() in ./pagination.
+  const ruled = theme.variant?.section === "rule";
   const titleRow = (
     <View
       style={{
         flexDirection: "row",
         alignItems: "center",
         gap: theme.components.sectionTitleGap,
-        marginBottom: theme.spacing.spaceSm,
+        marginBottom: theme.components.sectionTitleSpacing ?? theme.spacing.spaceSm,
+        ...(titleColumn ? { position: "absolute" as const, left: -titleColumn, width: titleColumn - theme.spacing.spaceSm } : null),
+        ...(ruled && !titleColumn
+          ? {
+              paddingBottom: theme.components.sectionRuleGap ?? 0,
+              borderBottomWidth: theme.components.sectionRuleWidth ?? 0,
+              borderBottomColor: theme.colors.rule ?? theme.colors.border,
+            }
+          : null),
       }}
     >
-      <PdfCircle size={theme.components.sectionDotSize} color={theme.colors.accent} theme={theme} />
-      <Text
+      <PdfCircle
+        size={theme.components.sectionDotSize}
+        color={theme.colors.accent}
+        theme={theme}
+        style={{
+          height: theme.components.sectionDotHeight ?? theme.components.sectionDotSize,
+          borderRadius: theme.components.sectionDotRadius ?? theme.radii.full,
+          ...(theme.components.sectionDotRotation ? { transform: `rotate(${theme.components.sectionDotRotation}deg)` } : null),
+        }}
+      />
+      <Text id={`heading-section-${title}`}
         style={{
           fontSize: titleSize,
-          fontWeight: typography.weights.bold,
-          letterSpacing: titleSize * 0.01,
+          textTransform: theme.components.titleUppercase ? "uppercase" : undefined,
+          fontFamily: typography.families?.title,
+          fontWeight: typography.headingWeight ?? typography.weights.bold,
+          letterSpacing: titleSize * (typography.letterSpacing?.title ?? 0.01),
           // The literal --line-height-heading, because it also sets the gap
           // between the lines of a heading that wraps. The row is
           // alignItems: center, so the margin below re-centres the glyphs on
           // the dot — react-pdf leaves them off-centre at any line height.
           lineHeight: typography.lineHeightHeading,
           marginBottom: opticalCentringMargin(titleSize, typography.lineHeightHeading),
-          color: theme.colors.text,
+          color: theme.components.titleColor ?? theme.colors.text,
         }}
       >
         {title}
@@ -115,18 +140,27 @@ export function PdfSectionCard({
     <View
       wrap={wrap}
       style={{
-        backgroundColor: theme.colors.cardBg,
+        backgroundColor: ruled ? undefined : theme.colors.cardBg,
         borderRadius: theme.radii.lg,
         padding: theme.layout.cardPadding,
+        ...(titleColumn ? { paddingLeft: titleColumn, paddingTop: theme.spacing.spaceMd } : null),
       }}
     >
+      {titleColumn && theme.components.sectionRuleWidth ? (
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0,
+          height: theme.components.sectionRuleWidth, backgroundColor: theme.colors.rule }} />
+      ) : null}
       {keepTitleWithFirstChild ? (
         <View wrap={false}>
           {titleRow}
           {firstChild}
         </View>
       ) : (
-        titleRow
+        // Reserve room for the first lines in the break decision only. Negative
+        // margin gives it back to the content without changing the visible gap.
+        <View wrap={false} style={{ paddingBottom: leadHeight, marginBottom: -leadHeight }}>
+          {titleRow}
+        </View>
       )}
       {keepTitleWithFirstChild ? restChildren : children}
     </View>
@@ -138,9 +172,8 @@ type PdfTimelineItemProps = {
   isLast: boolean;
   theme: PdfTheme;
   /**
-   * Only for an entry too tall to fit on any page. `wrap={false}` does not fall
-   * back to splitting — it lets the overflow run off the sheet — so the one
-   * entry that cannot fit has to be allowed to break. See ./pagination.
+   * The first entry shares its page budget with the section heading.
+   * Entries exceeding their budget must be allowed to break. See ./pagination.
    */
   allowSplit?: boolean;
   children: React.ReactNode;
@@ -165,13 +198,35 @@ export function PdfTimelineItem({
   // .timeline-item__period is min-height 28px with the dot at top: 50%.
   const periodLineHeight = Math.max(
     components.timelinePeriodMinHeight,
-    typography.sizes.base * typography.lineHeight,
+    (typography.sizes.period ?? typography.sizes.base) * typography.lineHeight,
   );
+  const periodSize = typography.sizes.period ?? typography.sizes.base;
+  const divider = isLast ? 0 : (components.timelineDividerWidth ?? 0);
   const dotOuterSize = components.timelineDotSize + components.timelineDotRing * 2;
+  // `stacked` draws neither the rail nor the entry surface; its theme sets the
+  // rail width and content padding to 0, which is what ./pagination measures.
+  const stacked = theme.variant?.timeline === "stacked";
+  const periodWidth = components.timelinePeriodWidth;
 
   return (
     <View wrap={allowSplit} style={{ flexDirection: "row" }}>
-      <View style={{ width: components.timelineRailWidth, position: "relative" }}>
+      {periodWidth ? (
+        <Text
+          style={{
+            width: periodWidth,
+            marginRight: components.timelinePeriodGap,
+            paddingTop: components.timelinePeriodPaddingTop,
+            fontSize: periodSize,
+            fontFamily: typography.families?.mono,
+            fontWeight: typography.weights.bold,
+            color: theme.colors.accentDark,
+            lineHeight: typography.lineHeightNatural,
+          }}
+        >
+          {period}
+        </Text>
+      ) : null}
+      <View style={{ width: components.timelineRailWidth, position: "relative", ...(stacked ? { display: "none" as const } : null) }}>
         <View
           style={{
             position: "absolute",
@@ -204,28 +259,39 @@ export function PdfTimelineItem({
         </PdfCircle>
       </View>
       <View style={{ flex: 1, paddingBottom: isLast ? 0 : components.timelineGap }}>
+        {periodWidth ? null : (
         <Text
           style={{
-            fontSize: typography.sizes.base,
+            fontSize: periodSize,
             fontWeight: typography.weights.bold,
-            color: theme.colors.muted,
+            color: stacked ? theme.colors.accentDark : theme.colors.muted,
             // The dot above is centred on periodLineHeight, so the period's
             // glyphs have to be centred on it too. Padding rather than an
             // explicit height, so the box is periodLineHeight tall without
             // depending on how react-pdf resolves height against padding.
             lineHeight: typography.lineHeightNatural,
-            paddingVertical: centeringPadding(typography.sizes.base, periodLineHeight),
+            paddingVertical: centeringPadding(periodSize, periodLineHeight),
             marginBottom: components.timelineItemGap,
           }}
         >
           {period}
         </Text>
+        )}
         <View
           style={{
             backgroundColor: theme.colors.pageBg,
             borderRadius: theme.radii.md,
+            // A rounded box would curl the ends of the divider below.
+            ...(stacked ? { backgroundColor: undefined, borderRadius: 0 } : null),
             paddingVertical: components.timelineContentPaddingY,
             paddingHorizontal: components.timelineContentPaddingX,
+            ...(divider
+              ? {
+                  paddingBottom: components.timelineContentPaddingBottom ?? 0,
+                  borderBottomWidth: divider,
+                  borderBottomColor: theme.colors.border,
+                }
+              : null),
           }}
         >
           {children}
@@ -236,6 +302,7 @@ export function PdfTimelineItem({
 }
 
 type PdfTimelineBlocksProps = {
+  allowSplit?: boolean;
   blocks: PdfTimelineBlock[];
   theme: PdfTheme;
 };
@@ -250,7 +317,7 @@ type PdfTimelineBlocksProps = {
  * that render nothing are dropped rather than drawn empty, which is what
  * Education's optional degree and detail relied on.
  */
-export function PdfTimelineBlocks({ blocks, theme }: PdfTimelineBlocksProps) {
+export function PdfTimelineBlocks({ blocks, theme, allowSplit = false }: PdfTimelineBlocksProps) {
   const { typography } = theme;
 
   return (
@@ -258,10 +325,14 @@ export function PdfTimelineBlocks({ blocks, theme }: PdfTimelineBlocksProps) {
       {blocks.map((block, index) => {
         if (!block.text) return null;
 
+        const split = allowSplit && block.bullet && canSplitBullet(theme, block);
         const text = (
           <Text
+            orphans={split ? 1 : undefined}
             style={{
               fontSize: block.fontSize,
+              fontFamily: block.fontFamily,
+              letterSpacing: block.letterSpacing,
               fontWeight: block.fontWeight ?? typography.weights.regular,
               color: block.color ?? theme.colors.text,
               lineHeight: typography.lineHeight,
@@ -279,9 +350,10 @@ export function PdfTimelineBlocks({ blocks, theme }: PdfTimelineBlocksProps) {
         return (
           <View
             key={index}
+            wrap={split}
             style={{
               flexDirection: "row",
-              paddingLeft: theme.components.listIndent,
+              paddingLeft: theme.components.listMarkerInIndent ? 0 : theme.components.listIndent,
               marginTop: block.marginTop,
               marginBottom: block.marginBottom,
             }}
@@ -289,9 +361,12 @@ export function PdfTimelineBlocks({ blocks, theme }: PdfTimelineBlocksProps) {
             <Text
               style={{
                 fontSize: block.fontSize,
-                color: block.color ?? theme.colors.text,
+                fontFamily: block.fontFamily,
+                color: theme.components.listMarkerAccent ? theme.colors.accent : (block.color ?? theme.colors.text),
                 lineHeight: typography.lineHeight,
-                marginRight: theme.components.listItemGap,
+                ...(theme.components.listMarkerInIndent
+                  ? { width: theme.components.listIndent, paddingLeft: theme.components.listItemGap }
+                  : { marginRight: theme.components.listItemGap }),
               }}
             >
               {BULLET}
@@ -311,6 +386,10 @@ type PdfDotMeterProps = {
 
 // Mirrors .meter / .meter__dot.
 export function PdfDotMeter({ level, theme }: PdfDotMeterProps) {
+  // `none` lists names only. The level is never text in any variant, and the
+  // ATS exports read it from the document, not from this drawing.
+  if (theme.variant?.meter === "none") return null;
+
   return (
     <View style={{ flexDirection: "row", gap: theme.components.meterDotGap }}>
       {[1, 2, 3, 4, 5].map((step) => (
@@ -319,6 +398,10 @@ export function PdfDotMeter({ level, theme }: PdfDotMeterProps) {
           size={theme.components.meterDotSize}
           color={level >= step ? theme.colors.accent : theme.colors.meterDotInactive}
           theme={theme}
+          style={{
+            height: theme.components.meterDotHeight ?? theme.components.meterDotSize,
+            borderRadius: theme.components.meterDotRadius ?? theme.radii.full,
+          }}
         />
       ))}
     </View>
@@ -341,15 +424,18 @@ export function PdfPillList({ items, theme }: PdfPillListProps) {
             backgroundColor: theme.colors.pillBg,
             paddingVertical: theme.components.pillPaddingY,
             paddingHorizontal: theme.components.pillPaddingX,
-            borderRadius: theme.radii.full,
+            borderRadius: theme.components.pillRadius ?? theme.radii.full,
+            ...(theme.components.pillUnderline
+              ? { borderBottomColor: theme.components.pillBorderColor, borderBottomWidth: theme.components.pillBorderColor ? PILL_BORDER_PT : undefined }
+              : { borderColor: theme.components.pillBorderColor, borderWidth: theme.components.pillBorderColor ? PILL_BORDER_PT : undefined }),
           }}
         >
           <Text
             style={{
-              fontSize: theme.typography.sizes.base,
+              fontSize: theme.typography.sizes.pill ?? theme.typography.sizes.base,
               fontWeight: theme.typography.weights.medium,
               lineHeight: theme.typography.lineHeight,
-              color: theme.colors.accentDark,
+              color: theme.components.pillTextColor ?? theme.colors.accentDark,
             }}
           >
             {item}
@@ -383,7 +469,7 @@ export function PdfMeterItem({
       <View style={{ flexDirection: "column" }}>
         <Text
           style={{
-            fontSize: theme.typography.sizes.base,
+            fontSize: theme.typography.sizes.meterLabel ?? theme.typography.sizes.base,
             fontWeight: nameWeight,
             color: theme.colors.text,
             lineHeight: theme.typography.lineHeightTight,
@@ -410,17 +496,32 @@ export function PdfMeterItem({
 }
 
 type PdfMeterListProps = {
+  groupRows?: boolean;
   theme: PdfTheme;
   children: React.ReactNode;
 };
 
-// Mirrors .meter-list: a wrapping row with asymmetric row/column gaps.
-export function PdfMeterList({ theme, children }: PdfMeterListProps) {
+// Mirrors .meter-list: a wrapping row with asymmetric row/column gaps, or the
+// one-per-line grid some templates set.
+export function PdfMeterList({ theme, groupRows, children }: PdfMeterListProps) {
+  if (groupRows) {
+    const rows = React.Children.toArray(children);
+    const gap = theme.components.meterListRowGap;
+    return (
+      <View style={{ rowGap: gap }}>
+        <View wrap={false} style={{ rowGap: gap }}>{rows.slice(0, 2)}</View>
+        {rows.slice(2, -2).map((row, i) => <View key={i} wrap={false}>{row}</View>)}
+        <View wrap={false} style={{ rowGap: gap }}>{rows.slice(-2)}</View>
+      </View>
+    );
+  }
+
   return (
     <View
       style={{
-        flexDirection: "row",
-        flexWrap: "wrap",
+        ...(theme.variant?.meterList === "column"
+          ? { flexDirection: "column" as const }
+          : { flexDirection: "row" as const, flexWrap: "wrap" as const }),
         rowGap: theme.components.meterListRowGap,
         columnGap: theme.components.meterListColumnGap,
       }}

@@ -11,7 +11,7 @@ export const QR_CODE_LIMITS = {
   maxValueLength: 300,
   /** Pixels; below this a printed code is not reliably scannable. */
   minSize: 60,
-  /** Pixels; safe upper bound for both the web sidebar and the PDF column. */
+  /** Requested pixels. Each surface fits the square to the available card width. */
   maxSize: 400,
   defaultSize: 130,
 } as const;
