@@ -35,6 +35,10 @@ try {
   await page.waitForSelector("[data-stage-root][data-ready]");
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(3800);
+  const backgroundLoops = await page.locator("[data-world]").evaluate(world =>
+    world.getAnimations({ subtree: true }).filter(animation => animation.effect?.getTiming().iterations === Infinity).length
+  );
+  assert.equal(backgroundLoops, 0, "the opening scene should have no continuously rising particles");
 
   async function sample(label, duration, target) {
     const before = await metrics();

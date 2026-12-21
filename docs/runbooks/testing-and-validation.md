@@ -138,7 +138,8 @@ CSS pixels, DPR 3, Polish, dark theme and touch input. Set `QA_BROWSER_PATH` to 
 Chromium-based executable such as Brave and `QA_CPU_RATE=2` for a separate run at
 half CPU speed. Run each comparison without other browser tests in parallel.
 
-The script reports the 95th percentile of intervals between frame callbacks,
+The script checks that the opening scene has no looping background particles.
+It reports the 95th percentile of intervals between frame callbacks,
 gaps over 50 ms, style recalculation time and main-thread time per second for
 four Start ↔ LiveCV? transitions. These timings depend on the machine. Only the
 carousel should request frames once the phone's Features scene settles. Enabling

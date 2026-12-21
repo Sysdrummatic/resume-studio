@@ -563,7 +563,8 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   address label beside the LiveCV any more (removed in #331, with `content/landing.yaml`,
   which only held that link). The hero headline
   is four lines (two from `hero.title`, a list, then the rotating word and the suffix), the
-  rotating word sized to the word on screen. Idle loops (orbits, drift, dust, traced
+  rotating word sized to the word on screen. The floor grid stays behind the sheets
+  without rising particles on all screens. Idle loops (orbits, drift, traced
   outlines, the ring round "scroll") pause off screen, on a hidden tab and while a tile is
   pointed at. The frame loop sleeps once a stage has settled. Reduced motion uses a
   still frame per stage and a 200ms crossfade. Returning to the current stage cancels

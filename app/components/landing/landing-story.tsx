@@ -79,20 +79,6 @@ function layoutFor(width: number, height: number): Layout {
 
 /* the floor: the mockup's grid of lines, laid flat under the scene */
 const GRID_LINES = Array.from({ length: 25 }, (_, i) => -24 + i * 2);
-/* dust: seeded, so the server and the client place it the same way */
-const DUST = (() => {
-  let seed = 7;
-  const random = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-  return Array.from({ length: 70 }, () => ({
-    x: (random() - 0.5) * 30,
-    y: (random() - 0.5) * 16,
-    z: (random() - 0.5) * 26 - 4,
-    size: 0.4 + random() * 1.2,
-  }));
-})();
 
 export default function LandingStory({ hero, story, features, cta, cv, locale }: Props) {
   const rootRef = useRef<HTMLElement>(null);
@@ -325,20 +311,13 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     root.querySelectorAll<HTMLElement>("[data-label]").forEach((el) => labelEls.set(el.dataset.label as string, el));
     const captionEls = [...root.querySelectorAll<HTMLElement>("[data-caption]")];
     const slots = root.querySelectorAll<HTMLElement>("[data-slot]");
-    const dustEls = [...root.querySelectorAll<HTMLElement>("[data-dust]")];
 
-    /* the static parts of the world: the floor grid and the dust */
+    /* the static floor grid */
     root.querySelectorAll<HTMLElement>("[data-grid-x]").forEach((el) => {
       el.style.transform = `translate3d(${Number(el.dataset.gridX) * K}px, ${-FLOOR_Y * K}px, ${-8 * K}px) rotateX(90deg)`;
     });
     root.querySelectorAll<HTMLElement>("[data-grid-z]").forEach((el) => {
       el.style.transform = `translate3d(0px, ${-FLOOR_Y * K}px, ${(Number(el.dataset.gridZ) * 0.9 - 8) * K}px) rotateX(90deg)`;
-    });
-    dustEls.forEach((el) => {
-      const dot = DUST[Number(el.dataset.dust)];
-      el.style.transform = `translate3d(${dot.x * K}px, ${-dot.y * K}px, ${dot.z * K}px) scale(${dot.size.toFixed(2)})`;
-      el.style.animationDuration = `${(40 / (0.2 + dot.size * 0.25)).toFixed(1)}s`;
-      el.style.animationDelay = `${(-dot.size * 37).toFixed(1)}s`;
     });
 
     const reduced = window.matchMedia(REDUCED_QUERY);
@@ -352,7 +331,6 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     let stageHeight = 0;
     let scrollOrigin = 0;
     let slotHeight = 1;
-    let dustView: View | undefined;
     let target = 0;
     let frame = 0;
     let last = 0;
@@ -505,18 +483,6 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       turnToward(thing.pose, [(grab.x - lensBox.left - point[0]) / height, (grab.y - lensBox.top - point[1]) / height], grab.tug);
     }
 
-    function updateDust(view: View) {
-      const previous = dustView;
-      if (previous && previous.fogNear === view.fogNear && previous.fogFar === view.fogFar &&
-          view.eye.every((value, i) => value === previous.eye[i])) return;
-      dustView = view;
-      dustEls.forEach((el, index) => {
-        const dot = DUST[index];
-        const opacity = fixed(0.7 * (1 - fogAt(view, [dot.x, dot.y, dot.z], 1, 1)));
-        if (el.style.opacity !== opacity) el.style.opacity = opacity;
-      });
-    }
-
     function render(dt: number) {
       if (!fit()) return;
       clock.time += dt;
@@ -546,7 +512,6 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       const whole = windowWhole();
       pressing = pressFramed(scene, clock.progress, whole, dt) || (trace === "once" && !whole);
       scene.things.forEach((thing) => paintThing(thing, view));
-      updateDust(view);
 
       /* labels: a point beside an object, projected to the screen every frame */
       sceneLabels.forEach((label) => {
@@ -686,7 +651,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       frame = window.requestAnimationFrame(tick);
     }
 
-    /* the CSS loops (dust, traced outlines) idle with the frame loop: off screen and on a hidden tab */
+    /* Traced outlines pause with the frame loop off screen and on a hidden tab. */
     const idle = () => {
       stageEl.dataset.idle = inView && !document.hidden ? "run" : "paused";
     };
@@ -872,9 +837,6 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
             ))}
             {GRID_LINES.map((g) => (
               <i key={`z${g}`} className={styles.gridX} data-grid-z={g} />
-            ))}
-            {DUST.map((_, index) => (
-              <i key={index} className={styles.dust} data-dust={index} />
             ))}
             {superset.things.map((thing) => (
               <SceneBox

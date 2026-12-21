@@ -44,7 +44,6 @@
   --lp-doc-sub: #a9aebb;
   /* a thin outline keeps a white sheet apart from a light page; the dark theme needs none */
   --lp-sheet-edge: var(--ocv-L, #8a92a8) var(--ocv-D, transparent);
-  --lp-dust: var(--ocv-L, #6f7ab4) var(--ocv-D, #aeb6ff);
 }
 
 .page {
@@ -167,29 +166,6 @@
   background: linear-gradient(to right, transparent, var(--ocv-grid) 30%, var(--ocv-grid) 70%, transparent);
 }
 
-.dust {
-  position: absolute;
-  left: -1.5px;
-  top: -1.5px;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--lp-dust);
-  opacity: 0;
-  animation: lp-dust 120s linear infinite;
-}
-
-/* dust rises slowly and comes round again */
-@keyframes lp-dust {
-  from {
-    translate: 0 800px;
-  }
-  to {
-    translate: 0 -800px;
-  }
-}
-
-.stage[data-idle="paused"] .dust,
 .stage[data-idle="paused"] .trace,
 .stage[data-idle="paused"] .box[data-trace="cycle"] > .face,
 .stage[data-idle="paused"] .nextRing rect {
@@ -1839,7 +1815,6 @@ h1.title > span {
     transition: none;
   }
 
-  .dust,
   .nextRing rect,
   .box[data-trace] .trace {
     animation: none;

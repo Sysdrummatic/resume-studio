@@ -110,7 +110,7 @@ Rules for both:
   sleeps when settled (ADR 0026, amended for #290).
 - Entering is slower than leaving (`--ease-out` in, shorter `--ease-in` out).
 - Never: looping animations on idle content. Decorative scene loops (the landing's
-  orbits, drift and dust, the traced outlines, the login sheets) are not content: they
+  orbits and drift, the traced outlines, the login sheets) are not content: they
   are `aria-hidden`, pause off screen, on a hidden tab and while a tile is pointed at,
   and stop under reduced motion (#290).
 - Always: respect `prefers-reduced-motion` — a static frame and a crossfade.
