@@ -129,6 +129,31 @@ It checks the current CSS 3D landing (the old homepage iframe and
 Motion quality itself still needs a look in a real browser. These are local checks,
 not Supabase integration or production validation.
 
+#### Mobile animation performance (#334)
+
+Run `node scripts/qa/landing-performance.mjs` with `QA_BASE_URL` pointing to a
+production build. The default is `http://localhost:3000`. Use the same browser,
+viewport and CPU settings on both revisions. The script uses Chromium at 360 × 800
+CSS pixels, DPR 3, Polish, dark theme and touch input. Set `QA_BROWSER_PATH` to a
+Chromium-based executable such as Brave and `QA_CPU_RATE=2` for a separate run at
+half CPU speed. Run each comparison without other browser tests in parallel.
+
+The script reports the 95th percentile of intervals between frame callbacks,
+gaps over 50 ms, style recalculation time and main-thread time per second for
+four Start ↔ LiveCV? transitions. These timings depend on the machine. Only the
+carousel should request frames once the phone's Features scene settles. Enabling
+reduced motion should stop both loops, and disabling it should restore the
+carousel and navigation. The script fails if these behaviors regress.
+
+For device sign-off, repeat in Brave on a Moto G42. Compare touch scroll, quick
+reversals, the last-to-first jump and 30 seconds at rest on Start, Your LiveCV
+and Features. Check orientation changes, tab backgrounding and return. Record
+the browser version and separate emulated results from device measurements.
+Compare CPU and GPU activity separately. Callback frequency alone cannot show
+how many frames reached the display or how much power the device used.
+
+#### Paper layout and navigation
+
 Run `node scripts/qa/landing-paper.mjs` against the same app to check compact
 layouts and rapid navigation. It accepts the same `QA_BASE_URL` and
 `QA_SCREENSHOTS` variables. Chromium checks the Polish dark theme at 768×800,

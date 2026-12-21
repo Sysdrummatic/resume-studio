@@ -1580,6 +1580,19 @@ h1.title > span {
 
 /* stacked: the frame loop draws the scene into the band above the text; the text stands on plain background */
 .stage[data-layout="stacked"]::after {
+  content: none;
+}
+
+.veil {
+  display: none;
+}
+
+.stage[data-layout="stacked"] .veil {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
   background: linear-gradient(to top, var(--ocv-bg) var(--veil, 50%), transparent calc(var(--veil, 50%) + 32px));
 }
 

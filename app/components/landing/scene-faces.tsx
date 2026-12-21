@@ -52,15 +52,15 @@ export function SceneBox({
           <EntryStrip cv={cv} index={thing.index} />
         ) : (
           <div className={styles.leaf} data-face="front" data-tear={(thing.index + (thing.kind === "card" ? 0 : 1)) % 3}>
-            <i className={styles.marginTop} />
+            <i className={styles.marginTop} data-margin="top" />
             <div className={styles.printArea}>
               {thing.face === "doc" ? <DocFace /> : <CvFace cv={cv} version={version} assemble={thing.key === "sheet-0"} />}
               {thing.kind === "card" ? <i className={styles.indexMark} /> : null}
-              <i className={styles.layerLight} />
-              <i className={styles.layerFog} />
+              <i className={styles.layerLight} data-paper-light />
+              <i className={styles.layerFog} data-paper-fog />
             </div>
-            <i className={styles.marginFoot} />
-            <i className={styles.marginTip} />
+            <i className={styles.marginFoot} data-margin="bottom" />
+            <i className={styles.marginTip} data-margin="bottom" />
           </div>
         )}
       </div>

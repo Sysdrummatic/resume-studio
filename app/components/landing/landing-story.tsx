@@ -109,8 +109,6 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     const list = featureListRef.current;
     if (!list || active !== AT.feats) return;
     const phone = window.matchMedia("(max-width: 767px), (orientation: landscape) and (max-height: 560px)");
-    // ponytail: checked when the features come on screen; a window resized onto a phone layout meanwhile drifts from the next visit
-    if (!phone.matches) return;
     const reduced = window.matchMedia(REDUCED_QUERY);
     const SPEED = 22;
     let frame = 0;
@@ -122,14 +120,14 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       frame = window.requestAnimationFrame(tick);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!phone.matches || reduced.matches || document.hidden || now < heldUntil || list.matches(":focus-within")) {
+      if (now < heldUntil || list.matches(":focus-within")) {
         delete list.dataset.drift;
         position = list.scrollLeft;
         return;
       }
       const max = list.scrollWidth - list.clientWidth;
       if (max <= 0) return;
-      list.dataset.drift = "";
+      if (!list.hasAttribute("data-drift")) list.dataset.drift = "";
       position += direction * SPEED * dt;
       if (position >= max) direction = -1;
       if (position <= 0) direction = 1;
@@ -139,12 +137,27 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     const hold = () => {
       heldUntil = performance.now() + 4000;
     };
+    const syncDrift = () => {
+      window.cancelAnimationFrame(frame);
+      delete list.dataset.drift;
+      if (!phone.matches) return;
+      if (reduced.matches || document.hidden) return;
+      position = list.scrollLeft;
+      last = performance.now();
+      frame = window.requestAnimationFrame(tick);
+    };
     const events = ["pointerdown", "touchstart", "wheel", "focusin"] as const;
     events.forEach((name) => list.addEventListener(name, hold, { passive: true }));
-    frame = window.requestAnimationFrame(tick);
+    phone.addEventListener("change", syncDrift);
+    reduced.addEventListener("change", syncDrift);
+    document.addEventListener("visibilitychange", syncDrift);
+    syncDrift();
     return () => {
       window.cancelAnimationFrame(frame);
       delete list.dataset.drift;
+      phone.removeEventListener("change", syncDrift);
+      reduced.removeEventListener("change", syncDrift);
+      document.removeEventListener("visibilitychange", syncDrift);
       events.forEach((name) => list.removeEventListener(name, hold));
     };
   }, [active]);
@@ -221,14 +234,20 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
   useEffect(() => {
     const root = rootRef.current;
     const stageEl = root?.querySelector<HTMLElement>("[data-stage-root]");
+    const veilEl = root?.querySelector<HTMLElement>("[data-veil]");
     const lens = root?.querySelector<HTMLElement>("[data-lens]");
     const world = root?.querySelector<HTMLElement>("[data-world]");
     const card = root?.querySelector<HTMLElement>("[data-feature-card]");
     const nextEl = root?.querySelector<HTMLElement>("[data-next]");
     const railEl = root?.querySelector<HTMLElement>("[data-rail]");
-    if (!root || !stageEl || !lens || !world || !card || !nextEl || !railEl) return;
+    if (!root || !stageEl || !veilEl || !lens || !world || !card || !nextEl || !railEl) return;
 
-    type Box = { el: HTMLElement; faces: Array<{ el: HTMLElement; normal: Vec3; light: string }>; last: Record<string, string> };
+    type Box = {
+      el: HTMLElement;
+      faces: Array<{ el: HTMLElement; normal: Vec3; light: string }>;
+      paperLayers?: Record<string, HTMLElement[]>;
+      last: Record<string, string>;
+    };
     const boxes = new Map<string, Box>();
     root.querySelectorAll<HTMLElement>("[data-obj]").forEach((el) => {
       const faces = [...el.querySelectorAll<HTMLElement>("[data-face]")].map((face) => ({
@@ -236,7 +255,19 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
         normal: FACES.find((f) => f.name === face.dataset.face)?.normal ?? ([0, 0, 1] as Vec3),
         light: "",
       }));
-      boxes.set(el.dataset.obj as string, { el, faces, last: {} });
+      // Changing inherited properties on the entire sheet also restyles all its printed text.
+      const margins = [...el.querySelectorAll<HTMLElement>("[data-margin]")];
+      const light = el.querySelector<HTMLElement>("[data-paper-light]");
+      const fog = el.querySelector<HTMLElement>("[data-paper-fog]");
+      const paperLayers = light && fog ? {
+        "--curl-top": margins.filter(node => node.dataset.margin === "top"),
+        "--curl-bottom": margins.filter(node => node.dataset.margin === "bottom"),
+        "--twist": margins,
+        "--light": [...margins, light],
+        "--fog": [...margins, fog],
+        "--paper": [light],
+      } : undefined;
+      boxes.set(el.dataset.obj as string, { el, faces, paperLayers, last: {} });
     });
     // Cache untransformed row positions. A locale or font can change line wraps.
     const print = boxes.get("sheet-0")!.el;
@@ -293,6 +324,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     const labelEls = new Map<string, HTMLElement>();
     root.querySelectorAll<HTMLElement>("[data-label]").forEach((el) => labelEls.set(el.dataset.label as string, el));
     const captionEls = [...root.querySelectorAll<HTMLElement>("[data-caption]")];
+    const slots = root.querySelectorAll<HTMLElement>("[data-slot]");
     const dustEls = [...root.querySelectorAll<HTMLElement>("[data-dust]")];
 
     /* the static parts of the world: the floor grid and the dust */
@@ -316,6 +348,11 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     let layout: Layout = "wide";
     let width = 0;
     let height = 0;
+    let stageWidth = 0;
+    let stageHeight = 0;
+    let scrollOrigin = 0;
+    let slotHeight = 1;
+    let dustView: View | undefined;
     let target = 0;
     let frame = 0;
     let last = 0;
@@ -324,6 +361,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     let shownStage = -1;
     let hovered = -1;
     let trace = "";
+    let drawing: CSSAnimation | undefined;
     let pressing = false;
     let fade = 0;
     let pendingStage: number | null = null;
@@ -343,24 +381,29 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       box.last[name] = value;
       if (name === "transform") box.el.style.transform = value;
       else if (name === "opacity") box.el.style.opacity = value;
-      else box.el.style.setProperty(name, value);
+      else if (box.paperLayers?.[name]) {
+        for (const layer of box.paperLayers[name]) layer.style.setProperty(name, value);
+      } else box.el.style.setProperty(name, value);
     };
 
     /* Cache untransformed caption and navigation bounds after layout and font changes. */
     function measureLayout() {
+      stageWidth = stageEl!.clientWidth;
+      stageHeight = stageEl!.clientHeight;
+      const stickyTop = parseFloat(getComputedStyle(stageEl!).top) || 0;
+      scrollOrigin = root!.getBoundingClientRect().top + window.scrollY - stickyTop;
+      slotHeight = Math.max(1, slots.length > 1 ? slots[1].offsetTop - slots[0].offsetTop : window.innerHeight);
       measureRows();
       captions = captionEls.map((el) => ({
         reach: el.offsetHeight + (parseFloat(getComputedStyle(el).bottom) || 0),
         right: el.offsetLeft + el.offsetWidth,
       }));
       railBottom = railEl!.offsetTop + railEl!.offsetHeight;
-      railLeft = railEl!.offsetLeft > stageEl!.clientWidth / 2 ? railEl!.offsetLeft : stageEl!.clientWidth;
+      railLeft = railEl!.offsetLeft > stageWidth / 2 ? railEl!.offsetLeft : stageWidth;
       labelEls.forEach((el, key) => labelWidths.set(key, el.offsetWidth));
     }
 
     function fit() {
-      const stageWidth = stageEl!.clientWidth;
-      const stageHeight = stageEl!.clientHeight;
       if (!stageWidth || !stageHeight) return false;
       const nextLayout = layoutFor(stageWidth, stageHeight);
       let top = 0;
@@ -372,7 +415,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
         top = railBottom + 6;
         bandHeight = Math.round(Math.max(1, stageHeight - reach - 14 - top));
         const veil = `${Math.round(reach + 10)}px`;
-        if (stageEl!.style.getPropertyValue("--veil") !== veil) stageEl!.style.setProperty("--veil", veil);
+        if (veilEl!.style.getPropertyValue("--veil") !== veil) veilEl!.style.setProperty("--veil", veil);
       }
       if (width !== stageWidth || height !== bandHeight || layout !== nextLayout) {
         lens!.style.top = `${top}px`;
@@ -399,11 +442,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     }
 
     function measureTarget() {
-      const slots = root!.querySelectorAll<HTMLElement>("[data-slot]");
-      const slotHeight = slots.length > 1 ? slots[1].offsetTop - slots[0].offsetTop : window.innerHeight;
-      const stickyTop = parseFloat(getComputedStyle(stageEl!).top) || 0;
-      /* as in the mockup: the scroll position itself, in stages; the snap points make it rest on one */
-      return clamp((stickyTop - root!.getBoundingClientRect().top) / Math.max(1, slotHeight), 0, STAGE_COUNT - 1);
+      return clamp((window.scrollY - scrollOrigin) / slotHeight, 0, STAGE_COUNT - 1);
     }
 
     function paintThing(thing: Thing, view: View) {
@@ -438,7 +477,8 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
         const shade = fixed(clamp((1 - faceLight(pose, face.normal)) * 0.75));
         if (face.light !== shade) {
           face.light = shade;
-          face.el.style.setProperty("--light", shade);
+          if (box.paperLayers) set(box, "--light", shade);
+          else face.el.style.setProperty("--light", shade);
         }
       });
     }
@@ -446,10 +486,12 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     /* 1 while the browser window stands whole round its sheet, read from the CSS animation that draws it */
     function windowWhole() {
       if (trace !== "cycle" && trace !== "once") return 0;
-      const drawing = boxes
-        .get("frame")
-        ?.el.getAnimations({ subtree: true })
-        .find((a): a is CSSAnimation => a instanceof CSSAnimation && /lp-trace-(frame|once)/.test(a.animationName));
+      if (!drawing || drawing.playState === "idle") {
+        drawing = boxes
+          .get("frame")
+          ?.el.getAnimations({ subtree: true })
+          .find((a): a is CSSAnimation => a instanceof CSSAnimation && /lp-trace-(frame|once)/.test(a.animationName));
+      }
       /* reduced motion draws the window whole, without an animation */
       if (!drawing) return 1;
       const share = drawing.effect?.getComputedTiming().progress ?? 0;
@@ -461,6 +503,18 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       const point = toScreen(view, width, height, ...thing.pose.position);
       if (!point) return;
       turnToward(thing.pose, [(grab.x - lensBox.left - point[0]) / height, (grab.y - lensBox.top - point[1]) / height], grab.tug);
+    }
+
+    function updateDust(view: View) {
+      const previous = dustView;
+      if (previous && previous.fogNear === view.fogNear && previous.fogFar === view.fogFar &&
+          view.eye.every((value, i) => value === previous.eye[i])) return;
+      dustView = view;
+      dustEls.forEach((el, index) => {
+        const dot = DUST[index];
+        const opacity = fixed(0.7 * (1 - fogAt(view, [dot.x, dot.y, dot.z], 1, 1)));
+        if (el.style.opacity !== opacity) el.style.opacity = opacity;
+      });
     }
 
     function render(dt: number) {
@@ -486,19 +540,13 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       if (nextTrace === "cycle" && Math.abs(clock.progress - AT.livecv) > SETTLED) nextTrace = "wait";
       if (nextTrace !== trace) {
         trace = nextTrace;
+        drawing = undefined;
         boxes.get("frame")?.el.setAttribute("data-trace", trace);
       }
       const whole = windowWhole();
       pressing = pressFramed(scene, clock.progress, whole, dt) || (trace === "once" && !whole);
       scene.things.forEach((thing) => paintThing(thing, view));
-      dustEls.forEach((el) => {
-        const dot = DUST[Number(el.dataset.dust)];
-        const opacity = fixed(0.7 * (1 - fogAt(view, [dot.x, dot.y, dot.z], 1, 1)));
-        if (el.dataset.o !== opacity) {
-          el.dataset.o = opacity;
-          el.style.opacity = opacity;
-        }
-      });
+      updateDust(view);
 
       /* labels: a point beside an object, projected to the screen every frame */
       sceneLabels.forEach((label) => {
@@ -580,7 +628,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
         clock.intro < 1 ||
         stage === AT.start ||
         stage === AT.livecv ||
-        stage === AT.feats ||
+        (stage === AT.feats && scene.tiles.length > 0) ||
         airMoving ||
         pressing ||
         grab.held ||
@@ -700,6 +748,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     };
     /* reduced motion switched on in an open tab: the loop stops now and the still frame takes over */
     const onMotion = () => {
+      drawing = undefined;
       window.clearTimeout(fade);
       pendingStage = null;
       clock.intro = 1;
@@ -846,6 +895,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
           </div>
         </div>
 
+        <div className={styles.veil} data-veil aria-hidden="true" />
         <div className={styles.captions}>
           {captions.map((caption, index) => {
             const onFocus = () => onCaptionFocus(index);
