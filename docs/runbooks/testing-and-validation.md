@@ -155,8 +155,21 @@ how many frames reached the display or how much power the device used.
 
 #### Paper layout and navigation
 
+The landing uses checked-in transparent PNGs for CVs, strips and anonymous files.
+After changing the public sample, localized version titles, print typography or
+paper dimensions, run `node scripts/dev/landing-prints.mjs` from the repository
+root with Playwright Chromium installed. Review and commit `public/images/landing/`
+and `app/components/landing/scene-prints.module.css` together. The generator uses
+the public sample in both languages and records crop positions from the same
+render as the PNGs. The login page keeps its own live layout.
+
+Check the three versions with motion reduced, then enable motion and scrub
+forward and backward across selection and assembly. Each strip should meet the
+matching entry without clipping, double text or a jump when the page settles.
+
 Run `node scripts/qa/landing-paper.mjs` against the same app to check compact
-layouts and rapid navigation. It accepts the same `QA_BASE_URL` and
+layouts and rapid navigation. It verifies that the decorative papers have no
+live text and their PNGs decode in PL and EN. It accepts the same `QA_BASE_URL` and
 `QA_SCREENSHOTS` variables. Chromium checks the Polish dark theme at 768×800,
 800×600, 900×700, 768×1024, 820×1180, 360×640 and 320×568. It checks the paper
 against the caption and rail bounds and samples the visible paper in screenshots

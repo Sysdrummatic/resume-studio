@@ -536,10 +536,13 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   paper again once the window has been taken off; where the window stays (the last stage) it
   stays a tile (#331). Six strips leave the stack and land on the matching localized rows of
   the LiveCV. Reversing the scroll reverses their flight and the text reveal.
-  `landing-story.tsx` measures captions, navigation and printed rows on layout and font
+  The landing uses transparent PNG prints from the public sample CV (`scene-cv.ts`)
+  in Polish and English. Three LiveCV versions share the same paper geometry.
+  The sheet under construction has a separate header print and six crops from the
+  finished CV. Each strip lands on its crop and fades into the printed entry.
+  `landing-story.tsx` measures captions, navigation and crop bounds on layout and font
   changes. It frames the papers between the caption and rail in landscape and above
-  the caption in portrait. Three LiveCVs select different entries from the public
-  sample CV (`scene-cv.ts`). The browser window's outline is traced like
+  the caption in portrait. The browser window's outline is traced like
   `.ocv-traced`, labels are projected to the
   screen and kept inside it on phones, the feature card grows out of its tile. Scrolling
   is stage by stage with native snapping: `scroll-snap-type: y mandatory` and slots exactly

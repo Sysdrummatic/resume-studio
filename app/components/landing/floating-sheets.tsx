@@ -19,6 +19,7 @@ import {
   type View,
 } from "./scene-model";
 import { BASE, DEPTH_OF, FACES, K, SceneBox } from "./scene-faces";
+import { CvFace, DocFace } from "./scene-print-template";
 import type { SceneCv } from "./scene-cv";
 import styles from "../../landing.module.css";
 
@@ -145,7 +146,11 @@ export default function FloatingSheets({ cv }: { cv: SceneCv | null }) {
       <div className={styles.ambientLens} data-lens>
         <div className={styles.world} data-world>
           {sheets.map((sheet) => (
-            <SceneBox key={sheet.key} thing={sheet} cv={cv ?? undefined} />
+            <SceneBox
+              key={sheet.key}
+              thing={sheet}
+              loginFace={cv && sheet.face === "fe" ? <CvFace cv={cv} version="fe" /> : <DocFace />}
+            />
           ))}
         </div>
       </div>

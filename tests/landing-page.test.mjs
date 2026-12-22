@@ -1,51 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
+import { loadTsx } from "../scripts/dev/load-tsx.mjs";
 import { readAppDictionary } from "./helpers/app-i18n.mjs";
-
-const require = createRequire(import.meta.url);
-
-function loadTsx(file, overrides = {}) {
-  const cache = new Map();
-
-  function load(modulePath) {
-    if (cache.has(modulePath)) return cache.get(modulePath).exports;
-    const module = { exports: {} };
-    cache.set(modulePath, module);
-    const { outputText } = ts.transpileModule(readFileSync(modulePath, "utf8"), {
-      compilerOptions: {
-        module: ts.ModuleKind.CommonJS,
-        jsx: ts.JsxEmit.ReactJSX,
-        esModuleInterop: true
-      }
-    });
-
-    function localRequire(specifier) {
-      if (specifier in overrides) return overrides[specifier];
-      if (specifier.endsWith(".module.css")) {
-        return {
-          __esModule: true,
-          default: new Proxy({}, { get: (_target, property) => String(property) })
-        };
-      }
-      if (!specifier.startsWith(".")) return require(specifier);
-      const target = path.resolve(path.dirname(modulePath), specifier);
-      const resolved = [target, `${target}.ts`, `${target}.tsx`].find(existsSync);
-      if (!resolved) throw new Error(`Missing test dependency: ${specifier}`);
-      return load(resolved);
-    }
-
-    new Function("require", "module", "exports", outputText)(localRequire, module, module.exports);
-    return module.exports;
-  }
-
-  return load(path.resolve(file));
-}
 
 function renderLanding(locale) {
   const dictionary = readAppDictionary(locale);
@@ -130,6 +89,16 @@ for (const locale of ["pl", "en"]) {
 
     assert.equal((html.match(/application\/ld\+json/g) || []).length, 2, "SoftwareApplication + FAQPage");
     assert.doesNotMatch(html, / style="/, "poses are written at runtime, never rendered as inline styles");
+  });
+
+  test(`landing papers use localized PNGs (${locale})`, async () => {
+    const html = await renderLanding(locale);
+    const prints = new Set(Array.from(html.matchAll(/data-print="([^"]+)"/g), (match) => match[1]));
+    for (const kind of ["fe", "pf", "ai", "base", "strips"]) assert.ok(prints.has(`${locale}-${kind}`));
+    for (const print of prints) {
+      const png = readFileSync(`public/images/landing/${print}.png`);
+      assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    }
   });
 
   test(`six selected strips have unique matching LiveCV destinations (${locale})`, async () => {

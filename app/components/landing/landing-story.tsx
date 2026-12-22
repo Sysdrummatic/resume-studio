@@ -52,7 +52,7 @@ import styles from "../../landing.module.css";
 
 type Landing = AppDictionary["landing"];
 type Props = Pick<Landing, "hero" | "story" | "features" | "cta"> & {
-  cv: SceneCv;
+  cv: Pick<SceneCv, "name">;
   locale: string;
 };
 
@@ -241,7 +241,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
         normal: FACES.find((f) => f.name === face.dataset.face)?.normal ?? ([0, 0, 1] as Vec3),
         light: "",
       }));
-      // Changing inherited properties on the entire sheet also restyles all its printed text.
+      // Keep lighting and curl updates off the static print.
       const margins = [...el.querySelectorAll<HTMLElement>("[data-margin]")];
       const light = el.querySelector<HTMLElement>("[data-paper-light]");
       const fog = el.querySelector<HTMLElement>("[data-paper-fog]");
@@ -255,7 +255,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       } : undefined;
       boxes.set(el.dataset.obj as string, { el, faces, paperLayers, last: {} });
     });
-    // Cache untransformed row positions. A locale or font can change line wraps.
+    // The exported PNG crops are also the landing targets for the flying strips.
     const print = boxes.get("sheet-0")!.el;
     const rows = VERSION_PICKS.fe.picks.map((id) => ({
       el: print.querySelector<HTMLElement>(`[data-entry="${id}"]`),
@@ -778,7 +778,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       stageEl.removeEventListener("lostpointercapture", onLetGo);
       reduced.removeEventListener("change", onMotion);
     };
-  }, [cv, featureCount, labels, superset]);
+  }, [locale, featureCount, labels, superset]);
 
   /* Back lifts above the footer only while the footer is on screen (landing.module.css → .nextBack). */
   useEffect(() => {
@@ -842,8 +842,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
               <SceneBox
                 key={thing.key}
                 thing={thing}
-                paper
-                cv={cv}
+                paperLocale={locale}
                 feature={thing.kind === "tile" ? features.items[thing.index] : undefined}
               />
             ))}

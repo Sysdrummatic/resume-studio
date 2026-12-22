@@ -49,6 +49,33 @@ async function checkFrame(page, name, stage) {
 try {
   const page = await browser.newPage({ colorScheme: "dark", reducedMotion: "reduce" });
   page.on("pageerror", (error) => failures.push(error.message));
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const locale of ["en", "pl"]) {
+    await page.goto(`${origin}/?lang=${locale}`);
+    await page.waitForSelector("[data-stage-root][data-ready]");
+    const prints = await page.locator("[data-paper]").evaluateAll(async (papers) => {
+      const urls = new Set();
+      for (const paper of papers) {
+        if (paper.textContent.trim()) throw new Error(`${paper.dataset.obj} still lays out live CV text`);
+        const layers = paper.querySelectorAll("[data-print]");
+        if (!layers.length) throw new Error(`Missing print on ${paper.dataset.obj}`);
+        for (const layer of layers) {
+          const url = getComputedStyle(layer).backgroundImage.match(/url\("([^"]+\.png)"\)/)?.[1];
+          if (!url) throw new Error(`Missing PNG on ${paper.dataset.obj}`);
+          urls.add(url);
+        }
+      }
+      return Promise.all([...urls].map(async (url) => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        return new URL(url).pathname;
+      }));
+    });
+    for (const version of ["fe", "pf", "ai"]) {
+      assert.ok(prints.some((url) => url.endsWith(`/${locale}-${version}.png`)), `missing ${locale} ${version}`);
+    }
+  }
   for (const [width, height] of [[768, 800], [800, 600], [900, 700], [768, 1024], [820, 1180], [360, 640], [320, 568]]) {
     await page.setViewportSize({ width, height });
     await page.goto(`${origin}/?lang=pl`);

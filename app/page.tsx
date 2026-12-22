@@ -3,7 +3,6 @@ import { publicPageMetadata } from "./lib/seo-metadata";
 import LandingPageFooter from "./components/footer";
 import LandingFaq from "./components/landing/landing-faq";
 import LandingStory from "./components/landing/landing-story";
-import { buildSceneCv } from "./components/landing/scene-cv";
 import { loadSampleResumeData } from "./lib/sample-resume";
 import RecoveryRedirect from "./components/recovery-redirect";
 import { getRequestAppI18n } from "./i18n/server";
@@ -32,7 +31,8 @@ export default async function HomePage() {
     sample.locales.find((entry) => entry.code === locale) ??
     sample.locales.find((entry) => entry.code === sample.defaultLocale) ??
     sample.locales[0];
-  const cv = buildSceneCv(sampleLocale.resume, sampleLocale.labels, story.scene.versions);
+  const { first_name, family_name } = sampleLocale.resume;
+  const cv = { name: `${first_name} ${family_name}`.trim() };
 
   return (
     <div className={styles.page}>
