@@ -223,6 +223,27 @@ test("dragged CVs turn gently toward the pointer and come back when let go", () 
   assert.ok(model.tugToward(0, true, 1 / 60) > 0 && model.tugToward(0, true, 1 / 60) < 1, "eases in");
 });
 
+test("phone cards follow the timeline without idle drift or orbit in either orientation", () => {
+  for (const narrow of [false, true]) {
+    const { cards } = buildScene(narrow, true, 6);
+    for (const progress of [AT.start, 0.5, AT.livecv, 1.5]) {
+      for (const card of cards) {
+        const poseAtTime = (time) => {
+          samplePose(card, progress);
+          applyMotion(card, 1 / 60, { time, intro: 1, progress, orbitFlow: 1 });
+          return [...card.pose.position, ...card.pose.rotation];
+        };
+        assert.deepEqual(poseAtTime(0), poseAtTime(10), `${card.key} at ${progress}`);
+      }
+    }
+    const desktop = buildScene(narrow, false, 6).cards[0];
+    samplePose(desktop, AT.start);
+    assert.ok(desktop.pose.drift > 0);
+    samplePose(desktop, AT.livecv);
+    assert.ok(desktop.pose.orbit > 0);
+  }
+});
+
 test("the opening vortex starts tight and opens into the hovering files", () => {
   const scene = buildScene(false, false, 11);
   const card = scene.cards[0];

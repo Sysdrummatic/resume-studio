@@ -402,6 +402,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       const narrow = stageWidth / stageHeight < 0.8;
       const lite = window.innerWidth <= 767 || nextLayout === "side";
       if (narrow !== scene.narrow || lite !== scene.lite) {
+        stageEl!.toggleAttribute("data-lite", lite);
         scene = buildScene(narrow, lite, featureCount);
         sceneLabels = buildLabels(lite);
         const keys = new Set(scene.things.map((thing) => thing.key));
@@ -430,16 +431,9 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       const visible = pose.alpha > 0.012;
       set(box, "opacity", visible ? fixed(pose.alpha) : "0");
       if (!visible) return;
-      const size: Vec3 = [pose.size[0], pose.size[1], pose.size[2]];
       const base: Vec3 = [BASE[thing.kind][0], BASE[thing.kind][1], DEPTH_OF[thing.kind] * K];
-      set(box, "transform", matrix3d(objectMatrix({ ...pose, size }, base, K, airSway(thing))));
-      const lit = thing.kind === "tile" && (thing.index === hovered || thing.index === openRef.current);
+      set(box, "transform", matrix3d(objectMatrix(pose, base, K, scene.lite ? undefined : airSway(thing))));
       if (thing.sheet) {
-        const bend = paperBend(thing);
-        set(box, "--curl-top", fixed(bend.top));
-        set(box, "--curl-bottom", fixed(bend.bottom));
-        set(box, "--twist", fixed(bend.twist));
-        set(box, "--flat", fixed(thing.flat ?? 0));
         /* past halfway the paper's torn edges, grain and shadow give way to a rigid tile */
         const pressed = (thing.flat ?? 0) > 0.5 ? "1" : "";
         if (box.last.pressed !== pressed) {
@@ -447,6 +441,21 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
           box.el.toggleAttribute("data-pressed", pressed === "1");
         }
       }
+      if (scene.lite) {
+        if (thing.kind === "card") {
+          set(box, "--edge", pose.edges > 0.5 ? "1" : "0");
+          set(box, "--sel", pose.selected > 0.5 ? "1" : "0");
+        }
+        return;
+      }
+      if (thing.sheet) {
+        const bend = paperBend(thing);
+        set(box, "--curl-top", fixed(bend.top));
+        set(box, "--curl-bottom", fixed(bend.bottom));
+        set(box, "--twist", fixed(bend.twist));
+        set(box, "--flat", fixed(thing.flat ?? 0));
+      }
+      const lit = thing.kind === "tile" && (thing.index === hovered || thing.index === openRef.current);
       set(box, "--sel", fixed(pose.selected));
       set(box, "--paper", fixed(pose.texture));
       set(box, "--edge", fixed(lit ? 1 : pose.edges));
@@ -498,12 +507,13 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
         samplePose(thing, clock.progress);
         applyMotion(thing, dt, clock);
         if (lensBox && thing.kind === "card") lookAtPointer(thing, view, lensBox);
-        if (thing.sheet) feelAir(thing, dt);
+        if (thing.sheet && !scene.lite) feelAir(thing, dt);
       });
       assemble();
       let nextTrace: string = placeBrowserFrame(scene, clock.progress);
       /* the window is drawn only once the CV has come to rest in the middle (CSS then waits one more second) */
       if (nextTrace === "cycle" && Math.abs(clock.progress - AT.livecv) > SETTLED) nextTrace = "wait";
+      if (scene.lite && nextTrace === "cycle") nextTrace = "once";
       if (nextTrace !== trace) {
         trace = nextTrace;
         drawing = undefined;
@@ -587,12 +597,13 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     /* motion that keeps going while a stage rests: drift, orbits, the vortex, the air settling */
     function restless() {
       const stage = Math.round(clock.progress);
-      const airMoving = scene.things.some((thing) => Math.abs(thing.airSpeed[0]) + Math.abs(thing.airSpeed[1]) + Math.abs(thing.airSpeed[2]) > 0.002);
+      const airMoving = !scene.lite && scene.things.some(({ airSpeed }) =>
+        Math.abs(airSpeed[0]) + Math.abs(airSpeed[1]) + Math.abs(airSpeed[2]) > 0.002
+      );
       return (
         clock.progress !== target ||
         clock.intro < 1 ||
-        stage === AT.start ||
-        stage === AT.livecv ||
+        (!scene.lite && (stage === AT.start || stage === AT.livecv)) ||
         (stage === AT.feats && scene.tiles.length > 0) ||
         airMoving ||
         pressing ||
@@ -604,7 +615,8 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
 
     function tick(now: number) {
       if (!running) return;
-      const dt = Math.min(0.05, (now - last) / 1000);
+      // The first frame timestamp can precede performance.now() in the scroll event that woke us.
+      const dt = clamp((now - last) / 1000, 0, 0.05);
       last = now;
       target = measureTarget();
       clock.progress = follow(clock.progress, target, dt, FOLLOW * paceAt(clock.progress, target));

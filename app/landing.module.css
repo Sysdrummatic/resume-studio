@@ -744,6 +744,38 @@
   opacity: 0.48;
 }
 
+/* Phone sheets paint the print and a shared shaded stock as one flat surface.
+   Keep the same print bounds for the six animated row crops and wide-screen resize. */
+.stage[data-lite] .leaf {
+  background: #fff url("/images/landing/stock.png") center / 100% 100% no-repeat;
+}
+
+.stage[data-lite] .box[data-pressed] .leaf {
+  background: #fff;
+}
+
+.stage[data-lite] .printArea {
+  background: none;
+  box-shadow: none;
+}
+
+.stage[data-lite] .leaf::before,
+.stage[data-lite] .printArea::after {
+  content: none;
+}
+
+.stage[data-lite] :is([data-margin], .layerLight, .layerFog) {
+  display: none;
+}
+
+.stage[data-lite] .box[data-kind="frame"] .layerPaper {
+  opacity: 1;
+}
+
+.stage[data-lite] .nextRing rect {
+  animation: none;
+}
+
 .leaf :is(.marginTop, .marginFoot, .marginTip)::before,
 .leaf :is(.marginTop, .marginFoot, .marginTip)::after {
   content: "";

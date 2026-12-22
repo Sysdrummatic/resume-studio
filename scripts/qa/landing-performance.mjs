@@ -8,6 +8,8 @@ try {
     viewport: { width: 360, height: 800 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
     locale: "pl-PL", colorScheme: "dark", reducedMotion: "no-preference",
   });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Performance.enable");
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.QA_CPU_RATE ?? 1) });
@@ -58,11 +60,38 @@ try {
     return calls / gaps.length;
   }
 
+  async function checkRest(stage) {
+    if (stage === 1) {
+      await page.waitForSelector('[data-obj="card-3"][data-pressed]', { timeout: 15000 });
+    }
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const { calls } = await page.evaluate(() => window.sampleFrames(450));
+      if (!calls) break;
+    }
+    const world = page.locator("[data-world]");
+    assert.equal(await world.evaluate(el => el.getAnimations({ subtree: true }).filter(a =>
+      a.playState === "running" && a.effect?.getTiming().iterations === Infinity
+    ).length), 0, `stage ${stage} should have no infinite scene animations`);
+    assert.ok(await sample(`idle stage ${stage}`, 800) < 0.1, "the settled phone scene sleeps");
+  }
+  const details = page.locator('[data-obj="card-3"] :is([data-margin], [data-paper-light], [data-paper-fog]):visible');
+  assert.equal(await details.count(), 0, "phone sheets have no visible curl or lighting layers");
+  await checkRest(0);
   for (const stage of [1, 0, 1, 0]) {
     await sample(`to stage ${stage}`, 2200, stage);
+    assert.deepEqual(errors, [], "the first frame after waking must stay on the timeline");
     await page.waitForSelector(`[data-stage-root][data-stage="${stage}"]`);
     await page.waitForTimeout(500);
   }
+  await page.locator("[data-rail] button").nth(1).tap();
+  await page.waitForSelector('[data-stage-root][data-stage="1"]');
+  await checkRest(1);
+  await page.setViewportSize({ width: 844, height: 390 });
+  assert.equal(await details.count(), 0, "landscape phones also use flat paper");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await details.first().waitFor();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await details.first().waitFor({ state: "hidden" });
   await page.locator("[data-rail] button").nth(7).tap();
   await page.waitForSelector('[data-stage-root][data-stage="7"]');
   await page.waitForTimeout(4000);
@@ -78,6 +107,7 @@ try {
   await page.waitForSelector("[data-drift]");
   await page.locator("[data-rail] button").nth(8).tap();
   await page.waitForSelector('[data-stage-root][data-stage="8"]');
+  assert.deepEqual(errors, []);
 } finally {
   await browser.close();
 }

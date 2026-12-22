@@ -139,6 +139,10 @@ Chromium-based executable such as Brave and `QA_CPU_RATE=2` for a separate run a
 half CPU speed. Run each comparison without other browser tests in parallel.
 
 The script checks that the opening scene has no looping background particles.
+On the phone, Start and LiveCV? must stop requesting frames after settling.
+The LiveCV? window draws once and stays visible. Check that the paper margins,
+light and fog layers stay hidden in portrait and short landscape, return on
+desktop and disappear again when resizing back to a phone.
 It reports the 95th percentile of intervals between frame callbacks,
 gaps over 50 ms, style recalculation time and main-thread time per second for
 four Start ↔ LiveCV? transitions. These timings depend on the machine. Only the
@@ -180,8 +184,11 @@ rapid jumps 3 → 4 → 3, 4 → 3 → 4, 2 → 3 → 2 and 3 → 4 → 5 (zero-
 Check the paper animation manually on desktop and phone in PL and EN, in both themes.
 Scroll or use the stage buttons. Timing follows scroll progress.
 
-1. Watch Ariana Holt’s papers fan out and settle into a stack. The margins should
-   trail the motion, then settle without jitter. Check that the navigation stays clear.
+1. Watch Ariana Holt’s papers fan out and settle into a stack. On desktop the
+   margins should trail the motion, then settle without jitter. On a phone the
+   sheets should stay flat with static shading from `stock.png`. Leave Start and
+   LiveCV? idle, then scroll again to check that the scene wakes immediately.
+   Check that the navigation stays clear.
 2. Advance to Selection. Six strips should leave the stack in sequence, showing
    two roles, education, a course and two skills. The source stack stays intact.
 3. Advance to Your LiveCV. Each strip should turn into the matching printed entry

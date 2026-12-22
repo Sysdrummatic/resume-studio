@@ -225,7 +225,7 @@ export type Scene = {
 
 /**
  * narrow: a portrait screen (the scene is framed tighter).
- * lite: a phone (fewer entries, no 3D tiles; the features are a list of cards instead).
+ * lite: flat paper, fewer entries, no idle motion. Features use the phone carousel.
  */
 export function buildScene(narrow: boolean, lite: boolean, featureCount: number): Scene {
   const things: Thing[] = [];
@@ -259,15 +259,15 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
     const aroundHero: KeyInput = {
       at: AT.livecv,
       position: [RING_RADIUS * Math.sin(angle), RING_HEIGHTS[place % 3], SWIRL_AXIS[1] + RING_RADIUS * Math.cos(angle)],
-      rotation: [0, Math.sin(angle) * 0.5, 0], size: scale3(SHEET, 0.85), dim: 0.5, orbit: 0.5,
+      rotation: [0, Math.sin(angle) * 0.5, 0], size: scale3(SHEET, 0.85), dim: 0.5, orbit: lite ? 0 : 0.5,
     };
     const upFront: KeyInput = { at: AT.livecv, position: [0.4, 0, 4.2], rotation: [0, -0.1, 0], size: [2, 2.83, 0.02] };
     /* three described CVs, all from the same base: frontend in front, AI behind it on the left, platform on the right */
     const face = isHero ? "fe" : i === 0 ? "ai" : i === 1 ? "pf" : "doc";
     const turn = 0.045 * jitter;
     return add({ key: `card-${i}`, kind: "card", index: i, face, tone: "file", sheet: true, lag: i * 0.012, introOrder: i + 1 }, [
-      { at: AT.start, position, rotation: TILT[i], size: scale3(PAPER, isHero ? 0.96 : face === "doc" ? 0.52 : 0.92), texture: 1, drift: 0.48 },
-      { ...(isHero ? upFront : aroundHero), swirl: TAU, drift: 0.35 },
+      { at: AT.start, position, rotation: TILT[i], size: scale3(PAPER, isHero ? 0.96 : face === "doc" ? 0.52 : 0.92), texture: 1, drift: lite ? 0 : 0.48 },
+      { ...(isHero ? upFront : aroundHero), swirl: TAU, drift: lite ? 0 : 0.35 },
       { at: AT.base, position: [0.042 * jitter, y, -i * 0.044], rotation: [-0.88, 0, 0.46 + turn],
         size: scale3(PAPER, lite ? 1.1 : 0.99), dim: 1 - i * 0.012, swirl: TAU * 2, orbit: 0, drift: 0, edges: 1 },
       { at: AT.base + 0.28, position: stack(i), rotation: [-0.81, 0, -0.34 + turn], size: scale3(PAPER, 0.67), selected: picked.includes(i) ? 1 : 0 },

@@ -526,10 +526,16 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   behind those three and deep enough apart that no two tilted sheets cut into each other. On Start a mouse
   can hold a CV and drag: the CVs turn gently toward the pointer (`turnToward`, eased by
   `tugToward`) and turn back when it lets go (not on touch or with reduced motion). The fan
-  settles into a stack of printed sheets. Each sheet rests in a shape of its own
+  settles into a stack of printed sheets. On desktop each sheet rests in a shape of its own
   (`restShape`: margins curled either way, a slight twist, one of three torn edges), so no
   two look like copies. A damped spring drives the sway and the bend of the margins while the print
-  stays flat. A sheet inside a whole browser window becomes a rigid tile (`pressFramed`, its
+  stays flat. In the phone layout (up to 767px wide or the short landscape layout),
+  eight flat sheets share a static shaded paper PNG. They keep the camera, perspective,
+  rotations, selection marks and six-strip assembly. Curl, spring physics, moving
+  shadows, light and fog are disabled. Once the opening or transition finishes,
+  the cards stay still and the scene stops requesting frames. The LiveCV? window
+  traces once and stays, and the Scroll ring is static. The headline and feature
+  carousel have independent timing. A sheet inside a whole browser window becomes a rigid tile (`pressFramed`, its
   timing read from the CSS animation that draws the window): it fills the window's screen
   edge to edge (`pressedPose`, `browserScreen`; the window is as wide as makes that screen the
   shape of a page) and loses its torn edges, grain and shadow (`[data-pressed]`). It becomes
@@ -556,7 +562,7 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   transitions from the base to the completed CV. Longer flings keep moving through
   the intermediate stages. `SLOW_SEGMENTS` and `TILE_EXIT_PACE` control the other
   slower transitions. The rail and the Scroll/Back pill move exactly
-  one stage. On LiveCV? the browser window (rounded corners, set 0.25 units behind the CV so the
+  one stage. On desktop LiveCV? the browser window (rounded corners, set 0.25 units behind the CV so the
   sheet always stays in front) is drawn round the CV from its top-left corner until whole,
   stays, and is taken off the same way round (`lp-trace-frame`: a conic mask, `--lp-trace`
   0 to 720deg), starting one second after the CV has come to rest in the middle (`data-trace="wait"`

@@ -99,6 +99,8 @@ try {
   });
   await draw(`<div class="box" data-kind="card"><div class="printArea">${render(DocFace)}</div></div>`);
   await capture("doc", ".printArea");
+  await draw('<div class="leaf stock"></div>');
+  await page.locator(".stock").screenshot({ path: `${output}/stock.png` });
   await writeFile("app/components/landing/scene-prints.module.css", rules.join("\n") + "\n");
 } finally {
   await browser.close();
