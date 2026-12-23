@@ -162,6 +162,7 @@
 }
 
 .stage[data-idle="paused"] .trace,
+.stage[data-idle="paused"] .box[data-trace="cycle"] .webControl,
 .stage[data-idle="paused"] .box[data-trace="cycle"] > .face,
 .stage[data-idle="paused"] .nextRing rect {
   animation-play-state: paused;
@@ -577,20 +578,48 @@
   background: var(--ocv-raise);
 }
 
-.webPlay {
-  width: 7cqw;
-  height: 7cqw;
+.webControl {
+  --stagger: 0ms;
+  width: 4.2cqw;
+  height: 4.2cqw;
   flex: none;
-  background: var(--ocv-teal-ink);
-  clip-path: polygon(16% 0, 100% 50%, 16% 100%);
+  border-radius: 50%;
+  background: #ff5f57;
+}
+
+.webControl[data-window-control="minimize"] {
+  --stagger: 100ms;
+  background: #febc2e;
+}
+
+.webControl[data-window-control="zoom"] {
+  --stagger: 200ms;
+  background: #28c840;
 }
 
 .box[data-trace="once"] .webBar {
   animation: lp-bar-in var(--motion-base) cubic-bezier(0, 0, 0.2, 1) both;
 }
 
-.box[data-trace="once"] .webPlay {
-  animation: lp-bar-in var(--motion-quick) cubic-bezier(0, 0, 0.2, 1) var(--motion-quick) both;
+@media (prefers-reduced-motion: no-preference) {
+  .box[data-trace="once"] .webControl {
+    animation: lp-control-in var(--motion-quick) var(--ease-out) calc(var(--motion-slow) + var(--stagger)) both;
+  }
+
+  /* Match the completed outline at 23% of each lp-trace-frame cycle. */
+  .box[data-trace="cycle"] .webControl {
+    animation: lp-control-cycle 5.6s var(--ease-out) calc(1s + var(--stagger)) infinite both;
+  }
+}
+
+@keyframes lp-control-in {
+  from { opacity: 0; transform: scale(0.55); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes lp-control-cycle {
+  0%, 23%, 65%, 100% { opacity: 0; transform: scale(0.55); }
+  26%, 62% { opacity: 1; transform: scale(1); }
 }
 
 @keyframes lp-bar-in {
@@ -604,12 +633,12 @@
   gap: 2cqw;
   flex: 1;
   min-width: 0;
-  margin: 0 3cqw 0 3.5cqw;
-  padding: 1.6cqw 3cqw;
+  margin: 0 3cqw 0 1.5cqw;
+  padding: 1.6cqw 2cqw;
   border-radius: 999px;
   background: var(--ocv-bg);
   color: var(--ocv-ink-2);
-  font: 500 2.83cqw / 1 var(--ocv-font-mono);
+  font: 500 2.55cqw / 1 var(--ocv-font-mono);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -763,41 +792,68 @@
   opacity: var(--flash, 0);
 }
 
-.history {
-  display: flex;
-  width: min(100%, 380px);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font: 400 12px / 1.5 var(--ocv-font-ui);
-  color: var(--ocv-ink-2);
-}
+@media (scripting: enabled) {
+  .history {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    left: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    opacity: 0;
+    color: var(--ocv-ink-2);
+    font: 400 clamp(11px, 1vw, 14px) / 1.35 var(--ocv-font-ui);
+  }
 
-.history li {
-  position: relative;
-  flex: 1;
-  padding-top: 10px;
-  border-top: 1px solid var(--ocv-line-strong);
-}
+  .history li {
+    position: absolute;
+    right: 0;
+    top: 0;
+    translate: 0 -50%;
+    padding-right: 14px;
+    white-space: nowrap;
+    text-align: right;
+  }
 
-.history li::before {
-  content: "";
-  position: absolute;
-  top: -4px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
+  .history li:last-child {
+    color: var(--ocv-teal-ink);
+  }
 
-.history li:last-child {
-  color: var(--ocv-teal-ink);
-  border-color: currentColor;
-}
+  .history b {
+    display: block;
+    font: 500 clamp(12px, 1.15vw, 16px) / 1.35 var(--ocv-font-mono);
+  }
 
-.history b {
-  display: block;
-  font: 500 13px / 1.4 var(--ocv-font-mono);
+  .history li::before,
+  .history li:not(:last-child)::after,
+  .history i {
+    content: "";
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    width: 1px;
+    height: 1px;
+    background: currentColor;
+    transform-origin: top left;
+  }
+
+  .history li::before {
+    width: 9px;
+    height: 9px;
+    translate: -4px -4px;
+    border-radius: 50%;
+  }
+
+  .history li:not(:last-child)::after {
+    transform: scaleY(var(--step));
+    opacity: 0.45;
+  }
+
+  .history i {
+    transform: scaleX(var(--leader));
+    opacity: 0.8;
+  }
 }
 
 /* ---------- Captions: one per stage, bottom left, real text ---------- */
@@ -1464,11 +1520,6 @@ h1.title > span {
     bottom: calc((var(--lp-rest) - 34px) / 2);
   }
 
-  /* The last caption and "Back" rise above the footer, which is taller on a phone. */
-  .caption[data-stage="go"] {
-    bottom: calc(var(--lp-rest) + var(--lp-foot-h));
-  }
-
   .caption[data-stage="go"] > .lead,
   .caption[data-stage="go"] .formats {
     display: none;
@@ -1591,6 +1642,7 @@ h1.title > span {
 
   .railOn button span {
     display: inline;
+    white-space: nowrap;
   }
 
   .rail button::after {

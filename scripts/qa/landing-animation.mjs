@@ -123,6 +123,23 @@ try {
       }
     });
     await page.screenshot({ path: path.join(screenshots, "feats-desktop.png") });
+    await check("window controls appear in order after the outline, also on the next cycle", async () => {
+      await goStage(page, 1, 0);
+      await page.waitForSelector('[data-trace="cycle"]');
+      const samples = await page.locator("[data-window-control]").evaluateAll(controls => {
+        const animations = controls.map(control => control.getAnimations()[0]);
+        const { duration } = animations[0].effect.getTiming();
+        return [0, duration].flatMap(start => [2250, 2340, 2440, 2650].map(t =>
+          animations.map((animation, index) => {
+            animation.pause();
+            animation.currentTime = start + t;
+            return Number(getComputedStyle(controls[index]).opacity) > 0;
+          })
+        ));
+      });
+      const sequence = [[false, false, false], [true, false, false], [true, true, false], [true, true, true]];
+      assert.deepEqual(samples, [...sequence, ...sequence]);
+    });
     await context.close();
   }
 
@@ -148,7 +165,6 @@ try {
       await page.mouse.move(box.x + 170, box.y + 20, { steps: 10 });
       await page.mouse.up();
       assert.ok(await page.evaluate(() => getSelection().toString().trim().length > 2));
-      await page.locator("[data-play]").waitFor({ state: "visible" });
       await goStage(page, 8, 550);
       await page.locator('[data-caption][data-stage="go"] a').click({ trial: true });
       await page.locator("[data-faq-open]").click();
@@ -160,6 +176,50 @@ try {
       await context.close();
     }
   });
+
+  for (const [width, height] of [[320, 640], [360, 800], [1440, 900]]) {
+    const { context, page } = await open({ viewport: { width, height }, reducedMotion: "reduce" }, origin + "/?lang=pl");
+    try {
+      await check(`${width}: window shows the three macOS controls`, async () => {
+        await goStage(page, 1, 550);
+        assert.equal(await page.locator("[data-play]").count(), 0);
+        const colors = await page.locator("[data-window-control]").evaluateAll(nodes =>
+          nodes.filter(node => getComputedStyle(node).opacity === "1").map(node => getComputedStyle(node).backgroundColor)
+        );
+        assert.deepEqual(colors, ["rgb(255, 95, 87)", "rgb(254, 188, 46)", "rgb(40, 200, 64)"]);
+      });
+      await check(`${width}: each publication points to its own page`, async () => {
+        await goStage(page, 6, 550);
+        const dates = page.locator("[data-history] li");
+        assert.equal(await dates.count(), 3);
+        let last = 0;
+        for (const [i, id] of ["snap-2", "snap-1", "sheet-0"].entries()) {
+          const date = dates.nth(i);
+          assert.ok((await date.innerText()).includes(dictionary("pl").story.scene.snapshots[2 - i]));
+          const line = await date.locator("i").boundingBox();
+          const paper = await page.locator(`[data-obj="${id}"]`).boundingBox();
+          assert.ok(line.y > last && line.y > paper.y && line.y < paper.y + paper.height / 3);
+          assert.ok(Math.abs(line.x + line.width - paper.x) < 6, id);
+          assert.ok((await date.boundingBox()).x > 0);
+          last = line.y;
+        }
+      });
+      if (width < 768) await check(`${width}: final CV fills the space above the signup action`, async () => {
+        await goStage(page, 8, 550);
+        const frame = await page.locator('[data-obj="frame"]').boundingBox();
+        const copy = await page.locator('[data-caption][data-stage="go"]').boundingBox();
+        const rail = await page.locator("[data-rail]").boundingBox();
+        assert.ok(frame.width > width * 0.45 && Math.abs(frame.x + frame.width / 2 - width / 2) < 16);
+        assert.ok(frame.y > rail.y + rail.height && frame.y + frame.height < copy.y);
+        assert.ok(height - copy.y - copy.height < 80);
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page.waitForSelector('[data-footer="in"]');
+        await page.locator('[data-caption][data-stage="go"] a').click({ trial: true });
+      });
+    } finally {
+      await context.close();
+    }
+  }
 
   console.log("2. Without JavaScript");
   {
@@ -294,7 +354,7 @@ try {
     for (const lang of ["pl", "en"]) {
       for (const colorScheme of ["light", "dark"]) {
         const { context, page } = await open({ viewport, colorScheme }, `${origin}/?lang=${lang}`);
-        for (const stage of [0, 4, 8]) {
+        for (const stage of [0, 1, 4, 6, 8]) {
           if (stage) await goStage(page, stage);
           await page.screenshot({ path: path.join(screenshots, `${device}-${lang}-${colorScheme}-${stage}.png`) });
         }

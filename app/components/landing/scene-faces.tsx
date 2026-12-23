@@ -112,7 +112,9 @@ export function WebFace() {
   return (
     <div className={styles.web}>
       <div className={styles.webBar}>
-        <span className={styles.webPlay} data-play />
+        <span className={styles.webControl} data-window-control="close" />
+        <span className={styles.webControl} data-window-control="minimize" />
+        <span className={styles.webControl} data-window-control="zoom" />
         <span className={styles.webUrl}>{LIVE_URL}</span>
       </div>
     </div>

@@ -219,6 +219,7 @@ export type Scene = {
   tiles: Thing[];
   frame: Thing;
   cameras: Camera[];
+  stackedGo: Camera;
   narrow: boolean;
   lite: boolean;
 };
@@ -299,13 +300,18 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
   const spread = narrow ? 2.18 : 2.86;
   const depth = narrow ? -2.2 : -0.9;
   const fan = 0.22;
+  // Expose each saved header above the next page, oldest first.
+  const publication = (n: number): KeyInput => ({
+    at: AT.history, position: [0.38 * (n - 1), 1.36 * (n - 1), 0.45 - 0.45 * n],
+    rotation: [0, 0, 0], size: PAPER, dim: 1 - 0.14 * n,
+  });
   const live = add({ key: "sheet-0", kind: "sheet", index: 0, face: "fe", sheet: true }, [
     { at: AT.pick, ...unpublished },
     { at: AT.pick + 0.2, alpha: 1 },
     { at: AT.ready - 0.07 },
     { at: AT.ready, position: [0.47, 0, 0.52], rotation: [0.06, -0.18, -0.065] },
     { at: AT.versions, position: [0, 0, 0.5], rotation: [0, 0, 0], size: scale3(PAPER, 1.5) },
-    { at: AT.history, position: [1.1, -0.2, 0.6], rotation: [0, -0.12, 0], size: PAPER },
+    publication(0),
     { at: AT.feats - TILES_HIDDEN, position: [centre, 0, 0.8], rotation: [0, -0.1, 0], dim: 0.86 },
     { at: AT.feats + TILES_HIDDEN },
     { at: AT.go, position: [pileX, 0, 0.6], rotation: [0.1, -0.32, 0], dim: 1 },
@@ -322,7 +328,7 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
   const snaps = [1, 2].map((n) =>
     add({ key: `snap-${n}`, kind: "snap", index: n, face: "fe", sheet: true }, [
       { at: AT.versions, position: [0, 0, 0.4], size: PAPER, alpha: 0, texture: 1 },
-      { at: AT.history, position: [1.1 - 1.08 * n, -0.2 + 0.44 * n, 0.6 - 0.76 * n], rotation: [0, -0.12, 0], alpha: 1, late: 0.3, dim: 1 - 0.18 * n },
+      { ...publication(n), alpha: 1, late: 0.3 },
       { at: AT.feats - TILES_HIDDEN, position: [centre + (n === 1 ? -0.8 : 0.8), 0.12, 0.8 - 0.35 * n], rotation: [0, -0.1, n === 1 ? 0.09 : -0.09], dim: 0.7 },
       { at: AT.feats + TILES_HIDDEN },
       { at: AT.go, position: [pileX - 0.26 * n, -0.16 * n, 0.6 - 0.5 * n], rotation: [0.1, -0.32, 0], dim: 1 - 0.19 * n },
@@ -362,12 +368,15 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
     { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.29, shiftY: 0.04, halfWidth: 3.17 },
     { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.29, shiftY: 0.04, halfWidth: 3.17 },
     { eye: [0, 0.5, 15.5], target: [0, 0, 0], shiftX: narrow ? 0 : 0.31, shiftY: 0, halfWidth: narrow ? 3.5 : 4.9 },
-    { eye: [-1.6, 0.6, 9.4], target: [0.3, 0.1, -0.4], shiftX: 0.32, shiftY: 0.05, halfWidth: 3.4 },
+    { eye: [0, 0, 12.5], target: [0, 0, 0], shiftX: 0.32, shiftY: 0, halfWidth: 2.45 },
     { eye: [0, 0.5, 12], target: [centre, 0, 0.2], shiftX: 0.31, shiftY: 0.03, halfWidth: narrow ? 3.3 : 5.4 },
-    { eye: [0.6, 0.5, 10.5], target: [pileX - 0.6, 0, 0], shiftX: 0.2, shiftY: narrow ? 0.26 : 0.03, halfWidth: narrow ? 4.4 : 3.6 },
+    { eye: [0.6, 0.5, 10.5], target: [pileX - 0.6, 0, 0], shiftX: 0.2, shiftY: 0.03, halfWidth: 3.6 },
   ];
 
-  return { things, cards, picks, sheets, snaps, tiles, frame, cameras, narrow, lite };
+  const stackedGo: Camera = {
+    eye: [pileX, 0.4, 9.2], target: [pileX - 0.1, 0.2, 0], shiftX: 0, shiftY: 0, halfWidth: 2.45,
+  };
+  return { things, cards, picks, sheets, snaps, tiles, frame, cameras, stackedGo, narrow, lite };
 }
 
 /* ---------- running the timeline ---------- */
@@ -593,7 +602,7 @@ export function viewAt(
   const i = Math.min(cameras.length - 2, Math.floor(at));
   const t = smooth((clamp(at - i) - 0.1) / 0.8);
   const a = cameras[i];
-  const b = cameras[i + 1];
+  const b = inArea && i + 1 === AT.go ? scene.stackedGo : cameras[i + 1];
   const aspect = width / height;
   const wide = clamp((aspect - 0.9) / 0.6);
   let shiftX = inArea ? 0 : lerp(a.shiftX, b.shiftX, t) * wide;
@@ -621,6 +630,16 @@ export function viewAt(
     const later = lerp(versionSpan, 3.65, smooth(at - AT.versions));
     const features = 1 - smooth(Math.abs(at - AT.feats));
     pullBack = lerp(Math.max(pullBack, fit(lerp(later, 5.2, features))), fit(radius), weight);
+  }
+  // Reserve a fixed column for readable dates even when the pages scale down.
+  const history = smooth(1 - Math.abs(at - AT.history));
+  if (history && layout) {
+    const left = inArea ? 0 : layout.captions[AT.history].right;
+    const right = inArea ? width : layout.railLeft;
+    const dates = clamp(width * 0.1, 110, 140);
+    shiftX = lerp(shiftX, (left + right + dates) / width - 1, history);
+    const available = Math.max(100, right - left - dates);
+    pullBack = lerp(pullBack, Math.max(1, 2.05 * height / (lens * available)), history);
   }
   const eye: Vec3 = [target[0] + offset[0] * pullBack + gaze.x * 0.6, target[1] + offset[1] * pullBack - gaze.y * 0.4, target[2] + offset[2] * pullBack];
   const projection = perspective(FIELD_OF_VIEW, aspect, 0.1, 120);
