@@ -177,10 +177,11 @@ try {
     }
   });
 
-  for (const [width, height] of [[320, 640], [360, 800], [1440, 900]]) {
+  // 360x640 is for the history dates only: its final CV stays near 42% of the width (a known limit).
+  for (const [width, height, finalCv] of [[320, 640, true], [360, 640, false], [360, 800, true], [390, 844, true], [1280, 720], [1440, 900]]) {
     const { context, page } = await open({ viewport: { width, height }, reducedMotion: "reduce" }, origin + "/?lang=pl");
     try {
-      await check(`${width}: window shows the three macOS controls`, async () => {
+      await check(`${width}x${height}: window shows the three macOS controls`, async () => {
         await goStage(page, 1, 550);
         assert.equal(await page.locator("[data-play]").count(), 0);
         const colors = await page.locator("[data-window-control]").evaluateAll(nodes =>
@@ -188,23 +189,30 @@ try {
         );
         assert.deepEqual(colors, ["rgb(255, 95, 87)", "rgb(254, 188, 46)", "rgb(40, 200, 64)"]);
       });
-      await check(`${width}: each publication points to its own page`, async () => {
+      await check(`${width}x${height}: pages cascade down-right and each date points to its own page`, async () => {
         await goStage(page, 6, 550);
         const dates = page.locator("[data-history] li");
         assert.equal(await dates.count(), 3);
-        let last = 0;
+        let previous = null;
         for (const [i, id] of ["snap-2", "snap-1", "sheet-0"].entries()) {
           const date = dates.nth(i);
           assert.ok((await date.innerText()).includes(dictionary("pl").story.scene.snapshots[2 - i]));
           const line = await date.locator("i").boundingBox();
           const paper = await page.locator(`[data-obj="${id}"]`).boundingBox();
-          assert.ok(line.y > last && line.y > paper.y && line.y < paper.y + paper.height / 3);
-          assert.ok(Math.abs(line.x + line.width - paper.x) < 6, id);
-          assert.ok((await date.boundingBox()).x > 0);
-          last = line.y;
+          const box = await date.boundingBox();
+          assert.ok(line.y > paper.y && line.y < paper.y + paper.height / 3, id);
+          assert.ok(Math.abs(line.x - (paper.x + paper.width)) < 6, id);
+          assert.ok(box.x + box.width <= width, `${id} date fits`);
+          if (previous) {
+            // newer page lower and to the right; the older leader stays above it; dates never overlap
+            assert.ok(paper.x > previous.paper.x && paper.y > previous.paper.y, `${id} cascades`);
+            assert.ok(previous.line.y < paper.y, `${id} leader clear`);
+            assert.ok(box.y >= previous.box.y + previous.box.height - 1, `${id} dates overlap`);
+          }
+          previous = { line, paper, box };
         }
       });
-      if (width < 768) await check(`${width}: final CV fills the space above the signup action`, async () => {
+      if (finalCv) await check(`${width}x${height}: final CV fills the space above the signup action`, async () => {
         await goStage(page, 8, 550);
         const frame = await page.locator('[data-obj="frame"]').boundingBox();
         const copy = await page.locator('[data-caption][data-stage="go"]').boundingBox();
