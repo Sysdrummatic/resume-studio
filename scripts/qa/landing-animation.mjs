@@ -203,10 +203,13 @@ try {
           assert.ok(line.y > paper.y && line.y < paper.y + paper.height / 3, id);
           assert.ok(Math.abs(line.x - (paper.x + paper.width)) < 6, id);
           assert.ok(box.x + box.width <= width, `${id} date fits`);
+          assert.equal(await date.evaluate(el => getComputedStyle(el, "::after").content), "none", `${id} has no vertical line`);
           if (previous) {
-            // newer page lower and to the right; the older leader stays above it; dates never overlap
+            // newer page lower and to the right; the older leader and date stay clear of it; dates never overlap
             assert.ok(paper.x > previous.paper.x && paper.y > previous.paper.y, `${id} cascades`);
+            assert.ok(Math.abs(line.width - previous.line.width) <= 1, `${id} leaders have one length`);
             assert.ok(previous.line.y < paper.y, `${id} leader clear`);
+            assert.ok(previous.box.x >= paper.x + paper.width || previous.box.y + previous.box.height <= paper.y, `${id} older date clear`);
             assert.ok(box.y >= previous.box.y + previous.box.height - 1, `${id} dates overlap`);
           }
           previous = { line, paper, box };

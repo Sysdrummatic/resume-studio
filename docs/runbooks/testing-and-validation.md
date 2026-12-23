@@ -220,7 +220,8 @@ Scroll or use the stage buttons. Timing follows scroll progress.
    Reduced motion shows all three immediately. Check the enlarged central version.
    Scroll both ways through History: the pages cascade from the oldest at the top left
    to the current publication at the bottom right, parallel to the screen diagonal,
-   and each date on the right points to its own page header.
+   and each page has its own horizontal line, all of one length, to its dot and date
+   (no vertical line joins the dots).
 7. On a portrait phone check that the final CV fills the space between the stage
    navigation and the heading. Scroll the footer into view and back. The signup
    action must stay usable. On a real phone scroll until the browser toolbar

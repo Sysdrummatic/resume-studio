@@ -829,7 +829,6 @@
   }
 
   .history li::before,
-  .history li:not(:last-child)::after,
   .history i {
     content: "";
     position: absolute;
@@ -846,11 +845,6 @@
     height: 9px;
     translate: -4px -4px;
     border-radius: 50%;
-  }
-
-  .history li:not(:last-child)::after {
-    transform: scaleY(var(--step));
-    opacity: 0.45;
   }
 
   .history i {

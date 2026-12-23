@@ -9,6 +9,7 @@ import {
   applyMotion,
   airSway,
   buildScene,
+  HISTORY_GAP,
   captionOpacity,
   clamp,
   feelAir,
@@ -278,15 +279,13 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
         const [x, y, z] = pose.position;
         return toScreen(view, width, height, x + pose.size[0] / 2, y + pose.size[1] * 0.36, z)!;
       });
-      // Dates sit right of the cascade: a leader to an older page stays above the newer ones.
-      const axis = Math.round(Math.max(...points.map(([x]) => x)) + 20);
+      // One equal horizontal leader per page: long enough that an older date clears the newer page.
+      const leader = Math.round(Math.max(...points.slice(1).map(([x], i) => x - points[i][0])) + HISTORY_GAP);
       const top = (stageHeight - height) / 2 + lensOffset;
       dates.forEach((date, index) => {
         const [x, y] = points[index];
-        const next = points[index + 1];
-        date.style.transform = `translate(${axis}px, ${Math.round(top + y)}px)`;
-        date.style.setProperty("--leader", String(axis - Math.round(x)));
-        if (next) date.style.setProperty("--step", String(Math.round(next[1]) - Math.round(y)));
+        date.style.transform = `translate(${Math.round(x) + leader}px, ${Math.round(top + y)}px)`;
+        date.style.setProperty("--leader", String(leader));
       });
     }
 

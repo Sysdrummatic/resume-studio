@@ -166,6 +166,8 @@ export const SHEET: Vec3 = [1.7, 2.4, 0.02];
 export const PAPER: Vec3 = [3, 4.24, 0.03];
 /** history cascade step per page [x, y]: computer (~16:10) and portrait phone (~9:19) */
 const HISTORY_STEP = [[1.37, 0.82], [0.5, 1.1]] as const;
+/** px between the newer page's right edge and the older page's date */
+export const HISTORY_GAP = 24;
 /** half width and half height of the whole history cascade */
 const HISTORY_HALF = HISTORY_STEP.map(([x, y]) => [PAPER[0] / 2 + x, PAPER[1] / 2 + y] as const);
 export const STRIP: Vec3 = [2.4, 0.51, 0.012];
@@ -642,11 +644,16 @@ export function viewAt(
   if (history && layout) {
     const left = inArea ? 0 : layout.captions[AT.history].right;
     const right = inArea ? width : layout.railLeft;
-    const dates = clamp(width * 0.1, 110, 140) + 20;
-    shiftX = lerp(shiftX, (left + right - dates) / width - 1, history);
-    const available = Math.max(100, right - left - dates);
+    // Each date sits one cascade step plus a gap right of its page, so reserve that step too.
+    const available = Math.max(100, right - left - clamp(width * 0.1, 110, 140) - HISTORY_GAP);
     const [halfX, halfY] = HISTORY_HALF[scene.narrow ? 1 : 0];
-    pullBack = lerp(pullBack, Math.max(1, halfX * height / (lens * available), halfY / lens), history);
+    const stepX = HISTORY_STEP[scene.narrow ? 1 : 0][0];
+    const spanX = halfX + stepX / 2;
+    const fitted = Math.max(1, spanX * height / (lens * available), halfY / lens);
+    const pxPerUnit = (0.45 * height) / (lens * fitted);
+    const centre = left + available / 2 - (stepX / 2) * pxPerUnit;
+    shiftX = lerp(shiftX, (2 * centre) / width - 1, history);
+    pullBack = lerp(pullBack, fitted, history);
   }
   const eye: Vec3 = [target[0] + offset[0] * pullBack + gaze.x * 0.6, target[1] + offset[1] * pullBack - gaze.y * 0.4, target[2] + offset[2] * pullBack];
   const projection = perspective(FIELD_OF_VIEW, aspect, 0.1, 120);
