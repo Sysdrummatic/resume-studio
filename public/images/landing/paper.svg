@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 848" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="stock" x2="1" y2=".08">
+      <stop stop-color="#d5d9de"/>
+      <stop offset=".025" stop-color="#f0f1f3"/>
+      <stop offset=".22" stop-color="#fff"/>
+      <stop offset=".74" stop-color="#fcfcfb"/>
+      <stop offset=".97" stop-color="#edeff2"/>
+      <stop offset="1" stop-color="#d8dce2"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".43" cy=".35" r=".79">
+      <stop stop-color="#fff" stop-opacity=".48"/>
+      <stop offset=".72" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#53627a" stop-opacity=".15"/>
+    </radialGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#788190" stop-opacity=".18"/>
+      <stop offset=".02" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".96" stop-color="#748399" stop-opacity="0"/>
+      <stop offset="1" stop-color="#52627b" stop-opacity=".16"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#stock)" d="M0 0h600v848H0z"/>
+  <path fill="url(#light)" d="M0 0h600v848H0z"/>
+  <path fill="url(#edge)" stroke="#7d8999" stroke-opacity=".46" d="M0 0h600v848H0z"/>
+</svg>

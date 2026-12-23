@@ -7,9 +7,7 @@ const read = (p) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
 
 test("the veil covers the caption column, so no sheet runs under the lead text", () => {
   const css = read("app/landing.module.css");
-  const veil = css.match(/\.stage::after \{[^}]*background: linear-gradient\(70deg, var\(--ocv-bg\) (\d+)%, transparent (\d+)%\)/);
-  assert.ok(veil, "veil gradient found");
-  assert.ok(Number(veil[1]) >= 30, `solid veil reaches ${veil[1]}%`);
+  assert.match(css, /linear-gradient\(90deg, var\(--ocv-bg\) var\(--copy-edge\), transparent calc\(var\(--copy-edge\) \+ 16px\)\)/);
 });
 
 test("on wide screens inactive rail labels show only on hover or focus, with no boxes behind them", () => {

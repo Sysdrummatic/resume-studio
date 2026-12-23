@@ -7,7 +7,7 @@ register("./helpers/ts-extension-resolve.mjs", import.meta.url);
 const model = await import("../app/components/landing/scene-model.ts");
 const { buildSceneCv, versionSections, LIVE_URL, versionPath } = await import("../app/components/landing/scene-cv.ts");
 const {
-  STAGE_IDS, STAGE_COUNT, AT, buildScene, buildLabels, samplePose, applyMotion, viewAt, toScreen,
+  STAGE_IDS, STAGE_COUNT, AT, buildScene, samplePose, applyMotion, viewAt, toScreen,
   worldMatrix, follow, FOLLOW, BROWSER, paceAt, entryCount, pickedEntries, placeBrowserFrame,
 } = model;
 
@@ -70,7 +70,6 @@ test("phones get a lighter base and no 3D tiles; the desktop keeps the mockup's 
     assert.equal(scene.cards.length, entryCount(lite));
     assert.equal(scene.picks.length, pickedEntries(lite).length);
     assert.equal(scene.tiles.length, lite ? 0 : 11);
-    for (const label of buildLabels(lite)) assert.ok(scene[label.on[0]][label.on[1]], label.key);
   }
 });
 
@@ -111,15 +110,23 @@ test("the browser window traces round the hero in LiveCV? and once round the bui
   assert.equal(at(AT.go), "once", "the window is drawn round the published LiveCV and stays (#331)");
 });
 
-test("no two resting sheets share a shape (#331)", () => {
-  const scene = buildScene(false, false, 11);
-  const shapes = [...scene.cards, ...scene.sheets, ...scene.snaps].map((thing) => {
-    const { top, bottom, twist } = model.restShape(thing);
-    return `${top.toFixed(2)}|${bottom.toFixed(2)}|${twist.toFixed(2)}`;
-  });
-  assert.equal(new Set(shapes).size, shapes.length);
-  const tops = scene.cards.map((card) => Math.sign(model.restShape(card).top));
-  assert.ok(tops.includes(1) && tops.includes(-1), "margins curl both ways");
+test("versions enlarge only the centre page, history returns to its original scale, strips stay level", () => {
+  for (const lite of [true, false]) {
+    const scene = buildScene(lite, lite, 6);
+    for (const sheet of scene.sheets) {
+      samplePose(sheet, AT.versions);
+      const scale = sheet.index === 0 ? 1.5 : 1;
+      assert.deepEqual(sheet.pose.size.slice(0, 2), model.PAPER.slice(0, 2).map(v => v * scale));
+    }
+    samplePose(scene.sheets[0], AT.history);
+    assert.deepEqual(scene.sheets[0].pose.size, model.PAPER);
+    for (const strip of scene.picks) {
+      for (let t = AT.pick; t <= AT.ready; t += 0.02) {
+        samplePose(strip, t);
+        assert.deepEqual(strip.pose.rotation, [0, 0, 0]);
+      }
+    }
+  }
 });
 
 test("a sheet in a whole browser window is pressed flat and gets its shape back after (#331)", () => {
@@ -130,12 +137,10 @@ test("a sheet in a whole browser window is pressed flat and gets its shape back 
   assert.ok(model.pressFramed(scene, AT.ready, 1, 1 / 60), "still pressing");
   for (let frame = 0; frame < 120; frame++) model.pressFramed(scene, AT.ready, 1, 1 / 60);
   assert.equal(live.flat, 1);
-  assert.deepEqual(Object.values(model.paperBend(live)).map(Math.abs), [0, 0, 0]);
   assert.deepEqual(model.airSway(live).map(Math.abs), [0, 0, 0]);
   assert.equal(model.pressFramed(scene, AT.ready, 1, 1 / 60), false, "settled");
   model.pressFramed(scene, AT.ready, 0, 0);
   assert.equal(live.flat, 0, "a still frame jumps back");
-  assert.notEqual(model.paperBend(live).top, 0);
   /* in LiveCV? the hero file is the one pressed; the LiveCV keeps its shape */
   model.pressFramed(scene, AT.livecv, 1, 0);
   assert.equal(scene.cards[3].flat, 1);
@@ -452,14 +457,11 @@ test("inertia follows travel, settles after braking and resets for a still frame
       sheet.pose.position[2] += 1 / fps;
       model.feelAir(sheet, 1 / fps);
     }
-    const moving = model.paperBend(sheet);
-    assert.ok(moving.twist < 0);
-    assert.notEqual(moving.top, moving.bottom);
+    assert.ok(model.airSway(sheet)[1] > 0);
     model.feelAir(sheet, 1 / fps);
-    const rest = model.restShape(sheet).twist;
-    assert.ok(Math.abs(model.paperBend(sheet).twist - rest) > 0.01, "trails the stop");
+    assert.ok(model.airSway(sheet)[1] > 0.01, "trails the stop");
     for (let frame = 0; frame < fps * 3; frame++) model.feelAir(sheet, 1 / fps);
-    assert.ok(Math.abs(model.paperBend(sheet).twist - rest) < 0.001);
+    assert.ok(Math.abs(model.airSway(sheet)[1]) < 0.001);
     sheet.pose.position[1] += 2;
     model.feelAir(sheet, 1 / fps);
     model.feelAir(sheet, 0);

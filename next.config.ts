@@ -11,9 +11,8 @@ const nextConfig: NextConfig = {
   // bundling entirely — Node loads it straight from node_modules instead.
   serverExternalPackages: ["pdf-parse", "pdfjs-dist"],
   // The sample CV is read from public/data at request time (app/lib/sample-resume.ts);
-  // without this the serverless bundle for / and /resume may not contain those files.
+  // without this the serverless bundle for /resume may not contain those files.
   outputFileTracingIncludes: {
-    "/": ["./public/data/public/**/*"],
     "/resume": ["./public/data/public/**/*"],
     // engine-react-pdf.ts builds the font paths at runtime, which file tracing cannot follow.
     "/api/resume/export/pdf": ["./public/fonts/*.ttf"],

@@ -3,13 +3,12 @@ import { publicPageMetadata } from "./lib/seo-metadata";
 import LandingPageFooter from "./components/footer";
 import LandingFaq from "./components/landing/landing-faq";
 import LandingStory from "./components/landing/landing-story";
-import { loadSampleResumeData } from "./lib/sample-resume";
 import RecoveryRedirect from "./components/recovery-redirect";
 import { getRequestAppI18n } from "./i18n/server";
 import { getLanguageAlternatesMetadata } from "./lib/language-alternates";
 import { getAppBaseUrl } from "./lib/env";
 import { safeJsonLdScript } from "./lib/jsonld";
-import { buildFaqPageJsonLd, buildSoftwareApplicationJsonLd } from "./lib/jsonld-schemas";
+import { buildSoftwareApplicationJsonLd } from "./lib/jsonld-schemas";
 import styles from "./landing.module.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,29 +24,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /* The landing is one pinned CSS 3D story in nine stages (epic #190, issue #290). */
 export default async function HomePage() {
-  const [{ locale, dictionary }, sample] = await Promise.all([getRequestAppI18n(), loadSampleResumeData()]);
+  const { locale, dictionary } = await getRequestAppI18n();
   const { hero, story, features, faq, cta, footer } = dictionary.landing;
-  const sampleLocale =
-    sample.locales.find((entry) => entry.code === locale) ??
-    sample.locales.find((entry) => entry.code === sample.defaultLocale) ??
-    sample.locales[0];
-  const { first_name, family_name } = sampleLocale.resume;
-  const cv = { name: `${first_name} ${family_name}`.trim() };
 
   return (
     <div className={styles.page}>
-      {[
-        buildSoftwareApplicationJsonLd(getAppBaseUrl(), dictionary.meta.description, locale),
-        buildFaqPageJsonLd(faq.items),
-      ].map((schema, index) => (
-        <script
-          key={index}
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: safeJsonLdScript(schema) }}
-        />
-      ))}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: safeJsonLdScript(buildSoftwareApplicationJsonLd(getAppBaseUrl(), dictionary.meta.description, locale)),
+        }}
+      />
       <RecoveryRedirect />
-      <LandingStory hero={hero} story={story} features={features} cta={cta} cv={cv} locale={locale} />
+      <LandingStory hero={hero} story={story} features={features} cta={cta} locale={locale} />
       <LandingFaq faq={faq} />
       <LandingPageFooter labels={footer} />
     </div>
