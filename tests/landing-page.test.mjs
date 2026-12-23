@@ -194,7 +194,6 @@ test("reduced motion keeps a crossfade: the global guard spares [data-crossfade]
 test("the frame loop: scroll picks the stage, the loop sleeps when settled, off screen and on hidden tabs", () => {
   const story = readFileSync("app/components/landing/landing-story.tsx", "utf8");
   assert.doesNotMatch(story, /targetFor|skipping|const step =/, "no lean, no fade-and-jump, no rounded style writes");
-  assert.match(story, /clock\.progress = follow\(clock\.progress, target, dt, FOLLOW \* paceAt\(clock\.progress, target\)\);/, "the timeline follows the scroll as in the mockup");
   assert.match(story, /addEventListener\("scroll", wake, \{ passive: true \}\)/);
   assert.match(story, /if \(restless\(\)\) frame = window\.requestAnimationFrame\(tick\);\s*else running = false;/, "the loop sleeps once settled");
   assert.match(story, /IntersectionObserver/);
@@ -203,7 +202,6 @@ test("the frame loop: scroll picks the stage, the loop sleeps when settled, off 
   assert.match(story, /stillFrame/, "reduced motion: one still frame per stage and a crossfade");
   assert.doesNotMatch(story, /setInterval/);
   /* DESIGN.md → Motion: in a hero only the decorative scene may animate, never the copy or the CTAs */
-  assert.match(story, /const opacity = clamp\(1 - distanceFrom\(clock\.progress, index\) \* 2\.3\);/, "captions follow the timeline only");
   assert.doesNotMatch(story, /const settled =|index === 0 \?/, "the start caption never waits for the opening vortex");
   const faces = readFileSync("app/components/landing/scene-faces.tsx", "utf8");
   assert.match(faces, /solid \? FACES : FACES\.slice\(0, 1\)/, "thin boxes keep one face (layer memory)");

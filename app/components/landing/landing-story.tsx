@@ -13,6 +13,7 @@ import {
   airSway,
   buildLabels,
   buildScene,
+  captionOpacity,
   clamp,
   distanceFrom,
   faceLight,
@@ -599,7 +600,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       /* captions fade and travel with the timeline. The first one is never held back for the opening
          vortex: DESIGN.md → Motion keeps hero copy and CTAs visible while only the scene animates. */
       captionEls.forEach((el, index) => {
-        const opacity = clamp(1 - distanceFrom(clock.progress, index) * 2.3);
+        const opacity = captionOpacity(clock.progress, index, scene.lite);
         if (!setFade(el, opacity)) return;
         el.style.transform = reduced.matches ? "" : `translate3d(0, ${((index - clock.progress) * CAPTION_TRAVEL).toFixed(1)}px, 0)`;
       });
@@ -637,7 +638,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       const dt = clamp((now - last) / 1000, 0, 0.05);
       last = now;
       target = measureTarget();
-      clock.progress = follow(clock.progress, target, dt, FOLLOW * paceAt(clock.progress, target));
+      clock.progress = follow(clock.progress, target, dt, FOLLOW * paceAt(clock.progress, target, scene.lite));
       clock.intro = clamp(clock.intro + dt / INTRO_SECONDS);
       gaze.x += (pointer.x - gaze.x) * 0.05;
       gaze.y += (pointer.y - gaze.y) * 0.05;

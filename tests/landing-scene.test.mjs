@@ -336,6 +336,45 @@ test("some transitions are slower: the base building up, the picks going into th
   assert.ok(follow(0, 1, 1 / 60, FOLLOW * 0.55) < follow(0, 1, 1 / 60), "a slower pace closes less of the way per frame");
 });
 
+test("phone selection and assembly finish in about 2 and 2.5 seconds in both directions", () => {
+  for (const [from, to, seconds] of [
+    [AT.base, AT.pick, 2], [AT.pick, AT.base, 2],
+    [AT.pick, AT.ready, 2.5], [AT.ready, AT.pick, 2.5],
+  ]) {
+    for (const hz of [30, 60, 120]) {
+      let p = from;
+      let frames = 0;
+      while (p !== to && frames < 6 * hz) {
+        const next = follow(p, to, 1 / hz, FOLLOW * paceAt(p, to, true));
+        assert.ok(Math.abs(to - next) < Math.abs(to - p), "always approaches the target");
+        p = next;
+        frames++;
+      }
+      assert.equal(p, to);
+      assert.ok(Math.abs(frames / hz - seconds) < 0.15, `${from} → ${to} at ${hz} Hz took ${frames / hz}s`);
+    }
+  }
+  for (const [position, target] of [[AT.start, AT.livecv], [AT.base, AT.history], [AT.ready, AT.versions]]) {
+    assert.equal(paceAt(position, target, true), paceAt(position, target), "other segments and long flings keep their pace");
+  }
+});
+
+test("phone captions hand over at the midpoint without lingering on a blank frame", () => {
+  for (const stage of [AT.base, AT.pick]) {
+    for (let i = 0; i <= 100; i++) {
+      const progress = stage + i / 100;
+      const outgoing = model.captionOpacity(progress, stage, true);
+      const incoming = model.captionOpacity(progress, stage + 1, true);
+      assert.ok(!outgoing || !incoming, "titles do not overlap");
+      if (i !== 50) assert.ok(Math.max(outgoing, incoming) > 0);
+      if (Math.abs(i - 50) >= 3) assert.ok(Math.max(outgoing, incoming) > 0.1);
+    }
+  }
+  assert.equal(model.captionOpacity(AT.base + 0.45, AT.base, false), 0);
+  assert.equal(model.captionOpacity(AT.start, AT.start, true), 1);
+  assert.equal(model.captionOpacity(AT.start + 0.45, AT.start, true), 0);
+});
+
 test("the first strip gives way to its printed row while the last strip is still visible", () => {
   const scene = buildScene(false, false, 11);
   const pick = scene.picks[0];

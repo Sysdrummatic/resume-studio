@@ -196,7 +196,10 @@ Scroll or use the stage buttons. Timing follows scroll progress.
    two roles, education, a course and two skills. The source stack stays intact.
 3. Advance to Your LiveCV. Each strip should turn into the matching printed entry
    on arrival. Check both skill columns, then reverse direction halfway through
-   the transition and check for duplicated or missing rows.
+   the transition and check for duplicated or missing rows. With motion enabled,
+   time single steps on a phone in both directions. Allow about 2 seconds for
+   Base ↔ Selection and 2.5 seconds for Selection ↔ Your LiveCV, plus any input
+   delay. Check that captions hand over without a prolonged blank or double text.
 4. With reduced motion enabled, jump between Selection and Your LiveCV. Check for
    six strips at Selection and six printed entries on the completed page.
 5. Rotate a tablet and resize across the 767/768 and 979/980 boundaries. Check

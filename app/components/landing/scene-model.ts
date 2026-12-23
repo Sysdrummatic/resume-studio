@@ -716,18 +716,30 @@ export const SLOW_SEGMENTS: Readonly<Record<number, number>> = { [AT.livecv]: 0.
     further, easing back into the segment's pace, so they hide as slowly as they came out at the end of the stretch before */
 export const TILE_EXIT_PACE = 0.13;
 
-export function paceAt(position: number, target: number) {
+export function paceAt(position: number, target: number, lite = false) {
   const segment = target >= position ? Math.floor(position) : Math.ceil(position) - 1;
   // Spread the six launches over time despite exponential following. A long fling
   // passes these stages at normal speed and never waits for the assembly.
   if ((segment === AT.base || segment === AT.pick) && Math.abs(target - position) <= 1) {
-    return Math.min(1, (segment === AT.base ? 0.135 : 0.083) / Math.max(0.01, Math.abs(target - position)));
+    const selecting = segment === AT.base;
+    const pace = Math.min(1, (selecting ? 0.135 : 0.083) / Math.max(0.01, Math.abs(target - position)));
+    // Keep the staggered keyframes, but shorten a single phone step to about 2s or 2.5s.
+    return lite ? pace * (selecting ? 1.55 : 1.65) : pace;
   }
   const pace = SLOW_SEGMENTS[segment] ?? 1;
   const away = Math.abs(position - AT.feats);
   const reach = TILES_HIDDEN + 0.25;
   if (away >= reach || Math.abs(target - AT.feats) <= away) return pace;
   return lerp(TILE_EXIT_PACE, pace, smooth((away - TILES_HIDDEN) / (reach - TILES_HIDDEN)));
+}
+
+export function captionOpacity(progress: number, index: number, lite: boolean) {
+  const distance = distanceFrom(progress, index);
+  if (lite && progress >= AT.base && progress <= AT.ready) {
+    // A quicker fade near halfway keeps the two titles legible without overlapping.
+    return clamp(Math.min(1 - distance, 4 * (0.5 - distance)));
+  }
+  return clamp(1 - distance * 2.3);
 }
 
 /** follow the scroll as the mockup does, corrected for the frame rate so a 120Hz screen moves at the same speed */

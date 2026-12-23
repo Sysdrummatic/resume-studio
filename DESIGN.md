@@ -559,7 +559,9 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   and the footer shows only with a further scroll. The timeline follows the scroll
   position as in the mockup (`follow`: `FOLLOW = 0.068` of the remaining way per 60Hz frame,
   frame rate corrected). `paceAt` spreads the six launches and arrivals over the two
-  transitions from the base to the completed CV. Longer flings keep moving through
+  transitions from the base to the completed CV. On phones a single selection
+  step takes about 2 seconds and assembly about 2.5 seconds, in either direction.
+  Their captions hand over at the midpoint without overlapping. Longer flings keep moving through
   the intermediate stages. `SLOW_SEGMENTS` and `TILE_EXIT_PACE` control the other
   slower transitions. The rail and the Scroll/Back pill move exactly
   one stage. On desktop LiveCV? the browser window (rounded corners, set 0.25 units behind the CV so the
