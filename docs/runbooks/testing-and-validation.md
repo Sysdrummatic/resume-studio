@@ -123,7 +123,7 @@ It checks the current CSS 3D landing (the old homepage iframe and
 - On a short computer window Escape and the screen's button both lead to the simplified
   version.
 - CTAs and the sample link keep their routes, `/login` renders, no runtime errors.
-- Screenshots of stages 0, 4 and 8 on desktop and phone, PL/EN, light/dark, for
+- Screenshots of stages 0, 1, 4, 6 and 8 on desktop and phone, PL/EN, light/dark, for
   comparing frames before and after a change.
 
 Motion quality itself still needs a look in a real browser. These are local checks,
@@ -215,9 +215,15 @@ Scroll or use the stage buttons. Timing follows scroll progress.
    and text. Switch motion preferences during a transition and verify the last
    selected stage remains visible.
 
-6. Verify selection and copy on a later caption. Check the play triangle, the
-   enlarged central version and all three publication dates. Check the language
-   links with another query parameter present. Switching theme keeps the URL.
+6. Verify selection and copy on a later caption. After the window outline finishes,
+   check that red, yellow and green dots appear in order without a play triangle.
+   Reduced motion shows all three immediately. Check the enlarged central version.
+   Scroll both ways through History and follow each date to its document header,
+   from the oldest at the top to the current publication at the bottom.
+7. On a portrait phone check that the final CV fills the space between the stage
+   navigation and the heading. Scroll the footer into view and back. The signup
+   action must stay usable. Check the language links with another query parameter
+   present. Switching theme keeps the URL.
 
 ## Reporting
 

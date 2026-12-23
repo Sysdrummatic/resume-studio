@@ -164,6 +164,8 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
     }
 
     const captionEls = [...root.querySelectorAll<HTMLElement>("[data-caption]")];
+    const historyList = root.querySelector<HTMLOListElement>("[data-history]")!;
+    const dates = [...historyList.querySelectorAll("li")];
     const slots = root.querySelectorAll<HTMLElement>("[data-slot]");
 
     const reduced = window.matchMedia(REDUCED_QUERY);
@@ -194,6 +196,7 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
     let captions: { reach: number; right: number }[] = [];
     let railBottom = 0;
     let railLeft = 0;
+    let footerLift = 0;
     let cardSize = { open: null as number | null, w: 0, h: 0 };
     const pointer = { x: 0, y: 0 };
     const gaze = { x: 0, y: 0 };
@@ -244,8 +247,8 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
         const i = Math.min(captions.length - 2, Math.floor(clock.progress));
         const reach = lerp(captions[i].reach, captions[i + 1].reach, smooth(clock.progress - i));
         top = railBottom + 6;
-        bandHeight = Math.round(Math.max(1, stageHeight - reach - 14 - top));
-        veilEl!.style.transform = `translateY(${Math.round(stageHeight - reach - 10)}px)`;
+        bandHeight = Math.round(Math.max(1, stageHeight - reach - footerLift - 14 - top));
+        veilEl!.style.transform = `translateY(${Math.round(stageHeight - reach - footerLift - 10)}px)`;
       }
       // Move the centre of projection without resizing the lens or laying out its subtree.
       lensOffset = top + (bandHeight - stageHeight) / 2;
@@ -261,7 +264,29 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
     }
 
     function measureTarget() {
-      return clamp((window.scrollY - scrollOrigin) / slotHeight, 0, STAGE_COUNT - 1);
+      const scroll = window.scrollY - scrollOrigin;
+      // Only give up space when the footer actually scrolls over the pinned phone stage.
+      footerLift = phone && layout === "stacked" ? Math.max(0, scroll - AT.go * slotHeight) : 0;
+      return clamp(scroll / slotHeight, 0, STAGE_COUNT - 1);
+    }
+
+    function paintHistory(view: View) {
+      const distance = clock.progress - AT.history;
+      // Fade before the feature carousel folds the pages back together.
+      if (!setFade(historyList, smooth(1 - Math.abs(distance) / (distance > 0 ? 0.21 : 0.34)))) return;
+      const points = [scene.snaps[1], scene.snaps[0], scene.sheets[0]].map(({ pose }) => {
+        const [x, y, z] = pose.position;
+        return toScreen(view, width, height, x - pose.size[0] / 2, y + pose.size[1] * 0.36, z)!;
+      });
+      const axis = Math.round(Math.min(...points.map(([x]) => x)) - 20);
+      const top = (stageHeight - height) / 2 + lensOffset;
+      dates.forEach((date, index) => {
+        const [x, y] = points[index];
+        const next = points[index + 1];
+        date.style.transform = `translate(${axis}px, ${Math.round(top + y)}px)`;
+        date.style.setProperty("--leader", String(Math.round(x) - axis));
+        if (next) date.style.setProperty("--step", String(Math.round(next[1]) - Math.round(y)));
+      });
     }
 
     function paintThing(thing: Thing, view: View) {
@@ -362,6 +387,7 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
       const whole = windowWhole();
       pressing = pressFramed(scene, clock.progress, whole, dt) || (trace === "once" && !whole);
       scene.things.forEach((thing) => paintThing(thing, view));
+      paintHistory(view);
 
       /* the open feature card grows out of its tile and stays on it */
       const open = openRef.current;
@@ -382,8 +408,8 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
       captionEls.forEach((el, index) => {
         const opacity = captionOpacity(clock.progress, index, scene.lite);
         if (!setFade(el, opacity)) return;
-        const offset = clamp((index - clock.progress) * 2.3, -1, 1) * travel;
-        el.style.transform = reduced.matches ? "" : `translate3d(0, ${offset.toFixed(1)}px, 0)`;
+        const offset = reduced.matches ? 0 : clamp((index - clock.progress) * 2.3, -1, 1) * travel;
+        el.style.transform = `translate3d(0, ${(offset - footerLift).toFixed(1)}px, 0)`;
       });
       const stage = Math.round(clock.progress);
       if (stage !== shownStage) {
@@ -436,7 +462,7 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
       window.clearTimeout(fade);
       pendingStage = null;
       if (next === clock.progress && shownStage >= 0) {
-        if (force) render(0);
+        if (force || next === AT.go) render(0);
         lens!.style.opacity = "";
         return;
       }

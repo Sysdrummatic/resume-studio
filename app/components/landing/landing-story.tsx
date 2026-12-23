@@ -209,20 +209,10 @@ export default function LandingStory({ hero, story, features, cta, locale }: Pro
               );
             }
             const stage = story.stages[index - 1];
-            return (
+            const article = (
               <article key={stage.id} className={styles.caption} data-caption data-stage={stage.id} data-crossfade onFocus={onFocus}>
                 <h2 className={styles.title}>{stage.title}</h2>
                 <p className={styles.lead}>{stage.body}</p>
-                {stage.id === "history" && (
-                  <ol className={styles.history}>
-                    {[...story.scene.snapshots].reverse().map((date, i, dates) => (
-                      <li key={date}>
-                        <b>{date}</b>
-                        {i === dates.length - 1 ? story.scene.published : story.scene.saved}
-                      </li>
-                    ))}
-                  </ol>
-                )}
                 {stage.id === "feats" ? (
                   <ul ref={featureListRef} className={styles.featureList} aria-label={features.list_label}>
                     {features.items.map((item, featureIndex) => (
@@ -262,6 +252,19 @@ export default function LandingStory({ hero, story, features, cta, locale }: Pro
                 ) : null}
               </article>
             );
+            if (stage.id !== "history") return article;
+            return [
+              article,
+              <ol key="dates" className={styles.history} data-history aria-label={stage.label}>
+                {[...story.scene.snapshots].reverse().map((date, i, dates) => (
+                  <li key={date}>
+                    <b>{date}</b>
+                    {i === dates.length - 1 ? story.scene.published : story.scene.saved}
+                    <i aria-hidden="true" />
+                  </li>
+                ))}
+              </ol>,
+            ];
           })}
         </div>
 
