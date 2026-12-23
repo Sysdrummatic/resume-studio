@@ -145,7 +145,7 @@ export type Thing = {
   face: Face;
   /** "file": a CV file's slightly grey paper in the dark theme; "white": a LiveCV */
   tone: "file" | "white";
-  /** a sheet of paper bends in the air */
+  /** a printed page responds to air resistance */
   sheet: boolean;
   lag: number;
   haze: number;
@@ -157,7 +157,7 @@ export type Thing = {
   air: Vec3;
   airSpeed: Vec3;
   lastPosition?: Vec3;
-  /** 0 the sheet's own bent shape .. 1 pressed flat (in a browser window) */
+  /** 0 freestanding paper .. 1 pressed flat (in a browser window) */
   flat?: number;
 };
 
@@ -274,9 +274,7 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
       { at: AT.pick },
       { at: AT.pick + 0.3, position: [-1.23, y - 0.44, -1.8 - i * 0.05], rotation: [-0.84, 0, 0.46 + turn], edges: 0, dim: 0.83 },
       { at: AT.ready },
-      { at: AT.versions, position: [0, y - 0.5, -7.5 - i * 0.05] },
-      { at: AT.history, position: [-4.4, y, -5.5 - i * 0.05] },
-      { at: AT.history + 0.6, position: [-4.4, y - 1.2, -5.5], alpha: 0 },
+      { at: AT.versions, position: [0, y - 0.5, -7.5 - i * 0.05], alpha: 0 },
     ]);
   });
 
@@ -286,11 +284,11 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
     const row = 1.64 - j * 0.65;
     const source = stack(cardIndex);
     return add({ key: `pick-${j}`, kind: "pick", index: j, face: "none" }, [
-      { at: leave, position: source, rotation: [-0.81, 0, -0.34], size: scale3(STRIP, 0.58), alpha: 0, selected: 1 },
-      { at: leave + 0.13, position: [0, source[1], -0.2], rotation: [-0.44, -0.28, 0.12], alpha: 1 },
-      { at: leave + 0.31, position: [-1.33, row, 0.67], size: STRIP, rotation: [0, 0, 0.04 - 0.015 * j] },
+      { at: leave, position: source, rotation: [0, 0, 0], size: scale3(STRIP, 0.58), alpha: 0, selected: 1 },
+      { at: leave + 0.13, position: [0, source[1], -0.2], alpha: 1 },
+      { at: leave + 0.31, position: [-1.33, row, 0.67], size: STRIP },
       { at: fly },
-      { at: fly + 0.074, position: [-0.18, row + 0.28, 1.1], rotation: [0, 0.27, 0.11], size: scale3(STRIP, 0.84) },
+      { at: fly + 0.074, position: [-0.18, row + 0.28, 1.1], size: scale3(STRIP, 0.84) },
       { at: land, position: [LIVE_AT[0], row, LIVE_AT[2] + 0.045], rotation: [0, 0, 0], size: scale3(STRIP, 0.65) },
       { at: land + 0.063, alpha: 0 },
     ]);
@@ -298,7 +296,7 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
 
   /* the LiveCV and, one stage later, two more versions from the same base */
   const unpublished: Partial<Pose> = { position: LIVE_AT, rotation: [0, 0, 0], size: PAPER, alpha: 0, texture: 1 };
-  const spread = narrow ? 1.65 : 3.25;
+  const spread = narrow ? 2.18 : 2.86;
   const depth = narrow ? -2.2 : -0.9;
   const fan = 0.22;
   const live = add({ key: "sheet-0", kind: "sheet", index: 0, face: "fe", sheet: true }, [
@@ -306,8 +304,8 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
     { at: AT.pick + 0.2, alpha: 1 },
     { at: AT.ready - 0.07 },
     { at: AT.ready, position: [0.47, 0, 0.52], rotation: [0.06, -0.18, -0.065] },
-    { at: AT.versions, position: [0, 0, 0.5], rotation: [0, 0, 0] },
-    { at: AT.history, position: [1.1, -0.05, 0.6], rotation: [0, -0.32, 0] },
+    { at: AT.versions, position: [0, 0, 0.5], rotation: [0, 0, 0], size: scale3(PAPER, 1.5) },
+    { at: AT.history, position: [1.1, -0.2, 0.6], rotation: [0, -0.12, 0], size: PAPER },
     { at: AT.feats - TILES_HIDDEN, position: [centre, 0, 0.8], rotation: [0, -0.1, 0], dim: 0.86 },
     { at: AT.feats + TILES_HIDDEN },
     { at: AT.go, position: [pileX, 0, 0.6], rotation: [0.1, -0.32, 0], dim: 1 },
@@ -324,7 +322,7 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
   const snaps = [1, 2].map((n) =>
     add({ key: `snap-${n}`, kind: "snap", index: n, face: "fe", sheet: true }, [
       { at: AT.versions, position: [0, 0, 0.4], size: PAPER, alpha: 0, texture: 1 },
-      { at: AT.history, position: [1.1 - 0.62 * n, -0.05 + 0.36 * n, 0.6 - 1.05 * n], rotation: [0, -0.32, 0], alpha: 1, late: 0.3, dim: 1 - 0.18 * n },
+      { at: AT.history, position: [1.1 - 1.08 * n, -0.2 + 0.44 * n, 0.6 - 0.76 * n], rotation: [0, -0.12, 0], alpha: 1, late: 0.3, dim: 1 - 0.18 * n },
       { at: AT.feats - TILES_HIDDEN, position: [centre + (n === 1 ? -0.8 : 0.8), 0.12, 0.8 - 0.35 * n], rotation: [0, -0.1, n === 1 ? 0.09 : -0.09], dim: 0.7 },
       { at: AT.feats + TILES_HIDDEN },
       { at: AT.go, position: [pileX - 0.26 * n, -0.16 * n, 0.6 - 0.5 * n], rotation: [0.1, -0.32, 0], dim: 1 - 0.19 * n },
@@ -363,39 +361,13 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
     { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.27, shiftY: 0.04, halfWidth: 2.97 },
     { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.29, shiftY: 0.04, halfWidth: 3.17 },
     { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.29, shiftY: 0.04, halfWidth: 3.17 },
-    { eye: [0, 0.5, 15.5], target: [0, 0, 0], shiftX: narrow ? 0 : 0.1, shiftY: narrow ? 0.06 : 0.24, halfWidth: narrow ? 3.5 : 4.9 },
-    { eye: [-1.6, 0.6, 9.4], target: [0.3, 0.1, -0.4], shiftX: 0.17, shiftY: 0.05, halfWidth: 3.4 },
-    { eye: [0, 0.5, 12], target: [centre, 0, 0.2], shiftX: 0.2, shiftY: 0.03, halfWidth: narrow ? 3.3 : 5.4 },
+    { eye: [0, 0.5, 15.5], target: [0, 0, 0], shiftX: narrow ? 0 : 0.31, shiftY: 0, halfWidth: narrow ? 3.5 : 4.9 },
+    { eye: [-1.6, 0.6, 9.4], target: [0.3, 0.1, -0.4], shiftX: 0.32, shiftY: 0.05, halfWidth: 3.4 },
+    { eye: [0, 0.5, 12], target: [centre, 0, 0.2], shiftX: 0.31, shiftY: 0.03, halfWidth: narrow ? 3.3 : 5.4 },
     { eye: [0.6, 0.5, 10.5], target: [pileX - 0.6, 0, 0], shiftX: 0.2, shiftY: narrow ? 0.26 : 0.03, halfWidth: narrow ? 4.4 : 3.6 },
   ];
 
   return { things, cards, picks, sheets, snaps, tiles, frame, cameras, narrow, lite };
-}
-
-/* ---------- labels pinned to objects: [group, index] names the object, offset is measured from its centre ---------- */
-
-export type LabelSpec = {
-  key: string;
-  on: ["cards" | "picks" | "sheets" | "snaps", number];
-  offset: Vec3;
-  from: number;
-  to?: number;
-  anchor?: "start" | "end" | "above" | "middle";
-  wideOnly?: boolean;
-};
-
-export function buildLabels(lite: boolean): LabelSpec[] {
-  const lastPick = pickedEntries(lite).length - 1;
-  return [
-    { key: "base", on: ["cards", 0], offset: [0, 2.05, 0], from: AT.base, to: AT.pick, anchor: "above" },
-    { key: "picked", on: ["picks", lastPick], offset: [0, -0.54, 0], from: AT.pick, anchor: "middle", wideOnly: true },
-    { key: "version-1", on: ["sheets", 1], offset: [0, 2.3, 0], from: AT.versions, anchor: "above" },
-    { key: "version-0", on: ["sheets", 0], offset: [0, 2.85, 0], from: AT.versions, anchor: "above", wideOnly: true },
-    { key: "version-2", on: ["sheets", 2], offset: [0, 2.3, 0], from: AT.versions, anchor: "above" },
-    { key: "snapshot-3", on: ["sheets", 0], offset: [0.7, 2.25, 0], from: AT.history, anchor: "above" },
-    { key: "snapshot-2", on: ["snaps", 0], offset: [-1.5, 2.3, 0], from: AT.history, anchor: "end" },
-    { key: "snapshot-1", on: ["snaps", 1], offset: [-1.5, 2.3, 0], from: AT.history, anchor: "end", wideOnly: true },
-  ];
 }
 
 /* ---------- running the timeline ---------- */
@@ -404,28 +376,6 @@ export const INTRO_SECONDS = 2.4;
 export const ORBIT_SPEED = 0.16;
 export const FIELD_OF_VIEW = 0.66;
 const NARROW_LIFT = 0.34;
-// Quadratic drag in local sheet coordinates. Pressure normal to the page
-// bends the two free margins, while lateral motion shears their ends.
-// Each sheet rests in a shape of its own: margins curled either way, by different amounts, a little twisted.
-const SHAPE_SEED: Partial<Record<ThingKind, number>> = { sheet: 13, snap: 29 };
-export function restShape(thing: Pick<Thing, "kind" | "index">) {
-  const seed = thing.index + (SHAPE_SEED[thing.kind] ?? 0);
-  return {
-    top: 0.25 + 0.85 * Math.sin(seed * 2.3 + 0.4),
-    bottom: 0.35 + 1.05 * Math.cos(seed * 1.7 + 0.9),
-    twist: 0.22 * Math.sin(seed * 3.1 + 1.3),
-  };
-}
-export function paperBend(thing: Thing) {
-  const [x, y, z] = thing.air;
-  const rest = restShape(thing);
-  const loose = 1 - (thing.flat ?? 0);
-  return {
-    top: loose * clamp(rest.top + 3 * z - 2 * y, -0.9, 1.65),
-    bottom: loose * clamp(rest.bottom + 4 * z + 2.8 * y, -0.9, 1.8),
-    twist: loose * (rest.twist + 4 * x),
-  };
-}
 /* the window's border and title bar as shares of its width and inner height: .web and .webBar in landing.module.css */
 const WEB_BORDER = 0.0117;
 const WEB_BAR = 0.1;
@@ -525,7 +475,7 @@ export function tugToward(tug: number, held: boolean, dt: number) {
   return Math.abs(goal - next) < 0.002 ? goal : next;
 }
 
-/** the wind a sheet feels is its own movement turned round, along its three axes; a spring makes the bend lag and swing */
+/** the wind a sheet feels is its own movement turned round, along its three axes; a spring makes the sheet lag and sway */
 export function feelAir(thing: Thing, dt: number) {
   const { pose, air, airSpeed } = thing;
   const last = thing.lastPosition;
@@ -556,13 +506,13 @@ export function feelAir(thing: Thing, dt: number) {
 export const framedSheet = (scene: Scene, progress: number) => (progress < AT.base ? scene.cards[HERO] : scene.sheets[0]);
 
 /**
- * A sheet inside a finished browser window is pressed flat; every other sheet eases back to its own shape.
+ * A sheet inside a finished browser window is pressed flat; every other sheet eases back to its free pose.
  * goal: 1 while the window is whole round the framed sheet. dt 0 (a still frame) jumps there.
  * Returns whether any sheet is still on its way.
  */
 export function pressFramed(scene: Scene, progress: number, goal: number, dt: number) {
   const framed = framedSheet(scene, progress);
-  const step = dt ? 1 - Math.exp(-dt * 7) : 1;
+  const step = dt ? 1 - Math.exp(-dt * 15) : 1;
   let moving = false;
   for (const thing of [scene.cards[HERO], scene.sheets[0]]) {
     const target = thing === framed ? goal : 0;
@@ -654,16 +604,23 @@ export function viewAt(
   const halfWidth = lerp(a.halfWidth, b.halfWidth, t);
   const lens = Math.tan(FIELD_OF_VIEW / 2) * reach * 0.9;
   let pullBack = Math.max(1, halfWidth / (lens * aspect * (1 - Math.abs(shiftX))), inArea ? (halfWidth * 0.95) / lens : 0);
-  if (!inArea && layout && at < AT.versions) {
+  if (!inArea && layout) {
     const left = lerp(layout.captions[i].right, layout.captions[i + 1].right, t);
     const right = layout.railLeft;
     const available = Math.max(1, right - left);
     // The opening fan is wider than the stack and the six strips. Ease back to the full scene for versions.
     const radius = lerp(4.4, 2.55, smooth(at));
     const weight = 1 - smooth(at - AT.ready);
-    shiftX = lerp(shiftX, (left + right) / width - 1, weight);
-    shiftY = lerp(shiftY, 0, weight);
-    pullBack = lerp(pullBack, Math.max(1, radius * height / (lens * available)), weight);
+    const centre = (left + right) / width - 1;
+    shiftX = lerp(Math.max(shiftX, centre), centre, weight);
+    shiftY = lerp(Math.min(shiftY, 0.08), 0, weight);
+    const fit = (span: number) => Math.max(1, span * height / (lens * available));
+    // The right rail reserves room for its longest title. Versions can use the
+    // extra gap beside the shorter active title, keeping the centre CV at 150%.
+    const versionSpan = right < width ? 3.75 : 4.55;
+    const later = lerp(versionSpan, 3.65, smooth(at - AT.versions));
+    const features = 1 - smooth(Math.abs(at - AT.feats));
+    pullBack = lerp(Math.max(pullBack, fit(lerp(later, 5.2, features))), fit(radius), weight);
   }
   const eye: Vec3 = [target[0] + offset[0] * pullBack + gaze.x * 0.6, target[1] + offset[1] * pullBack - gaze.y * 0.4, target[2] + offset[2] * pullBack];
   const projection = perspective(FIELD_OF_VIEW, aspect, 0.1, 120);
@@ -790,9 +747,9 @@ export function faceLight(pose: Pose, normal: Vec3) {
   return Math.max(nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2], 0) * 0.7 + 0.38;
 }
 
-/** A small whole-page tilt complements the independent bends at the two margins. */
+/** The sheet sways as a unit so the print and edges stay aligned. */
 export function airSway(thing: Thing): Vec3 {
   if (!thing.sheet) return [0, 0, 0];
-  const k = thing.pose.texture * 0.62 * (1 - (thing.flat ?? 0));
+  const k = thing.pose.texture * 0.36 * (1 - (thing.flat ?? 0));
   return [thing.air[1] * k, -thing.air[0] * k, 0];
 }

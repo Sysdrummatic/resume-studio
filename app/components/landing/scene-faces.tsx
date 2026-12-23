@@ -6,7 +6,6 @@ import styles from "../../landing.module.css";
 
 /** px per scene unit inside the world element */
 export const K = 100;
-export const FORMATS = ["PDF", "YAML", "TXT"];
 const TILE_WIDTH = 2;
 
 /* element sizes in px; a box's transform maps them onto the size the model gives. Printed faces are
@@ -54,19 +53,14 @@ export function SceneBox({
         {thing.kind === "pick" ? (
           <div className={prints.print} data-print={`${locale}-strips`} data-strip={VERSION_PICKS.fe.picks[thing.index]} />
         ) : (
-          <div className={styles.leaf} data-face="front" data-tear={(thing.index + (thing.kind === "card" ? 0 : 1)) % 3}>
-            <i className={styles.marginTop} data-margin="top" />
+          <div className={styles.leaf}>
             <div className={styles.printArea}>
               <i className={prints.print} data-print={print} />
               {assemble && VERSION_PICKS.fe.picks.map((id) => (
                 <i className={prints.print} key={id} data-print={`${locale}-fe`} data-entry={id} />
               ))}
               {thing.kind === "card" ? <i className={styles.indexMark} /> : null}
-              <i className={styles.layerLight} data-paper-light />
-              <i className={styles.layerFog} data-paper-fog />
             </div>
-            <i className={styles.marginFoot} data-margin="bottom" />
-            <i className={styles.marginTip} data-margin="bottom" />
           </div>
         )}
       </div>
@@ -104,8 +98,8 @@ export function SceneBox({
               <i className={styles.layerEdgeSel} />
             </>
           ) : null}
-          <i className={styles.layerLight} />
-          <i className={styles.layerFog} />
+          {thing.kind !== "frame" && <i className={styles.layerLight} />}
+          {thing.kind !== "frame" && <i className={styles.layerFog} />}
         </div>
       ))}
       {thing.kind === "frame" ? <i className={styles.trace} /> : null}
@@ -118,9 +112,7 @@ export function WebFace() {
   return (
     <div className={styles.web}>
       <div className={styles.webBar}>
-        <i />
-        <i />
-        <i />
+        <span className={styles.webPlay} data-play />
         <span className={styles.webUrl}>{LIVE_URL}</span>
       </div>
     </div>

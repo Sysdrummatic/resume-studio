@@ -114,9 +114,10 @@ try {
   await page.setViewportSize({ width: 844, height: 390 });
   assert.equal(await details.count(), 0, "landscape phones also use flat paper");
   await page.setViewportSize({ width: 1280, height: 800 });
-  await details.first().waitFor();
+  await page.waitForSelector('[data-obj="tile-0"]', { state: 'attached' });
+  assert.equal(await details.count(), 0);
   await page.setViewportSize({ width: 360, height: 800 });
-  await details.first().waitFor({ state: "hidden" });
+  await page.waitForSelector('[data-obj="tile-0"]', { state: "detached" });
   await page.locator("[data-rail] button").nth(7).tap();
   await page.waitForSelector('[data-stage-root][data-stage="7"]');
   await page.waitForTimeout(4000);

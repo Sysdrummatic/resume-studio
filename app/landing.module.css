@@ -47,6 +47,7 @@
 }
 
 .page {
+  --lp-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --lp-gut: max(16px, env(safe-area-inset-left, 0px));
   --lp-rest: clamp(52px, 7vh, 72px);
   --lp-foot-h: 64px;
@@ -97,24 +98,20 @@
   scroll-snap-stop: always;
 }
 
-/* Text stays readable on the left; the scene shows toward the right (as in the mockup). The solid part
-   covers the caption column (2026-12-03): at 4% a drifting sheet ran under the end of the lead text. */
+/* Keep the scrim in the copy column. The scene camera reserves this width. */
 .stage::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: linear-gradient(70deg, var(--ocv-bg) 32%, transparent 60%);
+  background:
+    radial-gradient(ellipse var(--copy-edge) 66% at 0 65%, color-mix(in srgb, var(--ocv-indigo) 6%, transparent), transparent),
+    linear-gradient(90deg, var(--ocv-bg) var(--copy-edge), transparent calc(var(--copy-edge) + 16px));
 }
 
-/* Keep the paper and its labels clear of the veil once the text column ends. */
 .stage[data-stage="0"] {
   --copy-edge: calc(var(--lp-gut) + var(--hero-width));
-}
-
-.stage[data-layout="wide"]:is([data-stage="0"], [data-stage="1"], [data-stage="2"], [data-stage="3"], [data-stage="4"])::after {
-  background: linear-gradient(90deg, var(--ocv-bg) var(--copy-edge), transparent calc(var(--copy-edge) + 16px));
 }
 
 /* ---------- Scene ---------- */
@@ -160,29 +157,8 @@
     linear-gradient(to bottom, transparent 49%, var(--ocv-grid) 49% 51%, transparent 51%);
   background-position: center;
   background-size: 50px 45px;
+  transform: translate3d(0, 360px, -800px) rotateX(90deg) scale(4);
   opacity: 0.2;
-}
-
-.gridZ,
-.gridX {
-  position: absolute;
-  opacity: 0.5;
-}
-
-.gridZ {
-  left: -0.75px;
-  top: -2200px;
-  width: 1.5px;
-  height: 4400px;
-  background: linear-gradient(to bottom, transparent, var(--ocv-grid) 35%, var(--ocv-grid));
-}
-
-.gridX {
-  left: -2400px;
-  top: -0.75px;
-  width: 4800px;
-  height: 1.5px;
-  background: linear-gradient(to right, transparent, var(--ocv-grid) 30%, var(--ocv-grid) 70%, transparent);
 }
 
 .stage[data-idle="paused"] .trace,
@@ -321,6 +297,7 @@
 
 .box[data-kind="tile"] .layerPaper,
 .box[data-kind="frame"] .layerPaper {
+  opacity: 1;
   background: var(--ocv-raise);
   box-shadow: none;
 }
@@ -426,7 +403,7 @@
 
 .box[data-trace="once"] .trace {
   opacity: 1;
-  animation: lp-trace-once 1.3s var(--ease-out) both;
+  animation: lp-trace-once var(--motion-slow) var(--lp-standard) both;
 }
 
 /* traced (1.3s), stays (1s), removed the same way (1.3s), rests (2s), over and over */
@@ -600,12 +577,25 @@
   background: var(--ocv-raise);
 }
 
-.webBar > i {
+.webPlay {
+  width: 7cqw;
+  height: 7cqw;
   flex: none;
-  width: 2.7cqw;
-  height: 2.7cqw;
-  border-radius: 50%;
-  background: var(--ocv-line-strong);
+  background: var(--ocv-teal-ink);
+  clip-path: polygon(16% 0, 100% 50%, 16% 100%);
+}
+
+.box[data-trace="once"] .webBar {
+  animation: lp-bar-in var(--motion-base) cubic-bezier(0, 0, 0.2, 1) both;
+}
+
+.box[data-trace="once"] .webPlay {
+  animation: lp-bar-in var(--motion-quick) cubic-bezier(0, 0, 0.2, 1) var(--motion-quick) both;
+}
+
+@keyframes lp-bar-in {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 .webUrl {
@@ -690,167 +680,58 @@
   }
 }
 
-/* Printed sheets. Only the margins flex, so the document and its row anchors
-   always share one coordinate system. Small overlaps prevent hairline gaps. */
+/* The SVG and all print crops share one plane. Flatten only the stock, never the ink. */
 .box[data-paper] {
-  --curl-top: 0;
-  --curl-bottom: 0;
-  --twist: 0;
-  --flat: 0;
   transform-style: flat;
 }
 
 .box[data-kind="pick"][data-paper] {
-  background: linear-gradient(97deg, #dfede8, #fcfefa 31%, #fafaf7 83%, #e6ece9 96%, #fff);
+  background: var(--lp-paper);
 }
 
 .leaf {
   position: absolute;
   inset: 0;
   container-type: inline-size;
+  background: var(--lp-paper);
   color: var(--lp-paper-ink);
   font-family: var(--ocv-font-doc);
-  --stock: linear-gradient(98deg, #ececeb, #fdfcf9 11%, #fff 32%, #f5f4f1 81%, #ececee);
 }
 
 .leaf::before {
   content: "";
   position: absolute;
-  inset: 2% 1.2% 4%;
-  box-shadow: 0 2cqw 2cqw rgb(12 22 40 / 19%), 1.8cqw 4cqw 7cqw rgb(16 28 54 / 22%);
-  opacity: calc(1 - var(--flat));
+  inset: 0;
+  background: url("/images/landing/paper.svg") center / 100% 100% no-repeat;
+  box-shadow: 0 8px 26px rgb(12 22 40 / 21%);
+  transition: opacity var(--motion-base) var(--lp-standard);
 }
 
-/* inside a browser window the CV is a rigid tile filling its screen (pressedPose): plain stock, straight
-   edges, no grain, the window's inner corner radius at the bottom */
-.box[data-pressed] .leaf {
-  --stock: #fff;
-  overflow: hidden;
-  border-radius: 0 0 1.6% 1.6% / 0 0 1.15% 1.15%;
-}
-
-.box[data-pressed] .leaf :is(.printArea, .marginTop, .marginFoot, .marginTip) {
-  clip-path: none;
-  box-shadow: none;
-}
-
-.box[data-pressed] .printArea::after {
+.box[data-pressed] .leaf::before {
   opacity: 0;
 }
 
-.printArea,
-.marginTop,
-.marginFoot,
-.marginTip {
-  position: absolute;
-  width: 100%;
-  background: var(--stock);
-}
-
-.printArea {
-  inset: 6% 0 9%;
-  overflow: hidden;
-  box-shadow: inset 0 0 0 0.12cqw rgb(29 44 59 / 8%);
-}
-
-.printArea::after {
+/* Dim earlier sheets without letting text on the page behind them show through. */
+.stage:not([data-lite]) .box[data-paper] .leaf::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(174deg, #60708814, transparent 12%, transparent 76%, #56668013),
-    repeating-radial-gradient(ellipse at 30% 70%, #646a7410 0 0.4px, transparent 0.7px 2px);
-  background-size: auto, 11px 17px;
-  opacity: 0.48;
-}
-
-/* Phone sheets paint the print and a shared shaded stock as one flat surface.
-   Keep the same print bounds for the six animated row crops and wide-screen resize. */
-.stage[data-lite] .leaf {
-  background: #fff url("/images/landing/stock.png") center / 100% 100% no-repeat;
-}
-
-.stage[data-lite] .box[data-pressed] .leaf {
-  background: #fff;
-}
-
-.stage[data-lite] .printArea {
-  background: none;
-  box-shadow: none;
-}
-
-.stage[data-lite] .leaf::before,
-.stage[data-lite] .printArea::after {
-  content: none;
-}
-
-.stage[data-lite] :is([data-margin], .layerLight, .layerFog) {
-  display: none;
-}
-
-.stage[data-lite] .box[data-kind="frame"] .layerPaper {
-  opacity: 1;
-}
-
-.stage[data-lite] .nextRing rect {
-  animation: none;
-}
-
-.leaf :is(.marginTop, .marginFoot, .marginTip)::before,
-.leaf :is(.marginTop, .marginFoot, .marginTip)::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: black;
-  opacity: calc(var(--light, 0) * 0.3);
-}
-
-.leaf :is(.marginTop, .marginFoot, .marginTip)::after {
   background: var(--ocv-bg);
   opacity: var(--fog);
 }
 
-.marginTop {
-  bottom: 93.75%;
-  height: 6.25%;
-  transform-origin: bottom;
-  transform: skewX(calc(9deg * var(--curl-top) + 10deg * var(--twist))) scaleY(calc(1 - 0.07 * var(--curl-top)));
-  clip-path: polygon(0 0, 18% 7%, 53% 3%, 81% 8%, 100% 1%, 100% 100%, 0 100%);
-  box-shadow: inset 1cqw 1cqw 4cqw #50658722;
+.printArea {
+  position: absolute;
+  inset: 6% 0 9%;
+  overflow: hidden;
 }
 
-.marginFoot {
-  top: 90.75%;
-  height: 5.5%;
-  transform-origin: top;
-  transform: skewX(calc(5deg * var(--curl-bottom) + 9deg * var(--twist)));
-  box-shadow: inset 0 1.9cqw 2cqw -2cqw #48597925;
+.stage[data-lite] .leaf::before {
+  box-shadow: none;
 }
 
-.marginTip {
-  top: 96%;
-  height: 4%;
-  transform-origin: top;
-  transform: translateX(calc(0.65cqw * var(--curl-bottom) + 1.16cqw * var(--twist)))
-    skewX(calc(21deg * var(--curl-bottom) + 14deg * var(--twist))) scaleY(calc(1 - 0.16 * var(--curl-bottom)));
-  clip-path: polygon(0 0, 100% 0, 100% 83%, 89% 98%, 61% 90%, 32% 86%, 0 99%);
-  box-shadow: inset 0 -2cqw 3cqw -1.6cqw #56617644;
-}
-
-/* three torn-edge outlines, so neighbouring sheets do not look like copies */
-.leaf[data-tear="1"] .marginTop {
-  clip-path: polygon(0 4%, 22% 1%, 47% 9%, 76% 2%, 100% 6%, 100% 100%, 0 100%);
-}
-
-.leaf[data-tear="2"] .marginTop {
-  clip-path: polygon(0 2%, 31% 8%, 64% 1%, 88% 5%, 100% 0, 100% 100%, 0 100%);
-}
-
-.leaf[data-tear="1"] .marginTip {
-  clip-path: polygon(0 0, 100% 0, 100% 96%, 78% 88%, 46% 97%, 14% 89%, 0 94%);
-}
-
-.leaf[data-tear="2"] .marginTip {
-  clip-path: polygon(0 0, 100% 0, 100% 91%, 70% 99%, 38% 87%, 9% 95%, 0 86%);
+.stage[data-lite] .nextRing rect {
+  animation: none;
 }
 
 .indexMark {
@@ -882,57 +763,52 @@
   opacity: var(--flash, 0);
 }
 
-/* ---------- Labels: pinned beside objects, projected to the screen every frame ---------- */
-
-.labels {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.label {
-  position: absolute;
-  left: 0;
-  top: 0;
-  padding: 5px 9px 5px 11px;
-  border-left: 1px solid var(--ocv-indigo-ink);
-  background: color-mix(in srgb, var(--ocv-bg) 72%, transparent);
+.history {
+  display: flex;
+  width: min(100%, 380px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font: 400 12px / 1.5 var(--ocv-font-ui);
   color: var(--ocv-ink-2);
-  font: 400 10.5px / 1.5 var(--ocv-font-mono);
-  white-space: nowrap;
-  opacity: 0;
-  translate: 0 -50%;
 }
 
-.label[data-anchor="end"] {
-  translate: -100% -50%;
+.history li {
+  position: relative;
+  flex: 1;
+  padding-top: 10px;
+  border-top: 1px solid var(--ocv-line-strong);
 }
 
-.label[data-anchor="above"] {
-  translate: -50% -100%;
+.history li::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
-.label[data-anchor="middle"] {
-  translate: -50% -50%;
+.history li:last-child {
+  color: var(--ocv-teal-ink);
+  border-color: currentColor;
 }
 
-.label b {
+.history b {
   display: block;
-  font-weight: 500;
-  color: var(--ocv-ink);
+  font: 500 13px / 1.4 var(--ocv-font-mono);
 }
 
 /* ---------- Captions: one per stage, bottom left, real text ---------- */
 
 .captions {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
+  display: contents;
 }
 
 .caption {
   position: absolute;
+  z-index: 3;
   left: var(--lp-gut);
   bottom: calc(var(--lp-rest) + var(--lp-foot-h));
   display: grid;
@@ -940,13 +816,15 @@
   justify-items: start;
   width: min(100% - 2 * var(--lp-gut), 520px);
   opacity: 0;
-  pointer-events: none;
+}
+
+.stage:not([data-ready]) .caption:not(.captionStart) {
+  visibility: hidden;
 }
 
 .captionStart {
   width: min(100% - 2 * var(--lp-gut), 640px);
   opacity: 1;
-  pointer-events: auto;
 }
 
 .title {
@@ -972,7 +850,7 @@ h1.title > span {
 }
 
 @media (min-width: 768px) and (orientation: landscape) and (height > 560px) {
-  .caption:is([data-stage="livecv"], [data-stage="base"], [data-stage="pick"], [data-stage="ready"]) {
+  .caption:not(.captionStart) {
     width: var(--copy-width);
   }
 
@@ -1269,6 +1147,10 @@ h1.title > span {
     background: none;
   }
 
+  .rail:is(:hover, :focus-within) button span {
+    background: var(--ocv-bg);
+  }
+
   .rail:not(:hover, :focus-within) li:not(.railOn) button {
     color: transparent;
   }
@@ -1541,7 +1423,7 @@ h1.title > span {
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: linear-gradient(to top, var(--ocv-bg) var(--veil, 50%), transparent calc(var(--veil, 50%) + 32px));
+  background: linear-gradient(to bottom, transparent, var(--ocv-bg) 12px);
 }
 
 @media (max-width: 767px) {
@@ -1633,7 +1515,7 @@ h1.title > span {
   }
 
   .stage::after {
-    background: linear-gradient(90deg, var(--ocv-bg) 36%, transparent 60%);
+    background: linear-gradient(90deg, var(--ocv-bg) 48%, transparent 53%);
   }
 
   .caption {
@@ -1851,6 +1733,10 @@ h1.title > span {
     padding: 40px var(--lp-gut) 72px;
   }
 
+  .stage:not([data-ready]) .caption:not(.captionStart) {
+    visibility: visible;
+  }
+
   .caption {
     position: static;
     width: min(100%, 640px);
@@ -2019,42 +1905,15 @@ h1.title > span {
 }
 
 .shortScreenSheet {
-  display: grid;
-  align-content: start;
-  gap: 8px;
   width: 74%;
   height: 300px;
   margin: 16px auto 0;
-  padding: 16px;
+  background: var(--lp-paper) url("/images/landing/en-fe.png") center / 100% 85% no-repeat;
   animation: lp-short-scroll 7s ease-in-out infinite alternate;
 }
 
-.shortScreenSheet b {
-  margin-bottom: 2px;
-  font: var(--ocv-display-weight) 0.95rem / 1.1 var(--ocv-font-display);
-}
-
-.shortScreenSheet span {
-  width: 78%;
-  height: 5px;
-  border-radius: 3px;
-  background: color-mix(in srgb, currentColor 14%, transparent);
-}
-
-.shortScreenSheet span:nth-of-type(1) {
-  width: 44%;
-  background: color-mix(in srgb, var(--ocv-teal) 70%, transparent);
-}
-
-.shortScreenSheet span:nth-of-type(3n) {
-  width: 56%;
-}
-
-.shortScreenSheet span:nth-of-type(4),
-.shortScreenSheet span:nth-of-type(8) {
-  width: 34%;
-  margin-top: 8px;
-  background: color-mix(in srgb, currentColor 30%, transparent);
+.shortScreenSheet[data-locale="pl"] {
+  background-image: url("/images/landing/pl-fe.png");
 }
 
 @keyframes lp-short-scroll {

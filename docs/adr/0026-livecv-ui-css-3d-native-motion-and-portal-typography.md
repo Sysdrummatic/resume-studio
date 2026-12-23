@@ -44,7 +44,7 @@ Constraints that shape the implementation:
    other animation library. **Amended 2026-11-21 (#290):** the landing and login
    scenes reproduce the mockup's timeline, which has motion no transition can express
    (keyed paths through intermediate poses, orbits that ease to a stop when a tile is
-   pointed at, sheets that sway with a spring, labels projected to the screen). They run
+   pointed at, sheets that sway with a spring). They run
    one `requestAnimationFrame` loop that writes only `transform` and `opacity` (and the
    custom properties the box faces read), still stage-based: scroll picks the stage and
    the timeline position follows it over ~600ms. **Amended again 2026-11-21 (#290, epic
@@ -58,6 +58,11 @@ Constraints that shape the implementation:
    fade-and-jump on fast scroll and no rounding of written values. The loop sleeps once a stage has settled,
    off screen and on a hidden tab; reduced motion draws one still frame per stage with a
    crossfade. The Web Animations API is allowed on the same terms. Still no library.
+   **Amended 2026-12-23 (#334).** The client loads the decorative scene separately.
+   SVG paper and transparent prints move as one surface. History dates stay in
+   the caption and the camera reserves space for the text. The desktop uses
+   the same single floor texture as the phone. The frame uses the existing
+   durations with standard and decelerating curves for the paper and title bar.
    Two intensities share the same tokens: *expressive*
    (landing, login, onboarding) and *restrained* (editor, dashboard, admin, docs).
    Motion shows cause and effect and never blocks work.

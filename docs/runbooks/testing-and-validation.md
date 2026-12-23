@@ -140,9 +140,9 @@ half CPU speed. Run each comparison without other browser tests in parallel.
 
 The script checks that the opening scene has no looping background particles.
 On the phone, Start and LiveCV? must stop requesting frames after settling.
-The LiveCV? window draws once and stays visible. Check that the paper margins,
-light and fog layers stay hidden in portrait and short landscape, return on
-desktop and disappear again when resizing back to a phone.
+The LiveCV? window draws once and stays visible. Check that the paper uses
+one surface on both devices. Orbiting tiles mount on desktop and disappear
+when resizing back to a phone.
 During each Start ↔ LiveCV? transition the browser checks for repeated
 `inert` writes. Only the settled caption accepts focus, and hidden captions
 have no active transform.
@@ -160,9 +160,18 @@ the browser version and separate emulated results from device measurements.
 Compare CPU and GPU activity separately. Callback frequency alone cannot show
 how many frames reached the display or how much power the device used.
 
+Run `node scripts/qa/landing-profile.mjs` once for each production build. Use
+different `QA_SCREENSHOTS` directories. The script records all nine stages
+in Polish dark mode, aiming for the same 16 forward and reverse transitions
+at 1440×900 and 360×800 (DPR 3, touch, CPU throttled 4×). Compare the JSON
+reports alongside the images. Interval samples cover scrolling until the
+caption settles. The trace also includes screenshot and frame-reveal waits.
+GPU process tasks and raster times can overlap. They do not measure hardware
+utilization. Compare the same Chromium channel with no competing tests.
+
 #### Paper layout and navigation
 
-The landing uses checked-in transparent PNGs for CVs, strips and anonymous files.
+The landing combines `paper.svg` with checked-in transparent PNGs for CVs, strips and anonymous files.
 After changing the public sample, localized version titles, print typography or
 paper dimensions, run `node scripts/dev/landing-prints.mjs` from the repository
 root with Playwright Chromium installed. Review and commit `public/images/landing/`
@@ -187,9 +196,8 @@ rapid jumps 3 → 4 → 3, 4 → 3 → 4, 2 → 3 → 2 and 3 → 4 → 5 (zero-
 Check the paper animation manually on desktop and phone in PL and EN, in both themes.
 Scroll or use the stage buttons. Timing follows scroll progress.
 
-1. Watch Ariana Holt’s papers fan out and settle into a stack. On desktop the
-   margins should trail the motion, then settle without jitter. On a phone the
-   sheets should stay flat with static shading from `stock.png`. Leave Start and
+1. Watch Ariana Holt’s papers fan out and settle into a stack. Check for straight edges,
+   a bright centre and darker margins. Only the desktop pages sway. Leave Start and
    LiveCV? idle, then scroll again to check that the scene wakes immediately.
    Check that the navigation stays clear.
 2. Advance to Selection. Six strips should leave the stack in sequence, showing
@@ -203,9 +211,13 @@ Scroll or use the stage buttons. Timing follows scroll progress.
 4. With reduced motion enabled, jump between Selection and Your LiveCV. Check for
    six strips at Selection and six printed entries on the completed page.
 5. Rotate a tablet and resize across the 767/768 and 979/980 boundaries. Check
-   the fan, both actions, the six strips and the desktop count against the rail
+   the fan, both actions, the six strips and the version fan against the rail
    and text. Switch motion preferences during a transition and verify the last
    selected stage remains visible.
+
+6. Verify selection and copy on a later caption. Check the play triangle, the
+   enlarged central version and all three publication dates. Check the language
+   links with another query parameter present. Switching theme keeps the URL.
 
 ## Reporting
 

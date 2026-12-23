@@ -126,6 +126,41 @@ try {
     await context.close();
   }
 
+  await check("language links keep the query, theme is local, text and CTA work on later stages", async () => {
+    const { context, page } = await open({ reducedMotion: "reduce" }, origin + "/?lang=pl&source=qa");
+    try {
+      const language = page.locator(".ocv-topbar__language");
+      assert.equal(await language.locator("a").count(), 2);
+      await language.getByText("EN").click();
+      await page.waitForSelector('html[lang="en"] [data-ready][data-stage-root]');
+      assert.equal(new URL(page.url()).searchParams.get("source"), "qa");
+      const url = page.url();
+      const theme = page.getByRole("switch");
+      const before = await theme.getAttribute("aria-checked");
+      await theme.click();
+      await page.waitForFunction(old => document.querySelector('[role="switch"]').getAttribute("aria-checked") !== old, before);
+      assert.equal(page.url(), url);
+      await goStage(page, 5, 550);
+      const heading = page.locator('[data-caption][data-stage="versions"] h2');
+      const box = await heading.boundingBox();
+      await page.mouse.move(box.x + 3, box.y + 20);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 170, box.y + 20, { steps: 10 });
+      await page.mouse.up();
+      assert.ok(await page.evaluate(() => getSelection().toString().trim().length > 2));
+      await page.locator("[data-play]").waitFor({ state: "visible" });
+      await goStage(page, 8, 550);
+      await page.locator('[data-caption][data-stage="go"] a').click({ trial: true });
+      await page.locator("[data-faq-open]").click();
+      await page.locator("#faq summary").first().click();
+      assert.equal(await page.locator("#faq details[open]").count(), 1);
+      await page.keyboard.press("Escape");
+      assert.equal(await page.locator("#faq").isVisible(), false);
+    } finally {
+      await context.close();
+    }
+  });
+
   console.log("2. Without JavaScript");
   {
     const { context, page } = await open({ javaScriptEnabled: false });
