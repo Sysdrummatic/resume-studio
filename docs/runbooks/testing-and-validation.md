@@ -143,6 +143,9 @@ On the phone, Start and LiveCV? must stop requesting frames after settling.
 The LiveCV? window draws once and stays visible. Check that the paper margins,
 light and fog layers stay hidden in portrait and short landscape, return on
 desktop and disappear again when resizing back to a phone.
+During each Start ↔ LiveCV? transition the browser checks for repeated
+`inert` writes. Only the settled caption accepts focus, and hidden captions
+have no active transform.
 It reports the 95th percentile of intervals between frame callbacks,
 gaps over 50 ms, style recalculation time and main-thread time per second for
 four Start ↔ LiveCV? transitions. These timings depend on the machine. Only the

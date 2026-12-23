@@ -312,7 +312,6 @@ test("PR #302 review: focus, no-JS, stage names, reduced motion, carousel focus 
   /* 1. the sample link sits outside the aria-hidden labels; faded captions and labels are inert */
   assert.doesNotMatch(story, /data-lens data-crossfade aria-hidden="true"/);
   assert.match(story, /<div className=\{styles\.labels\} aria-hidden="true">/);
-  assert.match(story, /el\.inert = opacity <= 0\.5;/);
   assert.match(story, /openerRef\.current = event\.currentTarget;/);
   /* 2. without JavaScript: no mandatory snap, the FAQ drawer is a plain section */
   const noJs = css.slice(css.indexOf("@media (scripting: none)"));

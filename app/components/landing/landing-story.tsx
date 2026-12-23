@@ -368,6 +368,15 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     const grab = { held: false, tug: 0, x: 0, y: 0 };
 
     const fixed = (value: number) => String(Number(value.toFixed(3)));
+    function setFade(el: HTMLElement, opacity: number) {
+      const value = fixed(opacity);
+      if (el.style.opacity !== value) el.style.opacity = value;
+      const inert = opacity <= 0.5;
+      if (el.inert !== inert) el.inert = inert;
+      if (value === "0" && el.style.transform) el.style.transform = "";
+      return value !== "0";
+    }
+
     const set = (box: Box, name: string, value: string) => {
       if (box.last[name] === value) return;
       box.last[name] = value;
@@ -546,8 +555,9 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
         const el = labelEls.get(label.key);
         const thing = scene[label.on[0]][label.on[1]];
         if (!el) return;
-        if (!thing) {
-          el.style.opacity = "0";
+        const fade = clamp(1 - distanceFrom(clock.progress, label.from, label.to) * 2.6);
+        if (!thing || !fade || !thing.pose.alpha || (label.wideOnly && scene.lite)) {
+          setFade(el, 0);
           return;
         }
         const pose = thing.pose;
@@ -559,14 +569,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
           pose.position[1] + dy,
           pose.position[2] - dx * Math.sin(yaw) + dz * Math.cos(yaw),
         );
-        const opacity =
-          !point || (label.wideOnly && scene.lite)
-            ? 0
-            : clamp(1 - distanceFrom(clock.progress, label.from, label.to) * 2.6) * clamp(pose.alpha * 1.6);
-        el.style.opacity = fixed(opacity);
-        /* faded labels (the link among them) cannot be clicked or reached with Tab */
-        el.inert = opacity <= 0.5;
-        if (opacity && point) {
+        if (setFade(el, point ? fade * clamp(pose.alpha * 1.6) : 0) && point) {
           let x = point[0];
           if (scene.lite || label.key === "picked") {
             const w = labelWidths.get(label.key) ?? 0;
@@ -597,12 +600,9 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
          vortex: DESIGN.md → Motion keeps hero copy and CTAs visible while only the scene animates. */
       captionEls.forEach((el, index) => {
         const opacity = clamp(1 - distanceFrom(clock.progress, index) * 2.3);
-        el.style.opacity = fixed(opacity);
+        if (!setFade(el, opacity)) return;
         el.style.transform = reduced.matches ? "" : `translate3d(0, ${((index - clock.progress) * CAPTION_TRAVEL).toFixed(1)}px, 0)`;
-        /* a caption that has faded out is out of the Tab order too (the rail reaches every stage) */
-        el.inert = opacity <= 0.5;
       });
-      nextEl!.style.opacity = "1";
       const stage = Math.round(clock.progress);
       if (stage !== shownStage) {
         shownStage = stage;
@@ -769,6 +769,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     clock.progress = Math.round(target * 1000) / 1000;
     clock.intro = reduced.matches || clock.progress > 0.5 ? 1 : 0;
     render(0);
+    nextEl.style.opacity = "1";
     stageEl.dataset.ready = "";
     wake();
 

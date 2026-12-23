@@ -77,12 +77,37 @@ try {
   const details = page.locator('[data-obj="card-3"] :is([data-margin], [data-paper-light], [data-paper-fog]):visible');
   assert.equal(await details.count(), 0, "phone sheets have no visible curl or lighting layers");
   await checkRest(0);
+  await page.evaluate(() => {
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.attributeName === "inert" && (record.oldValue !== null) === record.target.inert) {
+          window.duplicateInert++;
+        }
+      }
+    });
+    window.duplicateInert = 0;
+    for (const node of document.querySelectorAll("[data-caption], [data-label]")) {
+      observer.observe(node, { attributeFilter: ["inert"], attributeOldValue: true });
+    }
+    window.stopWatching = () => observer.disconnect();
+  });
   for (const stage of [1, 0, 1, 0]) {
     await sample(`to stage ${stage}`, 2200, stage);
     assert.deepEqual(errors, [], "the first frame after waking must stay on the timeline");
     await page.waitForSelector(`[data-stage-root][data-stage="${stage}"]`);
     await page.waitForTimeout(500);
+    const state = await page.evaluate(() => ({
+      duplicates: window.duplicateInert,
+      active: [...document.querySelectorAll("[data-caption]")].map(node => !node.inert),
+      hiddenTransforms: [...document.querySelectorAll("[data-caption]")].filter(node =>
+        node.style.opacity === "0" && node.style.transform
+      ).length,
+    }));
+    assert.equal(state.duplicates, 0, "avoid writing unchanged inert attributes");
+    assert.deepEqual(state.active, Array.from({ length: 9 }, (_, i) => i === stage));
+    assert.equal(state.hiddenTransforms, 0, "hidden captions do not travel");
   }
+  await page.evaluate(() => window.stopWatching());
   await page.locator("[data-rail] button").nth(1).tap();
   await page.waitForSelector('[data-stage-root][data-stage="1"]');
   await checkRest(1);
