@@ -573,7 +573,9 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   which only held that link). The hero headline
   is four lines (two from `hero.title`, a list, then the rotating word and the suffix), the
   rotating word sized to the word on screen. The floor grid stays behind the sheets
-  without rising particles on all screens. Idle loops (orbits, drift, traced
+  without rising particles on all screens. Phones project one repeating CSS texture
+  onto the floor. Desktop keeps the 50 individual lines with fades at the edges.
+  Both use the same camera and grid spacing. Idle loops (orbits, drift, traced
   outlines, the ring round "scroll") pause off screen, on a hidden tab and while a tile is
   pointed at. The frame loop sleeps once a stage has settled. Reduced motion uses a
   still frame per stage and a 200ms crossfade. Returning to the current stage cancels

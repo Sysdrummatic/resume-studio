@@ -80,6 +80,25 @@ function layoutFor(width: number, height: number): Layout {
 /* the floor: the mockup's grid of lines, laid flat under the scene */
 const GRID_LINES = Array.from({ length: 25 }, (_, i) => -24 + i * 2);
 
+function drawFloor(floor: HTMLElement, lite: boolean) {
+  const plane = (className: string, x: number, z: number) => {
+    const el = document.createElement("i");
+    el.className = className;
+    el.style.transform = `translate3d(${x * K}px, ${-FLOOR_Y * K}px, ${z * K}px) rotateX(90deg)`;
+    return el;
+  };
+  if (lite) {
+    const grid = plane(styles.gridPlane, 0, -8);
+    grid.style.transform += " scale(4)";
+    floor.replaceChildren(grid);
+    return;
+  }
+  floor.replaceChildren(
+    ...GRID_LINES.map(x => plane(styles.gridZ, x, -8)),
+    ...GRID_LINES.map(z => plane(styles.gridX, 0, z * 0.9 - 8)),
+  );
+}
+
 export default function LandingStory({ hero, story, features, cta, cv, locale }: Props) {
   const rootRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
@@ -312,13 +331,8 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
     const captionEls = [...root.querySelectorAll<HTMLElement>("[data-caption]")];
     const slots = root.querySelectorAll<HTMLElement>("[data-slot]");
 
-    /* the static floor grid */
-    root.querySelectorAll<HTMLElement>("[data-grid-x]").forEach((el) => {
-      el.style.transform = `translate3d(${Number(el.dataset.gridX) * K}px, ${-FLOOR_Y * K}px, ${-8 * K}px) rotateX(90deg)`;
-    });
-    root.querySelectorAll<HTMLElement>("[data-grid-z]").forEach((el) => {
-      el.style.transform = `translate3d(0px, ${-FLOOR_Y * K}px, ${(Number(el.dataset.gridZ) * 0.9 - 8) * K}px) rotateX(90deg)`;
-    });
+    const floor = world.querySelector<HTMLElement>("[data-floor]")!;
+    let floorLite: boolean | undefined;
 
     const reduced = window.matchMedia(REDUCED_QUERY);
     const clock: Clock = { time: 0, intro: 1, progress: 0, orbitFlow: 1 };
@@ -401,6 +415,10 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       }
       const narrow = stageWidth / stageHeight < 0.8;
       const lite = window.innerWidth <= 767 || nextLayout === "side";
+      if (lite !== floorLite) {
+        drawFloor(floor, lite);
+        floorLite = lite;
+      }
       if (narrow !== scene.narrow || lite !== scene.lite) {
         stageEl!.toggleAttribute("data-lite", lite);
         scene = buildScene(narrow, lite, featureCount);
@@ -844,12 +862,7 @@ export default function LandingStory({ hero, story, features, cta, cv, locale }:
       <div className={styles.stage} data-stage-root data-stage="0" data-layout="wide" data-simple={simple || undefined}>
         <div className={styles.lens} data-lens data-crossfade>
           <div className={styles.world} data-world data-scene aria-hidden="true" onClick={onSceneClick}>
-            {GRID_LINES.map((g) => (
-              <i key={`x${g}`} className={styles.gridZ} data-grid-x={g} />
-            ))}
-            {GRID_LINES.map((g) => (
-              <i key={`z${g}`} className={styles.gridX} data-grid-z={g} />
-            ))}
+            <div className={styles.floor} data-floor />
             {superset.things.map((thing) => (
               <SceneBox
                 key={thing.key}

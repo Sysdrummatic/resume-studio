@@ -11,6 +11,17 @@ await mkdir(output, { recursive: true });
 const browser = await chromium.launch();
 const failures = [];
 
+async function checkFloor(page, mobile) {
+  const floor = await page.locator("[data-floor] > *").evaluateAll(nodes =>
+    nodes.map(node => {
+      const style = getComputedStyle(node);
+      return style.backgroundImage !== "none" && style.transform !== "none" && node.getClientRects().length > 0;
+    })
+  );
+  assert.equal(floor.length, mobile ? 1 : 50, "one floor texture on phones, individual lines on desktop");
+  assert.ok(floor.every(Boolean), "the projected floor is painted");
+}
+
 async function select(page, index) {
   await page.locator("[data-rail] button").nth(index).click();
   await page.waitForSelector(`[data-stage-root][data-stage="${index}"]`);
@@ -53,6 +64,7 @@ try {
   for (const locale of ["en", "pl"]) {
     await page.goto(`${origin}/?lang=${locale}`);
     await page.waitForSelector("[data-stage-root][data-ready]");
+    await checkFloor(page, true);
     const prints = await page.locator("[data-paper]").evaluateAll(async (papers) => {
       const urls = new Set();
       for (const paper of papers) {
@@ -100,6 +112,7 @@ try {
         return hero.width > 40 && hero.top > bounds("[data-rail]").bottom &&
           hero.bottom < bounds("[data-caption]").top && lens.bottom < bounds("[data-caption]").top;
       }, null, { timeout: 5000 });
+      await checkFloor(page, width <= 767);
     } catch (error) {
       failures.push(`resizing to ${width}×${height}: ${error.message}`);
     }
