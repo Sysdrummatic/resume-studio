@@ -65,7 +65,10 @@
 /* ---------- Story: tall scroll track with one pinned stage ---------- */
 
 .story {
+  /* snap step; phones pin it to svh so a collapsing toolbar never moves the snap points */
   --lp-stage-h: calc(100dvh - var(--app-header-height));
+  /* what is actually visible: the pinned stage reaches the bottom even with the toolbar collapsed */
+  --lp-view-h: calc(100dvh - var(--app-header-height));
   position: relative;
 }
 
@@ -76,9 +79,9 @@
   position: sticky;
   top: var(--app-header-height);
   z-index: 1;
-  height: var(--lp-stage-h);
+  height: var(--lp-view-h);
   /* The slots below start at the top of the story, under the pinned stage. */
-  margin-bottom: calc(-1 * var(--lp-stage-h));
+  margin-bottom: calc(-1 * var(--lp-view-h));
   overflow: hidden;
 }
 
@@ -93,7 +96,8 @@
 }
 
 .slot:last-child {
-  height: var(--lp-stage-h);
+  /* the stage stays pinned until the footer scrolls in */
+  height: var(--lp-view-h);
   /* the last stage always stops a fling, so the footer comes only with a scroll of its own (2026-12-04) */
   scroll-snap-stop: always;
 }
@@ -808,12 +812,11 @@
 
   .history li {
     position: absolute;
-    right: 0;
+    left: 0;
     top: 0;
     translate: 0 -50%;
-    padding-right: 14px;
+    padding-left: 14px;
     white-space: nowrap;
-    text-align: right;
   }
 
   .history li:last-child {
@@ -830,7 +833,7 @@
   .history i {
     content: "";
     position: absolute;
-    left: 100%;
+    left: 0;
     top: 50%;
     width: 1px;
     height: 1px;
@@ -851,7 +854,8 @@
   }
 
   .history i {
-    transform: scaleX(var(--leader));
+    /* the leader runs left from the dot to the page edge */
+    transform: scaleX(calc(-1 * var(--leader)));
     opacity: 0.8;
   }
 }

@@ -218,11 +218,13 @@ Scroll or use the stage buttons. Timing follows scroll progress.
 6. Verify selection and copy on a later caption. After the window outline finishes,
    check that red, yellow and green dots appear in order without a play triangle.
    Reduced motion shows all three immediately. Check the enlarged central version.
-   Scroll both ways through History and follow each date to its document header,
-   from the oldest at the top to the current publication at the bottom.
+   Scroll both ways through History: the pages cascade from the oldest at the top left
+   to the current publication at the bottom right, parallel to the screen diagonal,
+   and each date on the right points to its own page header.
 7. On a portrait phone check that the final CV fills the space between the stage
    navigation and the heading. Scroll the footer into view and back. The signup
-   action must stay usable. Check the language links with another query parameter
+   action must stay usable. On a real phone scroll until the browser toolbar
+   collapses: Scroll/Back and FAQ stay at the bottom edge, with no empty band below. Check the language links with another query parameter
    present. Switching theme keeps the URL.
 
 ## Reporting

@@ -276,15 +276,16 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
       if (!setFade(historyList, smooth(1 - Math.abs(distance) / (distance > 0 ? 0.21 : 0.34)))) return;
       const points = [scene.snaps[1], scene.snaps[0], scene.sheets[0]].map(({ pose }) => {
         const [x, y, z] = pose.position;
-        return toScreen(view, width, height, x - pose.size[0] / 2, y + pose.size[1] * 0.36, z)!;
+        return toScreen(view, width, height, x + pose.size[0] / 2, y + pose.size[1] * 0.36, z)!;
       });
-      const axis = Math.round(Math.min(...points.map(([x]) => x)) - 20);
+      // Dates sit right of the cascade: a leader to an older page stays above the newer ones.
+      const axis = Math.round(Math.max(...points.map(([x]) => x)) + 20);
       const top = (stageHeight - height) / 2 + lensOffset;
       dates.forEach((date, index) => {
         const [x, y] = points[index];
         const next = points[index + 1];
         date.style.transform = `translate(${axis}px, ${Math.round(top + y)}px)`;
-        date.style.setProperty("--leader", String(Math.round(x) - axis));
+        date.style.setProperty("--leader", String(axis - Math.round(x)));
         if (next) date.style.setProperty("--step", String(Math.round(next[1]) - Math.round(y)));
       });
     }
