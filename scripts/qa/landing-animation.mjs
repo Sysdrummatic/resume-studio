@@ -232,6 +232,28 @@ try {
     }
   }
 
+  {
+    const { context, page } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, origin + "/?lang=pl");
+    try {
+      await check("touch phone: PL/EN switch is as tall as the buttons beside it and keeps a 44px target", async () => {
+        const { seg, buttons, hit } = await page.evaluate(() => {
+          const switcher = document.querySelector(".ocv-topbar__language");
+          const option = switcher.querySelector(".ocv-seg__option");
+          const r = option.getBoundingClientRect();
+          return {
+            seg: switcher.getBoundingClientRect().height,
+            buttons: [...switcher.parentElement.querySelectorAll(".ocv-icon-btn")].map((el) => el.getBoundingClientRect().height),
+            hit: document.elementFromPoint(r.x + r.width / 2, r.y - 3) === option && r.height + 8 >= 44,
+          };
+        });
+        assert.ok(buttons.length > 0 && buttons.every((h) => Math.abs(h - seg) < 1), `${seg} vs ${buttons}`);
+        assert.ok(hit);
+      });
+    } finally {
+      await context.close();
+    }
+  }
+
   console.log("2. Without JavaScript");
   {
     const { context, page } = await open({ javaScriptEnabled: false });
