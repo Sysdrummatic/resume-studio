@@ -122,6 +122,8 @@ It checks the current CSS 3D landing (the old homepage iframe and
   4s), drifts again after, and gives way to a finger scroll.
 - On a short computer window Escape and the screen's button both lead to the simplified
   version.
+- With the scene chunk blocked or slow, each stage still shows its text and signup works;
+  a late scene takes over on the same stage.
 - CTAs and the sample link keep their routes, `/login` renders, no runtime errors.
 - Screenshots of stages 0, 1, 4, 6 and 8 on desktop and phone, PL/EN, light/dark, for
   comparing frames before and after a change.

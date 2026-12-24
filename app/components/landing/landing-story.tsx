@@ -5,6 +5,7 @@ import Link from "../localized-link";
 import RotatingWord from "../rotating-word";
 import type { AppDictionary } from "../../i18n/types";
 import dynamic from "next/dynamic";
+import { PHONE_QUERY, REDUCED_QUERY } from "./media-queries";
 import ShortWindowScreen from "./short-window-screen";
 import styles from "../../landing.module.css";
 
@@ -13,10 +14,17 @@ type Props = Pick<Landing, "hero" | "story" | "features" | "cta"> & {
   locale: string;
 };
 
-const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 const CARD_ID = "lp-feature-card";
 const FORMATS = ["PDF", "YAML", "TXT"];
-const LandingScene = dynamic(() => import("./landing-scene"), { ssr: false });
+/* The scene is decoration: when its chunk cannot be loaded, the page stays without it. */
+const LandingScene = dynamic(
+  () =>
+    import("./landing-scene").catch((error: unknown) => {
+      console.error("Landing scene failed to load", error);
+      return { default: () => null };
+    }),
+  { ssr: false },
+);
 
 export default function LandingStory({ hero, story, features, cta, locale }: Props) {
   const rootRef = useRef<HTMLElement>(null);
@@ -34,7 +42,7 @@ export default function LandingStory({ hero, story, features, cta, locale }: Pro
   useEffect(() => {
     const list = featureListRef.current;
     if (!list || !showFeatures) return;
-    const phone = window.matchMedia("(max-width: 767px), (orientation: landscape) and (max-height: 560px)");
+    const phone = window.matchMedia(PHONE_QUERY);
     const reduced = window.matchMedia(REDUCED_QUERY);
     const SPEED = 22;
     let frame = 0;
@@ -100,6 +108,23 @@ export default function LandingStory({ hero, story, features, cta, locale }: Pro
     const stickyTop = parseFloat(getComputedStyle(stageRoot).top) || 0;
     const top = root.getBoundingClientRect().top + window.scrollY + slot.offsetTop - stickyTop;
     window.scrollTo({ top, behavior: window.matchMedia(REDUCED_QUERY).matches ? "auto" : "smooth" });
+  }, []);
+
+  /* Until the scene is ready (slow or failed chunk) the scroll slots pick the caption on screen. */
+  useEffect(() => {
+    const stageEl = rootRef.current?.querySelector<HTMLElement>("[data-stage-root]");
+    const slots = [...(rootRef.current?.querySelectorAll("[data-slot]") ?? [])];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (stageEl?.hasAttribute("data-ready")) return observer.disconnect();
+        const shown = entries.find((entry) => entry.isIntersecting);
+        if (shown) setActive(slots.indexOf(shown.target));
+      },
+      /* a line across the middle of the screen: exactly one slot crosses it */
+      { rootMargin: "-50% 0px -50% 0px" },
+    );
+    slots.forEach((slot) => observer.observe(slot));
+    return () => observer.disconnect();
   }, []);
 
   /* Back lifts above the footer only while the footer is on screen (landing.module.css → .nextBack). */
@@ -182,6 +207,7 @@ export default function LandingStory({ hero, story, features, cta, locale }: Pro
                   key="start"
                   className={`${styles.caption} ${styles.captionStart}`}
                   data-caption
+                  data-on={active === index || undefined}
                   data-stage="start"
                   data-crossfade
                   onFocus={onFocus}
@@ -210,7 +236,7 @@ export default function LandingStory({ hero, story, features, cta, locale }: Pro
             }
             const stage = story.stages[index - 1];
             const article = (
-              <article key={stage.id} className={styles.caption} data-caption data-stage={stage.id} data-crossfade onFocus={onFocus}>
+              <article key={stage.id} className={styles.caption} data-caption data-on={active === index || undefined} data-stage={stage.id} data-crossfade onFocus={onFocus}>
                 <h2 className={styles.title}>{stage.title}</h2>
                 <p className={styles.lead}>{stage.body}</p>
                 {stage.id === "feats" ? (
@@ -287,7 +313,6 @@ export default function LandingStory({ hero, story, features, cta, locale }: Pro
         <button
           type="button"
           className={`${styles.next} ${last ? styles.nextBack : ""}`}
-          data-next
           onClick={() => scrollToStage(last ? 0 : active + 1)}
         >
           <svg className={styles.nextRing} aria-hidden="true">

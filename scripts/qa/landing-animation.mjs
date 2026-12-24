@@ -382,7 +382,55 @@ try {
     await context.close();
   }
 
-  console.log("7. Frames for comparison and the routes around the landing");
+  console.log("7. Scene chunk slow or missing");
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    for (const mode of ["missing", "slow"]) {
+      const context = await browser.newContext({ viewport });
+      const page = await context.newPage();
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(error.message));
+      let held = 0;
+      let release;
+      const gate = new Promise((resolve) => (release = resolve));
+      /* found by its content: a production chunk has no readable name */
+      await page.route(/\.js(\?|$)/, async (route) => {
+        const response = await route.fetch();
+        if (!(await response.text()).includes("lp-trace-(frame|once)")) return route.fulfill({ response });
+        held += 1;
+        if (mode === "missing") return route.abort();
+        await gate;
+        return route.fulfill({ response });
+      });
+      await check(`${viewport.width} ${mode}: text, signup and Scroll work without the scene`, async () => {
+        await page.goto(`${origin}/?lang=pl`);
+        await page.waitForTimeout(1500);
+        assert.ok(held > 0, "the scene chunk was intercepted");
+        const start = page.locator('[data-caption][data-stage="start"]');
+        await start.locator('a[href*="mode=signup"]').click({ trial: true });
+        await page.getByRole("button", { name: dictionary("pl").story.next, exact: true }).click();
+        const shown = () => page.locator("[data-caption]").evaluateAll((all) =>
+          all.filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map((el) => el.dataset.stage));
+        await page.waitForTimeout(1200);
+        assert.deepEqual(await shown(), ["livecv"]);
+        await page.locator("[data-rail] button").nth(8).click();
+        await page.waitForTimeout(2000);
+        assert.deepEqual(await shown(), ["go"]);
+        await page.locator('[data-caption][data-stage="go"] a').click({ trial: true });
+        await page.screenshot({ path: path.join(screenshots, `${mode}-scene-${viewport.width}.png`) });
+        release();
+        if (mode === "slow") {
+          await page.waitForSelector("[data-stage-root][data-ready]");
+          await page.waitForTimeout(500);
+          assert.deepEqual(await shown(), ["go"], "the scene takes over on the same stage");
+        }
+        assert.deepEqual(pageErrors, []);
+      });
+      release();
+      await context.close();
+    }
+  }
+
+  console.log("8. Frames for comparison and the routes around the landing");
   for (const [device, viewport] of [["desktop", { width: 1440, height: 900 }], ["phone", { width: 390, height: 844 }]]) {
     for (const lang of ["pl", "en"]) {
       for (const colorScheme of ["light", "dark"]) {

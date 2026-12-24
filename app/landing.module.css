@@ -872,13 +872,17 @@
   opacity: 0;
 }
 
-.stage:not([data-ready]) .caption:not(.captionStart) {
+.stage:not([data-ready]) .caption:not([data-on]) {
   visibility: hidden;
+}
+
+/* No scene yet, or none at all: the caption of the stage on screen shows without it. */
+.stage:not([data-ready]) .caption[data-on] {
+  opacity: 1;
 }
 
 .captionStart {
   width: min(100% - 2 * var(--lp-gut), 640px);
-  opacity: 1;
 }
 
 .title {
@@ -1246,7 +1250,6 @@ h1.title > span {
   color: var(--ocv-ink-2);
   font: 500 0.75rem / 1 var(--ocv-font-ui);
   transform: translateX(-50%);
-  opacity: 0;
   cursor: pointer;
   /* on the last stage the ring glides up into its place above the footer, the label switches to Back */
   transition: transform 400ms var(--ease-out);
@@ -1783,7 +1786,7 @@ h1.title > span {
     padding: 40px var(--lp-gut) 72px;
   }
 
-  .stage:not([data-ready]) .caption:not(.captionStart) {
+  .stage:not([data-ready]) .caption:not([data-on]) {
     visibility: visible;
   }
 

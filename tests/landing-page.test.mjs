@@ -213,7 +213,7 @@ test("the frame loop: scroll picks the stage, the loop sleeps when settled, off 
   assert.match(story, /if \(restless\(\)\) frame = window\.requestAnimationFrame\(tick\);\s*else running = false;/, "the loop sleeps once settled");
   assert.match(story, /IntersectionObserver/);
   assert.match(story, /visibilitychange/);
-  assert.match(story, /prefers-reduced-motion: reduce/);
+  assert.match(story, /const reduced = window\.matchMedia\(REDUCED_QUERY\)/);
   assert.match(story, /stillFrame/, "reduced motion: one still frame per stage and a crossfade");
   assert.doesNotMatch(story, /setInterval/);
   /* DESIGN.md → Motion: in a hero only the decorative scene may animate, never the copy or the CTAs */

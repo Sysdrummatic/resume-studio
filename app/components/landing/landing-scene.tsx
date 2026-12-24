@@ -39,6 +39,7 @@ import {
   type Vec3,
   type View,
 } from "./scene-model";
+import { PHONE_QUERY, REDUCED_QUERY } from "./media-queries";
 import { VERSION_PICKS } from "./scene-cv";
 import { BASE, DEPTH_OF, K, SceneBox } from "./scene-faces";
 import styles from "../../landing.module.css";
@@ -52,7 +53,6 @@ type Props = {
   setActive: (index: number) => void;
 };
 
-const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 /* the share of lp-trace-frame (landing.module.css) during which the window is whole: drawn by 23%, erasing from 64% */
 const WHOLE_FROM = 0.23;
 const WHOLE_UNTIL = 0.64;
@@ -67,8 +67,6 @@ function layoutFor(width: number, height: number): Layout {
   if (window.innerHeight <= 560 && width >= height) return "side";
   return window.innerWidth <= 767 ? "stacked" : "wide";
 }
-
-const PHONE_QUERY = "(max-width: 767px), (orientation: landscape) and (max-height: 560px)";
 
 export default function LandingScene({ rootRef, locale, features, openFeature, setOpenFeature, setActive }: Props) {
   const [phone, setPhone] = useState(() => window.matchMedia(PHONE_QUERY).matches);
@@ -100,9 +98,8 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
     const lens = root?.querySelector<HTMLElement>("[data-lens]");
     const world = root?.querySelector<HTMLElement>("[data-world]");
     const card = root?.querySelector<HTMLElement>("[data-feature-card]");
-    const nextEl = root?.querySelector<HTMLElement>("[data-next]");
     const railEl = root?.querySelector<HTMLElement>("[data-rail]");
-    if (!root || !stageEl || !veilEl || !lens || !world || !card || !nextEl || !railEl) return;
+    if (!root || !stageEl || !veilEl || !lens || !world || !card || !railEl) return;
 
     type Box = {
       el: HTMLElement;
@@ -173,6 +170,8 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
     const clock: Clock = { time: 0, intro: 1, progress: 0, orbitFlow: 1 };
     let scene: Scene = objects;
     stageEl.toggleAttribute("data-lite", phone);
+    /** top of the band the scene is drawn into, in stage px */
+    let bandTop = 0;
     let lensOffset = 0;
     let layout: Layout | undefined;
     let width = 0;
@@ -252,6 +251,7 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
         veilEl!.style.transform = `translateY(${Math.round(stageHeight - reach - footerLift - 10)}px)`;
       }
       // Move the centre of projection without resizing the lens or laying out its subtree.
+      bandTop = top;
       lensOffset = top + (bandHeight - stageHeight) / 2;
       const narrow = stageWidth / stageHeight < 0.8;
       if (narrow !== scene.narrow) scene = buildScene(narrow, phone, featureCount);
@@ -281,10 +281,9 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
       });
       // One equal horizontal leader per page: long enough that an older date clears the newer page.
       const leader = Math.round(Math.max(...points.slice(1).map(([x], i) => x - points[i][0])) + HISTORY_GAP);
-      const top = (stageHeight - height) / 2 + lensOffset;
       dates.forEach((date, index) => {
         const [x, y] = points[index];
-        date.style.transform = `translate(${Math.round(x) + leader}px, ${Math.round(top + y)}px)`;
+        date.style.transform = `translate(${Math.round(x) + leader}px, ${Math.round(bandTop + y)}px)`;
         date.style.setProperty("--leader", String(leader));
       });
     }
@@ -338,8 +337,7 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
     function lookAtPointer(thing: Thing, view: View, stageBox: DOMRect) {
       const point = toScreen(view, width, height, ...thing.pose.position);
       if (!point) return;
-      const top = stageBox.top + (stageHeight - height) / 2 + lensOffset;
-      turnToward(thing.pose, [(grab.x - stageBox.left - point[0]) / height, (grab.y - top - point[1]) / height], grab.tug);
+      turnToward(thing.pose, [(grab.x - stageBox.left - point[0]) / height, (grab.y - stageBox.top - bandTop - point[1]) / height], grab.tug);
     }
 
     function render(dt: number) {
@@ -577,7 +575,6 @@ export default function LandingScene({ rootRef, locale, features, openFeature, s
     clock.progress = Math.round(target * 1000) / 1000;
     clock.intro = reduced.matches || stageEl.hasAttribute("data-ready") || clock.progress > 0.5 ? 1 : 0;
     render(0);
-    nextEl.style.opacity = "1";
     stageEl.dataset.ready = "";
     wake();
 

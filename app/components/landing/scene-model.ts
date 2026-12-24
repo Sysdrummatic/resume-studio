@@ -164,12 +164,8 @@ export type Thing = {
 /* shapes */
 export const SHEET: Vec3 = [1.7, 2.4, 0.02];
 export const PAPER: Vec3 = [3, 4.24, 0.03];
-/** history cascade step per page [x, y]: computer (~16:10) and portrait phone (~9:19) */
-const HISTORY_STEP = [[1.37, 0.82], [0.5, 1.1]] as const;
 /** px between the newer page's right edge and the older page's date */
 export const HISTORY_GAP = 24;
-/** half width and half height of the whole history cascade */
-const HISTORY_HALF = HISTORY_STEP.map(([x, y]) => [PAPER[0] / 2 + x, PAPER[1] / 2 + y] as const);
 export const STRIP: Vec3 = [2.4, 0.51, 0.012];
 const STACK_GAP = 0.061;
 const HERO = 3;
@@ -226,6 +222,8 @@ export type Scene = {
   frame: Thing;
   cameras: Camera[];
   stackedGo: Camera;
+  /** history cascade: sideways step per page, half width and half height of the whole */
+  history: { stepX: number; halfX: number; halfY: number };
   narrow: boolean;
   lite: boolean;
 };
@@ -308,7 +306,8 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
   const fan = 0.22;
   // Cascade oldest top-left to newest bottom-right, parallel to the screen's falling diagonal,
   // with enough drop to show each older header. ponytail: two fixed slopes (portrait phone, computer).
-  const [stepX, stepY] = HISTORY_STEP[narrow ? 1 : 0];
+  const [stepX, stepY] = narrow ? [0.5, 1.1] : [1.37, 0.82];
+  const history = { stepX, halfX: PAPER[0] / 2 + stepX, halfY: PAPER[1] / 2 + stepY };
   const publication = (n: number): KeyInput => ({
     at: AT.history, position: [stepX * (1 - n), stepY * (n - 1), 0.45 - 0.45 * n],
     rotation: [0, 0, 0], size: PAPER, dim: 1 - 0.14 * n,
@@ -376,7 +375,7 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
     { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.29, shiftY: 0.04, halfWidth: 3.17 },
     { eye: [0, 0, 9.3], target: [0, 0, 0], shiftX: 0.29, shiftY: 0.04, halfWidth: 3.17 },
     { eye: [0, 0.5, 15.5], target: [0, 0, 0], shiftX: narrow ? 0 : 0.31, shiftY: 0, halfWidth: narrow ? 3.5 : 4.9 },
-    { eye: [0, 0, 12.5], target: [0, 0, 0], shiftX: 0.32, shiftY: 0, halfWidth: HISTORY_HALF[narrow ? 1 : 0][0] },
+    { eye: [0, 0, 12.5], target: [0, 0, 0], shiftX: 0.32, shiftY: 0, halfWidth: history.halfX },
     { eye: [0, 0.5, 12], target: [centre, 0, 0.2], shiftX: 0.31, shiftY: 0.03, halfWidth: narrow ? 3.3 : 5.4 },
     { eye: [0.6, 0.5, 10.5], target: [pileX - 0.6, 0, 0], shiftX: 0.2, shiftY: 0.03, halfWidth: 3.6 },
   ];
@@ -384,7 +383,7 @@ export function buildScene(narrow: boolean, lite: boolean, featureCount: number)
   const stackedGo: Camera = {
     eye: [pileX, 0.4, 9.2], target: [pileX - 0.1, 0.2, 0], shiftX: 0, shiftY: 0, halfWidth: 2.45,
   };
-  return { things, cards, picks, sheets, snaps, tiles, frame, cameras, stackedGo, narrow, lite };
+  return { things, cards, picks, sheets, snaps, tiles, frame, cameras, stackedGo, history, narrow, lite };
 }
 
 /* ---------- running the timeline ---------- */
@@ -646,8 +645,7 @@ export function viewAt(
     const right = inArea ? width : layout.railLeft;
     // Each date sits one cascade step plus a gap right of its page, so reserve that step too.
     const available = Math.max(100, right - left - clamp(width * 0.1, 110, 140) - HISTORY_GAP);
-    const [halfX, halfY] = HISTORY_HALF[scene.narrow ? 1 : 0];
-    const stepX = HISTORY_STEP[scene.narrow ? 1 : 0][0];
+    const { stepX, halfX, halfY } = scene.history;
     const spanX = halfX + stepX / 2;
     const fitted = Math.max(1, spanX * height / (lens * available), halfY / lens);
     const pxPerUnit = (0.45 * height) / (lens * fitted);
