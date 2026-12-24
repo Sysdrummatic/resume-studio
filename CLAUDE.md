@@ -1,6 +1,7 @@
 # OpenCiVera/OpenCVHub Claude Configuration
 
-**Last Updated:** 2026-09-14  
+**Last Updated:** 2026-12-24
+
 **Phase Tracking:** See [docs/STATUS.md](docs/STATUS.md) for current phase, status, and roadmap  
 **Stack:** Next.js (App Router) + React + TypeScript + Supabase + Tailwind CSS
 
@@ -21,7 +22,7 @@ When evaluating solutions, trade-offs, or architectural choices, prioritize in t
 1. **Security and data integrity** (never compromise; RLS policies, auth boundaries, secret management)
 2. **Functional correctness** (code must do what it promises; tests validate this)
 3. **Maintainability and readability** (code is read 10× more than written)
-4. **Performance** (optimize when it matters; don't micro-optimize everything)
+4. **Performance** (mobile performance is a mandatory acceptance criterion; optimize based on evidence, not micro-optimization)
 5. **Delivery speed** (lowest priority; speed at expense of above 4 = technical debt)
 
 ---
@@ -267,6 +268,27 @@ as soon as you find them, and leave only a one-line pointer here if needed.
 ## 📝 Git Workflow & Commits
 
 @docs/guides/development/git-workflow.md
+
+---
+
+## 📱 Device-aware performance (Mandatory)
+
+For every change, assess its impact on desktop and phone layout, interaction and
+performance; test and adapt affected behavior.
+Desktop may be visually rich; adapt layout, assets and effects to phone size and
+actual rendering cost. This is not a mobile-first design process and does not
+require restricting desktop visuals. Essential content, controls and navigation
+must not depend on expensive motion. Respect
+reduced motion and static/failure fallbacks; stop optional work off-screen,
+hidden and at rest. Before UI/rendering/animation work, read the canonical
+[mobile performance and adaptive motion guide](docs/guides/development/mobile-performance.md).
+
+Profile performance-sensitive changes on comparable production builds. Check
+compact layouts, touch, accessibility and the desktop experience; materially
+changed animations require physical lower/mid-range phone validation (reference:
+Moto G42/Brave). Report unavailable handset checks honestly; emulation and
+frame callbacks are not physical FPS, GPU or power measurements. Follow the
+[validation runbook](docs/runbooks/testing-and-validation.md).
 
 ---
 
