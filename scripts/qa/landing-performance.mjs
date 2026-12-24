@@ -1,18 +1,24 @@
 // Compare production builds on the same machine. Timing is diagnostic, loop counts are assertions.
 import assert from "node:assert/strict";
+import { writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
-const browser = await chromium.launch({ channel: "chromium", executablePath: process.env.QA_BROWSER_PATH });
+const cpuRate = Number(process.env.QA_CPU_RATE ?? 1);
+assert.ok(Number.isFinite(cpuRate) && cpuRate >= 1, "QA_CPU_RATE must be >= 1");
+const config = { width: 360, height: 800, deviceScaleFactor: 3, locale: "pl-PL", colorScheme: "dark", cpuRate };
+const headlessShell = process.env.QA_USE_HEADLESS_SHELL === "1";
+const browser = await chromium.launch({ ...(headlessShell ? {} : { channel: "chromium" }), executablePath: process.env.QA_BROWSER_PATH });
+const report = { schema: 1, config: { ...config, browserVersion: browser.version(), browserMode: headlessShell ? "headless-shell" : "chromium" }, samples: [] };
 try {
   const page = await browser.newPage({
-    viewport: { width: 360, height: 800 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
-    locale: "pl-PL", colorScheme: "dark", reducedMotion: "no-preference",
+    viewport: { width: config.width, height: config.height }, deviceScaleFactor: config.deviceScaleFactor, isMobile: true, hasTouch: true,
+    locale: config.locale, colorScheme: config.colorScheme, reducedMotion: "no-preference",
   });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Performance.enable");
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.QA_CPU_RATE ?? 1) });
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpuRate });
   const metrics = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(m => [m.name, m.value]));
   await page.addInitScript(() => {
     const native = window.requestAnimationFrame.bind(window);
@@ -41,6 +47,10 @@ try {
     world.getAnimations({ subtree: true }).filter(animation => animation.effect?.getTiming().iterations === Infinity).length
   );
   assert.equal(backgroundLoops, 0, "the opening scene should have no continuously rising particles");
+  report.openingDom = await page.evaluate(() => ({
+    documentElements: document.querySelectorAll("*").length,
+    sceneElements: document.querySelectorAll("[data-world] *").length,
+  }));
 
   async function sample(label, duration, target) {
     const before = await metrics();
@@ -49,14 +59,18 @@ try {
     const gaps = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b);
     const seconds = (times.at(-1) - times[0]) / 1000;
     const perSecond = key => Math.round(1000 * (after[key] - before[key]) / seconds);
-    console.log(label, {
+    const measurement = {
+      label,
+      durationSeconds: seconds,
       rafPerSecond: Math.round(gaps.length / seconds),
       p95ms: Math.round(gaps[Math.ceil(gaps.length * 0.95) - 1]),
       gapsOver50ms: gaps.filter(ms => ms > 50.2).length,
       styleMsPerSecond: perSecond("RecalcStyleDuration"),
       mainThreadMsPerSecond: perSecond("TaskDuration"),
-      appCallsPerFrame: (calls / gaps.length).toFixed(2),
-    });
+      appCallsPerFrame: calls / gaps.length,
+    };
+    report.samples.push(measurement);
+    console.log(label, measurement);
     return calls / gaps.length;
   }
 
@@ -134,6 +148,11 @@ try {
   await page.locator("[data-rail] button").nth(8).tap();
   await page.waitForSelector('[data-stage-root][data-stage="8"]');
   assert.deepEqual(errors, []);
+  // Only a completed benchmark has comparable diagnostics. Functional
+  // assertions above keep their original failure behavior.
+  if (process.env.QA_LANDING_METRICS_FILE) {
+    await writeFile(process.env.QA_LANDING_METRICS_FILE, JSON.stringify(report, null, 2) + "\n");
+  }
 } finally {
   await browser.close();
 }

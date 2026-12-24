@@ -1,0 +1,86 @@
+name: Maintenance Guardian
+
+on:
+  schedule:
+    - cron: "15 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maintenance-guardian
+  cancel-in-progress: false
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Audit locked production dependencies
+        shell: bash
+        run: |
+          mkdir -p tmp/maintenance-guardian
+          status=0
+          npm audit --omit=dev --audit-level=high --json > tmp/maintenance-guardian/dependency-audit.json || status=$?
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const result = JSON.parse(readFileSync("tmp/maintenance-guardian/dependency-audit.json", "utf8"));
+            console.log("## Production dependency audit");
+            if (result.error || !result.metadata?.vulnerabilities) {
+              console.log("Audit unavailable. Inspect the JSON artifact; this is not a clean result.");
+              process.exitCode = 1;
+            } else {
+              const counts = result.metadata.vulnerabilities;
+              for (const severity of ["critical", "high", "moderate", "low", "info"]) console.log("- " + severity + ": " + (counts[severity] ?? 0));
+              console.log("Threshold: high. Moderate/low findings are reported, not silently ignored.");
+            }
+          ' >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit
+          path: tmp/maintenance-guardian/dependency-audit.json
+          retention-days: 7
+          if-no-files-found: warn
+
+  project-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Summarize milestones, open issues and PR CI
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p tmp/maintenance-guardian
+          node scripts/qa/project-guardian.mjs | tee tmp/maintenance-guardian/project-report.md
+          cat tmp/maintenance-guardian/project-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-report
+          path: tmp/maintenance-guardian/project-report.md
+          retention-days: 7
+          if-no-files-found: warn
