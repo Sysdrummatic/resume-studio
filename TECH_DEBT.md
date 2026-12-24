@@ -270,6 +270,13 @@ tworzyć rewizje i cofać dokumenty kont user/recruiter). Niski priorytet: `is_l
   marginesów. Środek pozostaje płaski, aby paski trafiały w zmierzone wiersze CV
   bez powielania tekstu w DOM.
 
+## Scena landingu (#334): jeden bardzo długi `useEffect` (stan z 2026-12-24)
+
+Główny `useEffect` w `app/components/landing/landing-scene.tsx` ma ponad 500 linii: pomiary układu,
+pętla klatek, rysowanie i obsługa wskaźnika dzielą w nim jeden stan. Podział odłożono, bo ryzyko
+zepsucia animacji było większe niż zysk w PR z poprawkami wydajności. Przy następnej większej zmianie
+sceny wydzielić najpierw obsługę wskaźnika i pomiary, z `scripts/qa/landing-animation.mjs` jako testem.
+
 ## Redesign UI (epik #190): przejściowe długi etapu #288 (stan z 2026-11-19)
 
 **Status:** otwarte, zamykane w kolejnych etapach #289–#296. Decyzja: [ADR 0026](docs/adr/0026-livecv-ui-css-3d-native-motion-and-portal-typography.md).

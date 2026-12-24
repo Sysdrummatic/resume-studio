@@ -1,50 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
+import { loadTsx } from "../scripts/dev/load-tsx.mjs";
 import { readAppDictionary } from "./helpers/app-i18n.mjs";
 
-const require = createRequire(import.meta.url);
-
-function loadTsx(file, overrides = {}) {
-  const cache = new Map();
-
-  function load(modulePath) {
-    if (cache.has(modulePath)) return cache.get(modulePath).exports;
-    const module = { exports: {} };
-    cache.set(modulePath, module);
-    const { outputText } = ts.transpileModule(readFileSync(modulePath, "utf8"), {
-      compilerOptions: {
-        module: ts.ModuleKind.CommonJS,
-        jsx: ts.JsxEmit.ReactJSX,
-        esModuleInterop: true
-      }
-    });
-
-    function localRequire(specifier) {
-      if (specifier in overrides) return overrides[specifier];
-      if (specifier.endsWith(".module.css")) {
-        return {
-          __esModule: true,
-          default: new Proxy({}, { get: (_target, property) => String(property) })
-        };
-      }
-      if (!specifier.startsWith(".")) return require(specifier);
-      const target = path.resolve(path.dirname(modulePath), specifier);
-      const resolved = [target, `${target}.ts`, `${target}.tsx`].find(existsSync);
-      if (!resolved) throw new Error(`Missing test dependency: ${specifier}`);
-      return load(resolved);
-    }
-
-    new Function("require", "module", "exports", outputText)(localRequire, module, module.exports);
-    return module.exports;
-  }
-
-  return load(path.resolve(file));
+function storySource() {
+  return ["landing-story", "landing-scene"].map(name => readFileSync(`app/components/landing/${name}.tsx`, "utf8")).join("\n");
 }
 
 function renderLanding(locale) {
@@ -56,6 +19,7 @@ function renderLanding(locale) {
   };
   const Link = ({ href, children, ...props }) => createElement("a", { href, ...props }, children);
   const stubs = {
+    "next/dynamic": { __esModule: true, default: () => () => null },
     "next/link": { __esModule: true, default: Link },
     "./components/localized-link": { __esModule: true, default: Link },
     "./localized-link": { __esModule: true, default: Link },
@@ -103,10 +67,8 @@ for (const locale of ["pl", "en"]) {
     const { story, features, faq } = readAppDictionary(locale).landing;
     const html = await renderLanding(locale);
 
-    const scene = html.match(/<div[^>]*data-scene[^>]*>/);
-    assert.ok(scene, "scene root rendered");
-    assert.match(scene[0], /aria-hidden="true"/);
-    assert.ok((html.match(/data-obj="/g) || []).length >= 30, "scene objects are DOM, not a canvas");
+    assert.doesNotMatch(html, /data-obj=|data-print=/, "decorations load on the client");
+    assert.ok(html.indexOf("data-rail") < html.indexOf("<h1"));
     assert.doesNotMatch(html, /<canvas|<iframe|webgl/i);
 
     const rail = html.match(/<nav[^>]*aria-label="([^"]*)"[^>]*>([\s\S]*?)<\/nav>/);
@@ -128,12 +90,34 @@ for (const locale of ["pl", "en"]) {
     assert.ok(dialog[1].includes(faq.title));
     for (const item of faq.items) assert.ok(textOf(dialog[1]).includes(item.question));
 
+    const schemas = [...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)].map(m => JSON.parse(m[1]));
+    assert.deepEqual(schemas.find(schema => schema["@type"] === "FAQPage").mainEntity.map(q => [q.name, q.acceptedAnswer.text]),
+      faq.items.map(({question, answer}) => [question, answer]));
+    assert.equal((html.match(/<details/g) || []).length, faq.items.length);
     assert.equal((html.match(/application\/ld\+json/g) || []).length, 2, "SoftwareApplication + FAQPage");
     assert.doesNotMatch(html, / style="/, "poses are written at runtime, never rendered as inline styles");
   });
 
+  function renderPapers() {
+    const { SceneBox } = loadTsx("app/components/landing/scene-faces.tsx");
+    const { buildScene } = loadTsx("app/components/landing/scene-model.ts");
+    return buildScene(false, false, 6).things.map(thing =>
+      renderToStaticMarkup(createElement(SceneBox, { thing, paperLocale: locale }))
+    ).join("");
+  }
+
+  test(`landing papers use localized PNGs (${locale})`, async () => {
+    const html = renderPapers();
+    const prints = new Set(Array.from(html.matchAll(/data-print="([^"]+)"/g), (match) => match[1]));
+    for (const kind of ["fe", "pf", "ai", "base", "strips"]) assert.ok(prints.has(`${locale}-${kind}`));
+    for (const print of prints) {
+      const png = readFileSync(`public/images/landing/${print}.png`);
+      assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    }
+  });
+
   test(`six selected strips have unique matching LiveCV destinations (${locale})`, async () => {
-    const html = await renderLanding(locale);
+    const html = renderPapers();
     const strips = Array.from(html.matchAll(/data-strip="([^"]+)"/g), (match) => match[1]);
     const destinations = Array.from(html.matchAll(/data-entry="([^"]+)"/g), (match) => match[1]);
     assert.deepEqual(strips, ["r1", "r2", "e1", "k2", "s1", "s3"]);
@@ -223,18 +207,16 @@ test("reduced motion keeps a crossfade: the global guard spares [data-crossfade]
 });
 
 test("the frame loop: scroll picks the stage, the loop sleeps when settled, off screen and on hidden tabs", () => {
-  const story = readFileSync("app/components/landing/landing-story.tsx", "utf8");
+  const story = storySource();
   assert.doesNotMatch(story, /targetFor|skipping|const step =/, "no lean, no fade-and-jump, no rounded style writes");
-  assert.match(story, /clock\.progress = follow\(clock\.progress, target, dt, FOLLOW \* paceAt\(clock\.progress, target\)\);/, "the timeline follows the scroll as in the mockup");
   assert.match(story, /addEventListener\("scroll", wake, \{ passive: true \}\)/);
   assert.match(story, /if \(restless\(\)\) frame = window\.requestAnimationFrame\(tick\);\s*else running = false;/, "the loop sleeps once settled");
   assert.match(story, /IntersectionObserver/);
   assert.match(story, /visibilitychange/);
-  assert.match(story, /prefers-reduced-motion: reduce/);
+  assert.match(story, /const reduced = window\.matchMedia\(REDUCED_QUERY\)/);
   assert.match(story, /stillFrame/, "reduced motion: one still frame per stage and a crossfade");
   assert.doesNotMatch(story, /setInterval/);
   /* DESIGN.md → Motion: in a hero only the decorative scene may animate, never the copy or the CTAs */
-  assert.match(story, /const opacity = clamp\(1 - distanceFrom\(clock\.progress, index\) \* 2\.3\);/, "captions follow the timeline only");
   assert.doesNotMatch(story, /const settled =|index === 0 \?/, "the start caption never waits for the opening vortex");
   const faces = readFileSync("app/components/landing/scene-faces.tsx", "utf8");
   assert.match(faces, /solid \? FACES : FACES\.slice\(0, 1\)/, "thin boxes keep one face (layer memory)");
@@ -249,11 +231,11 @@ test("the frame loop: scroll picks the stage, the loop sleeps when settled, off 
 });
 
 test("the simplified version: only the stage headings, centred in height, on a short computer window", () => {
-  const story = readFileSync("app/components/landing/landing-story.tsx", "utf8");
+  const story = storySource();
   const screen = readFileSync("app/components/landing/short-window-screen.tsx", "utf8");
   const css = readFileSync("app/landing.module.css", "utf8");
   assert.match(screen, /onSimplify\(\)/, "choosing the simplified version is reported to the story");
-  assert.match(story, /<ShortWindowScreen copy=\{story\.short_screen\} name=\{cv\.name\} onSimplify=\{simplify\} \/>/);
+  assert.match(story, /<ShortWindowScreen copy=\{story\.short_screen\} locale=\{locale\} onSimplify=\{simplify\} \/>/);
   assert.match(story, /data-simple=\{simple \|\| undefined\}/);
   /* only inside the short computer window: a taller window or a phone keeps its layout */
   assert.match(css, /@media \(max-height: 560px\) and \(pointer: fine\) \{\s*\.stage\[data-simple\] \.caption \{\s*top: 0;\s*bottom: 0;\s*align-content: center;/);
@@ -261,7 +243,7 @@ test("the simplified version: only the stage headings, centred in height, on a s
 });
 
 test("a short window gets the side layout on any device; only a computer is told to enlarge it", () => {
-  const story = readFileSync("app/components/landing/landing-story.tsx", "utf8");
+  const story = storySource();
   const css = readFileSync("app/landing.module.css", "utf8");
   /* the scene and the CSS read one condition: any landscape window up to 560px tall */
   assert.match(story, /if \(window\.innerHeight <= 560 && width >= height\) return "side";/);
@@ -284,7 +266,7 @@ test("a short window gets the side layout on any device; only a computer is told
 });
 
 test("landing polish (#290 review): copy, hero lines, browser window, chips, link, phone carousel", () => {
-  const story = readFileSync("app/components/landing/landing-story.tsx", "utf8");
+  const story = storySource();
   const css = readFileSync("app/landing.module.css", "utf8");
   const pl = readAppDictionary("pl").landing;
   const en = readAppDictionary("en").landing;
@@ -309,7 +291,6 @@ test("landing polish (#290 review): copy, hero lines, browser window, chips, lin
   assert.equal(pl.story.scene.picked.few, "Wybrano {count} elementy doświadczenia");
   assert.ok(en.story.scene.picked.other.includes("{count}"));
   assert.equal(pl.story.scene.picked_note, undefined);
-  assert.match(story, /new Intl\.PluralRules\(/);
   /* 5. no chips in the scene: the PDF, YAML and TXT chips are only in the copy (the free one was dropped earlier) */
   assert.doesNotMatch(css, /data-kind="format"|\.formatFace/);
   assert.equal(pl.story.scene.free, undefined);
@@ -322,7 +303,7 @@ test("landing polish (#290 review): copy, hero lines, browser window, chips, lin
 });
 
 test("LiveCV?: the browser window waits until the CV has come to rest, then a second more", () => {
-  const story = readFileSync("app/components/landing/landing-story.tsx", "utf8");
+  const story = storySource();
   const css = readFileSync("app/landing.module.css", "utf8");
   assert.match(story, /nextTrace === "cycle" && Math\.abs\(clock\.progress - AT\.livecv\) > SETTLED\) nextTrace = "wait";/);
   assert.match(css, /\.box\[data-trace="wait"\] > \.face \{[^}]*opacity: 0;/);
@@ -331,19 +312,17 @@ test("LiveCV?: the browser window waits until the CV has come to rest, then a se
 
 test("review fixes: Esc on the short-window screen opens the simplified version too; the carousel loop runs on phones only", () => {
   const screen = readFileSync("app/components/landing/short-window-screen.tsx", "utf8");
-  const story = readFileSync("app/components/landing/landing-story.tsx", "utf8");
+  const story = storySource();
   assert.match(screen, /const dismiss = \(\) => \{\s*dismissed\.current = true;\s*onSimplify\(\);/);
   assert.match(story, /if \(!phone\.matches\) return;/);
 });
 
 test("PR #302 review: focus, no-JS, stage names, reduced motion, carousel focus (browser checks in scripts/qa/landing-animation.mjs)", () => {
-  const story = readFileSync("app/components/landing/landing-story.tsx", "utf8");
+  const story = storySource();
   const word = readFileSync("app/components/rotating-word.tsx", "utf8");
   const css = readFileSync("app/landing.module.css", "utf8");
-  /* 1. the sample link sits outside the aria-hidden labels; faded captions and labels are inert */
-  assert.doesNotMatch(story, /data-lens data-crossfade aria-hidden="true"/);
-  assert.match(story, /<div className=\{styles\.labels\} aria-hidden="true">/);
-  assert.match(story, /el\.inert = opacity <= 0\.5;/);
+  assert.match(story, /data-world data-scene aria-hidden="true"/);
+  assert.doesNotMatch(story, /data-label=/);
   assert.match(story, /openerRef\.current = event\.currentTarget;/);
   /* 2. without JavaScript: no mandatory snap, the FAQ drawer is a plain section */
   const noJs = css.slice(css.indexOf("@media (scripting: none)"));

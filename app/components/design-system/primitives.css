@@ -224,7 +224,8 @@
   color: var(--ocv-ink);
 }
 
-.ocv-seg__option[aria-pressed="true"] {
+.ocv-seg__option[aria-pressed="true"],
+.ocv-seg__option[aria-current="page"] {
   background: var(--ocv-ink);
   color: var(--ocv-on-ink);
 }

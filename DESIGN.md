@@ -526,22 +526,31 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   behind those three and deep enough apart that no two tilted sheets cut into each other. On Start a mouse
   can hold a CV and drag: the CVs turn gently toward the pointer (`turnToward`, eased by
   `tugToward`) and turn back when it lets go (not on touch or with reduced motion). The fan
-  settles into a stack of printed sheets. Each sheet rests in a shape of its own
-  (`restShape`: margins curled either way, a slight twist, one of three torn edges), so no
-  two look like copies. A damped spring drives the sway and the bend of the margins while the print
-  stays flat. A sheet inside a whole browser window becomes a rigid tile (`pressFramed`, its
+  settles into a stack of printed sheets. Each page keeps a single rectangular
+  SVG surface (`paper.svg`) behind its localized print. On desktop, air resistance
+  affects whole-page tilt. The phone layout (up to 767px wide or short landscape)
+  mounts eight flat pages and no orbiting feature tiles. It skips spring physics,
+  shadows and distance haze. Once the opening or transition finishes, the cards
+  stay still and the scene stops requesting frames. The LiveCV? window
+  traces once and stays, and the Scroll ring is static. The headline and feature
+  carousel have independent timing. A sheet inside a whole browser window becomes a rigid tile (`pressFramed`, its
   timing read from the CSS animation that draws the window): it fills the window's screen
   edge to edge (`pressedPose`, `browserScreen`; the window is as wide as makes that screen the
-  shape of a page) and loses its torn edges, grain and shadow (`[data-pressed]`). It becomes
+  shape of a page) and fades out its shading and shadow (`[data-pressed]`). It becomes
   paper again once the window has been taken off; where the window stays (the last stage) it
   stays a tile (#331). Six strips leave the stack and land on the matching localized rows of
   the LiveCV. Reversing the scroll reverses their flight and the text reveal.
-  `landing-story.tsx` measures captions, navigation and printed rows on layout and font
-  changes. It frames the papers between the caption and rail in landscape and above
-  the caption in portrait. Three LiveCVs select different entries from the public
-  sample CV (`scene-cv.ts`). The browser window's outline is traced like
-  `.ocv-traced`, labels are projected to the
-  screen and kept inside it on phones, the feature card grows out of its tile. Scrolling
+  The landing uses transparent PNG prints from the public sample CV (`scene-cv.ts`)
+  in Polish and English. Three LiveCV versions share the same paper geometry.
+  The sheet under construction has a separate header print and six crops from the
+  finished CV. Each strip lands on its crop and fades into the printed entry.
+  `landing-story.tsx` renders the stage navigation before the captions and loads
+  `landing-scene.tsx` on the client. The scene measures captions, navigation and
+  crop bounds on layout and font changes. It frames the papers between caption and
+  rail in landscape and above the caption in portrait. Captions travel up to 150px
+  on desktop and 64px on compact screens. Selection strips stay level. The main CV
+  scales to 150% in Versions, then returns to page size in History. The dates form
+  a chronological list in the caption. The feature card grows out of its tile. Scrolling
   is stage by stage with native snapping: `scroll-snap-type: y mandatory` and slots exactly
   as tall as the stage with `scroll-snap-stop: normal` (was `always` until the 2026-12-03 design
   review), so one wheel step, swipe or key moves one stage and the page rests on it, while a hard
@@ -550,10 +559,12 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   and the footer shows only with a further scroll. The timeline follows the scroll
   position as in the mockup (`follow`: `FOLLOW = 0.068` of the remaining way per 60Hz frame,
   frame rate corrected). `paceAt` spreads the six launches and arrivals over the two
-  transitions from the base to the completed CV. Longer flings keep moving through
+  transitions from the base to the completed CV. On phones a single selection
+  step takes about 2 seconds and assembly about 2.5 seconds, in either direction.
+  Their captions hand over at the midpoint without overlapping. Longer flings keep moving through
   the intermediate stages. `SLOW_SEGMENTS` and `TILE_EXIT_PACE` control the other
   slower transitions. The rail and the Scroll/Back pill move exactly
-  one stage. On LiveCV? the browser window (rounded corners, set 0.25 units behind the CV so the
+  one stage. On desktop LiveCV? the browser window (rounded corners, set 0.25 units behind the CV so the
   sheet always stays in front) is drawn round the CV from its top-left corner until whole,
   stays, and is taken off the same way round (`lp-trace-frame`: a conic mask, `--lp-trace`
   0 to 720deg), starting one second after the CV has come to rest in the middle (`data-trace="wait"`
@@ -563,7 +574,8 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   address label beside the LiveCV any more (removed in #331, with `content/landing.yaml`,
   which only held that link). The hero headline
   is four lines (two from `hero.title`, a list, then the rotating word and the suffix), the
-  rotating word sized to the word on screen. Idle loops (orbits, drift, dust, traced
+  rotating word sized to the word on screen. The floor grid stays behind the sheets
+  without rising particles on all screens. Both layouts project one repeating grid texture. Idle loops (orbits, drift, traced
   outlines, the ring round "scroll") pause off screen, on a hidden tab and while a tile is
   pointed at. The frame loop sleeps once a stage has settled. Reduced motion uses a
   still frame per stage and a 200ms crossfade. Returning to the current stage cancels
@@ -571,8 +583,8 @@ Micro:             ~160ms, hover / focus / state (legacy; migrating to the token
   Without JavaScript (`@media (scripting: none)`) every caption is plain text, the
   scene is hidden, there is no scroll snap (the page opens at the top and runs to the
   footer) and the FAQ drawer is a plain section at `/#faq` with native `<details>`.
-  The scene's objects and labels are `aria-hidden`. Captions are real headings;
-  a caption or label that has faded out is `inert`, so Tab and Shift+Tab only reach what is
+  The decorative scene is `aria-hidden`. Captions are real headings and
+  a caption that has faded out is `inert`, so Tab and Shift+Tab only reach what is
   on screen and the rail (each button named by its stage label, `aria-current` on the
   active one) reaches every stage. The feature tiles have a real button list (visually
   hidden on wide screens until focused, cards on phones that drift slowly while the

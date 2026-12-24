@@ -123,7 +123,135 @@ try {
       }
     });
     await page.screenshot({ path: path.join(screenshots, "feats-desktop.png") });
+    await check("window controls appear in order after the outline, also on the next cycle", async () => {
+      await goStage(page, 1, 0);
+      await page.waitForSelector('[data-trace="cycle"]');
+      const samples = await page.locator("[data-window-control]").evaluateAll(controls => {
+        const animations = controls.map(control => control.getAnimations()[0]);
+        const { duration } = animations[0].effect.getTiming();
+        return [0, duration].flatMap(start => [2250, 2340, 2440, 2650].map(t =>
+          animations.map((animation, index) => {
+            animation.pause();
+            animation.currentTime = start + t;
+            return Number(getComputedStyle(controls[index]).opacity) > 0;
+          })
+        ));
+      });
+      const sequence = [[false, false, false], [true, false, false], [true, true, false], [true, true, true]];
+      assert.deepEqual(samples, [...sequence, ...sequence]);
+    });
     await context.close();
+  }
+
+  await check("language links keep the query, theme is local, text and CTA work on later stages", async () => {
+    const { context, page } = await open({ reducedMotion: "reduce" }, origin + "/?lang=pl&source=qa");
+    try {
+      const language = page.locator(".ocv-topbar__language");
+      assert.equal(await language.locator("a").count(), 2);
+      await language.getByText("EN").click();
+      await page.waitForSelector('html[lang="en"] [data-ready][data-stage-root]');
+      assert.equal(new URL(page.url()).searchParams.get("source"), "qa");
+      const url = page.url();
+      const theme = page.getByRole("switch");
+      const before = await theme.getAttribute("aria-checked");
+      await theme.click();
+      await page.waitForFunction(old => document.querySelector('[role="switch"]').getAttribute("aria-checked") !== old, before);
+      assert.equal(page.url(), url);
+      await goStage(page, 5, 550);
+      const heading = page.locator('[data-caption][data-stage="versions"] h2');
+      const box = await heading.boundingBox();
+      await page.mouse.move(box.x + 3, box.y + 20);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 170, box.y + 20, { steps: 10 });
+      await page.mouse.up();
+      assert.ok(await page.evaluate(() => getSelection().toString().trim().length > 2));
+      await goStage(page, 8, 550);
+      await page.locator('[data-caption][data-stage="go"] a').click({ trial: true });
+      await page.locator("[data-faq-open]").click();
+      await page.locator("#faq summary").first().click();
+      assert.equal(await page.locator("#faq details[open]").count(), 1);
+      await page.keyboard.press("Escape");
+      assert.equal(await page.locator("#faq").isVisible(), false);
+    } finally {
+      await context.close();
+    }
+  });
+
+  // 360x640 is for the history dates only: its final CV stays near 42% of the width (a known limit).
+  for (const [width, height, finalCv] of [[320, 640, true], [360, 640, false], [360, 800, true], [390, 844, true], [1280, 720], [1440, 900]]) {
+    const { context, page } = await open({ viewport: { width, height }, reducedMotion: "reduce" }, origin + "/?lang=pl");
+    try {
+      await check(`${width}x${height}: window shows the three macOS controls`, async () => {
+        await goStage(page, 1, 550);
+        assert.equal(await page.locator("[data-play]").count(), 0);
+        const colors = await page.locator("[data-window-control]").evaluateAll(nodes =>
+          nodes.filter(node => getComputedStyle(node).opacity === "1").map(node => getComputedStyle(node).backgroundColor)
+        );
+        assert.deepEqual(colors, ["rgb(255, 95, 87)", "rgb(254, 188, 46)", "rgb(40, 200, 64)"]);
+      });
+      await check(`${width}x${height}: pages cascade down-right and each date points to its own page`, async () => {
+        await goStage(page, 6, 550);
+        const dates = page.locator("[data-history] li");
+        assert.equal(await dates.count(), 3);
+        let previous = null;
+        for (const [i, id] of ["snap-2", "snap-1", "sheet-0"].entries()) {
+          const date = dates.nth(i);
+          assert.ok((await date.innerText()).includes(dictionary("pl").story.scene.snapshots[2 - i]));
+          const line = await date.locator("i").boundingBox();
+          const paper = await page.locator(`[data-obj="${id}"]`).boundingBox();
+          const box = await date.boundingBox();
+          assert.ok(line.y > paper.y && line.y < paper.y + paper.height / 3, id);
+          assert.ok(Math.abs(line.x - (paper.x + paper.width)) < 6, id);
+          assert.ok(box.x + box.width <= width, `${id} date fits`);
+          assert.equal(await date.evaluate(el => getComputedStyle(el, "::after").content), "none", `${id} has no vertical line`);
+          if (previous) {
+            // newer page lower and to the right; the older leader and date stay clear of it; dates never overlap
+            assert.ok(paper.x > previous.paper.x && paper.y > previous.paper.y, `${id} cascades`);
+            assert.ok(Math.abs(line.width - previous.line.width) <= 1, `${id} leaders have one length`);
+            assert.ok(previous.line.y < paper.y, `${id} leader clear`);
+            assert.ok(previous.box.x >= paper.x + paper.width || previous.box.y + previous.box.height <= paper.y, `${id} older date clear`);
+            assert.ok(box.y >= previous.box.y + previous.box.height - 1, `${id} dates overlap`);
+          }
+          previous = { line, paper, box };
+        }
+      });
+      if (finalCv) await check(`${width}x${height}: final CV fills the space above the signup action`, async () => {
+        await goStage(page, 8, 550);
+        const frame = await page.locator('[data-obj="frame"]').boundingBox();
+        const copy = await page.locator('[data-caption][data-stage="go"]').boundingBox();
+        const rail = await page.locator("[data-rail]").boundingBox();
+        assert.ok(frame.width > width * 0.45 && Math.abs(frame.x + frame.width / 2 - width / 2) < 16);
+        assert.ok(frame.y > rail.y + rail.height && frame.y + frame.height < copy.y);
+        assert.ok(height - copy.y - copy.height < 80);
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page.waitForSelector('[data-footer="in"]');
+        await page.locator('[data-caption][data-stage="go"] a').click({ trial: true });
+      });
+    } finally {
+      await context.close();
+    }
+  }
+
+  {
+    const { context, page } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, origin + "/?lang=pl");
+    try {
+      await check("touch phone: PL/EN switch is as tall as the buttons beside it and keeps a 44px target", async () => {
+        const { seg, buttons, hit } = await page.evaluate(() => {
+          const switcher = document.querySelector(".ocv-topbar__language");
+          const option = switcher.querySelector(".ocv-seg__option");
+          const r = option.getBoundingClientRect();
+          return {
+            seg: switcher.getBoundingClientRect().height,
+            buttons: [...switcher.parentElement.querySelectorAll(".ocv-icon-btn")].map((el) => el.getBoundingClientRect().height),
+            hit: document.elementFromPoint(r.x + r.width / 2, r.y - 3) === option && r.height + 8 >= 44,
+          };
+        });
+        assert.ok(buttons.length > 0 && buttons.every((h) => Math.abs(h - seg) < 1), `${seg} vs ${buttons}`);
+        assert.ok(hit);
+      });
+    } finally {
+      await context.close();
+    }
   }
 
   console.log("2. Without JavaScript");
@@ -254,12 +382,60 @@ try {
     await context.close();
   }
 
-  console.log("7. Frames for comparison and the routes around the landing");
+  console.log("7. Scene chunk slow or missing");
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    for (const mode of ["missing", "slow"]) {
+      const context = await browser.newContext({ viewport });
+      const page = await context.newPage();
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(error.message));
+      let held = 0;
+      let release;
+      const gate = new Promise((resolve) => (release = resolve));
+      /* found by its content: a production chunk has no readable name */
+      await page.route(/\.js(\?|$)/, async (route) => {
+        const response = await route.fetch();
+        if (!(await response.text()).includes("lp-trace-(frame|once)")) return route.fulfill({ response });
+        held += 1;
+        if (mode === "missing") return route.abort();
+        await gate;
+        return route.fulfill({ response });
+      });
+      await check(`${viewport.width} ${mode}: text, signup and Scroll work without the scene`, async () => {
+        await page.goto(`${origin}/?lang=pl`);
+        await page.waitForTimeout(1500);
+        assert.ok(held > 0, "the scene chunk was intercepted");
+        const start = page.locator('[data-caption][data-stage="start"]');
+        await start.locator('a[href*="mode=signup"]').click({ trial: true });
+        await page.getByRole("button", { name: dictionary("pl").story.next, exact: true }).click();
+        const shown = () => page.locator("[data-caption]").evaluateAll((all) =>
+          all.filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map((el) => el.dataset.stage));
+        await page.waitForTimeout(1200);
+        assert.deepEqual(await shown(), ["livecv"]);
+        await page.locator("[data-rail] button").nth(8).click();
+        await page.waitForTimeout(2000);
+        assert.deepEqual(await shown(), ["go"]);
+        await page.locator('[data-caption][data-stage="go"] a').click({ trial: true });
+        await page.screenshot({ path: path.join(screenshots, `${mode}-scene-${viewport.width}.png`) });
+        release();
+        if (mode === "slow") {
+          await page.waitForSelector("[data-stage-root][data-ready]");
+          await page.waitForTimeout(500);
+          assert.deepEqual(await shown(), ["go"], "the scene takes over on the same stage");
+        }
+        assert.deepEqual(pageErrors, []);
+      });
+      release();
+      await context.close();
+    }
+  }
+
+  console.log("8. Frames for comparison and the routes around the landing");
   for (const [device, viewport] of [["desktop", { width: 1440, height: 900 }], ["phone", { width: 390, height: 844 }]]) {
     for (const lang of ["pl", "en"]) {
       for (const colorScheme of ["light", "dark"]) {
         const { context, page } = await open({ viewport, colorScheme }, `${origin}/?lang=${lang}`);
-        for (const stage of [0, 4, 8]) {
+        for (const stage of [0, 1, 4, 6, 8]) {
           if (stage) await goStage(page, stage);
           await page.screenshot({ path: path.join(screenshots, `${device}-${lang}-${colorScheme}-${stage}.png`) });
         }

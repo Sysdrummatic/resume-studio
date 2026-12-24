@@ -20,12 +20,11 @@ test("the onboarding brand has no navigation while the default brand still links
   assert.match(renderToStaticMarkup(createElement(AppBrand)), /href="\/"/);
 });
 
-test("multiple brands have independent SVG gradients, including when one is hidden", () => {
+test("the header and onboarding share one self-contained image", () => {
   const html = renderToStaticMarkup(createElement(Fragment, null,
     createElement(AppBrand), createElement(AppBrand, { href: null }),
   ));
-  const ids = [...html.matchAll(/<linearGradient id="([^"]+)"/g)].map(match => match[1]);
-  assert.equal(ids.length, 2);
-  assert.equal(new Set(ids).size, 2, "A hidden header must not hide the onboarding logo gradient");
-  for (const id of ids) assert.ok(html.includes(`url(#${id})`));
+  assert.equal((html.match(/<img [^>]*src="\/images\/brand.svg"/g) || []).length, 2);
+  assert.doesNotMatch(html, /<svg/);
+  assert.match(readFileSync("public/images/brand.svg", "utf8"), /<linearGradient id="brand"/);
 });
