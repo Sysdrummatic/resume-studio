@@ -196,8 +196,8 @@ test("real CV lifecycle: E01–E07 and E10", { skip: !enabled, timeout: 240_000 
     await review.waitFor({ state: "hidden" });
     await owner.getByRole("button", { name: "Continue", exact: true }).click();
     await owner.locator(".onboarding__step-count strong").filter({ hasText: /^3 \/ 15$/ }).waitFor();
-    await owner.getByLabel("First name", { exact: true }).fill(fixture.first_name);
-    await owner.getByLabel("Family name", { exact: true }).fill(fixture.family_name);
+    await owner.locator(".onboarding__card .resume-human-editor").getByLabel("First name", { exact: true }).fill(fixture.first_name);
+    await owner.locator(".onboarding__card .resume-human-editor").getByLabel("Family name", { exact: true }).fill(fixture.family_name);
     // Advance actual guide steps, including the review. The optional empty
     // sections legitimately use Skip rather than Continue.
     for (let step = 2; step < 14; step++) {
