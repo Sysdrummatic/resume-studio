@@ -115,6 +115,9 @@ jobs:
           version: 2.105.0
           github-token: ${{ github.token }}
 
+      - name: Disable external SMTP for disposable E2E
+        run: node scripts/qa/prepare-e2e-supabase.mjs
+
       - name: Start disposable local Supabase
         run: supabase start
 

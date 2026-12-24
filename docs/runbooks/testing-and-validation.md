@@ -115,7 +115,9 @@ not tested by this suite. There are no mocked app API responses.
 CI runs the `end-to-end` job for PRs targeting master/main and on their pushes.
 It uses the same pinned Supabase CLI as `database-security`, its own runner,
 a production build with a reserved `.example` canonical origin and a fresh
-local stack. It uploads synthetic screenshots, traces and Next logs on failure
+local stack. Before starting Supabase it removes the custom SMTP block in
+that disposable checkout so signup email uses the local catcher, never Resend.
+It uploads synthetic screenshots, traces and Next logs on failure
 for three days. A failed stage reports its scenario ID. The normal `npm test`
 only runs the environment guard and skips the live lifecycle; `npm run test:e2e`
 requires the environment and fails instead of silently skipping.
@@ -127,6 +129,8 @@ Supabase project or with real user data):
 ```bash
 npm ci
 npx playwright install chromium --only-shell
+export NEXT_PUBLIC_APP_ENV=e2e
+node scripts/qa/prepare-e2e-supabase.mjs
 supabase start
 set -a
 eval "$(supabase status -o env \
@@ -135,7 +139,6 @@ eval "$(supabase status -o env \
   --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY)"
 set +a
 export NEXT_PUBLIC_APP_BASE_URL=https://opencivera.example
-export NEXT_PUBLIC_APP_ENV=e2e
 npm run build
 npm run test:e2e
 supabase stop --no-backup
