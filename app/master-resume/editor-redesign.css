@@ -531,3 +531,11 @@ section.resume-editor-shell .resume-editor-sidebar {
     grid-area: 1 / 2 / span 2;
   }
 }
+
+
+.resume-editor-guide-button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}

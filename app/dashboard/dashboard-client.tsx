@@ -17,6 +17,7 @@ import { StatusToast, useStatusToast } from "../components/status-toast";
 import PublishSavedVersionModal, { type PublishDraft } from "../components/PublishSavedVersionModal";
 import LocalizedLink from "../components/localized-link";
 import ProductWalkthrough, { walkthroughStep } from "../components/product-walkthrough";
+import GuideCatalog, { useGuideRequest, type GuideId } from "../components/guide-catalog";
 import PublicationLanguageFields, { validatePublicationLanguages, type PublicationLanguages } from "../components/PublicationLanguageFields";
 import { A4Sheet } from "../components/resume-renderer/A4Sheet";
 import { BasicResumeDocument } from "../components/resume-renderer/BasicResumeDocument";
@@ -317,6 +318,8 @@ type PresetSavePayload = {
   publication?: PublicationLanguages;
 };
 
+type PresetGuide = "appearance" | "create" | "update";
+
 function PresetModal({
   open,
   masterResume,
@@ -326,6 +329,7 @@ function PresetModal({
   languageOptions,
   indexingEnabled,
   startWalkthrough,
+  walkthroughsEnabled,
   onClose,
   onSave,
 }: {
@@ -336,14 +340,15 @@ function PresetModal({
   publishableLocales: ResumeLocale[];
   languageOptions: ResumeUserLocaleRow[];
   indexingEnabled: boolean;
-  startWalkthrough: boolean;
+  startWalkthrough: PresetGuide | null;
+  walkthroughsEnabled: boolean;
   onClose: () => void;
   /** A returned message is shown in the editor, which then stays open. */
   onSave: (payload: PresetSavePayload) => Promise<string | void>;
 }) {
   const { dictionary } = useAppI18n();
   const labels = dictionary.dashboard.preset_editor;
-  const appearance = dictionary.walkthroughs.appearance;
+  const { appearance, create, update } = dictionary.walkthroughs;
   const [showWalkthrough, setShowWalkthrough] = useState(startWalkthrough);
   const [title, setTitle] = useState(preset?.title || "");
   const [allowIndexing, setAllowIndexing] = useState(preset?.allow_indexing || false);
@@ -425,11 +430,15 @@ function PresetModal({
       closeLabel={labels.close_aria}
       footer={
         <>
+          {walkthroughsEnabled && <Button size="small" disabled={Boolean(showWalkthrough) || isSaving}
+            onClick={() => setShowWalkthrough(isPublished ? "update" : preset ? "appearance" : "create")}>
+            {dictionary.walkthroughs.catalog.help}
+          </Button>}
           <Button onClick={onClose}>{labels.cancel}</Button>
           <Button
             variant="primary"
             busy={isSaving}
-            disabled={showWalkthrough}
+            disabled={Boolean(showWalkthrough)}
             data-walkthrough="appearance-save"
             onClick={() => void handleSave()}
             title={isPublished ? labels.update_hint : undefined}
@@ -441,12 +450,12 @@ function PresetModal({
     >
       <div className="dashboard-preset">
         <div className="dashboard-preset__settings">
-          <TextInput
+          <div data-walkthrough="preset-title"><TextInput
             label={labels.title_label}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder={labels.title_placeholder}
-          />
+          /></div>
 
           <div className="dashboard-preset-style" role="group" aria-label={labels.style_aria}>
             <Select
@@ -500,7 +509,7 @@ function PresetModal({
           <Checkbox label={labels.ai_generated} checked={aiGenerated} onChange={(event) => setAiGenerated(event.target.checked)} />
 
           {isPublished ? (
-            <section className="dashboard-preset__publication" aria-label={dictionary.dashboard.publish_modal.link_state}>
+            <section className="dashboard-preset__publication" data-walkthrough="preset-publication" aria-label={dictionary.dashboard.publish_modal.link_state}>
               <PublicationLanguageFields locales={publicationLocales} languageOptions={languageOptions} value={publication} onChange={setPublication} />
               <p className="ocv-meta">{dictionary.dashboard.publish_modal.active_link}</p>
             </section>
@@ -509,7 +518,7 @@ function PresetModal({
 
         <div className="dashboard-preset-options">
           {options.map((option) => (
-            <fieldset key={option.key} className="dashboard-preset-options__section">
+            <fieldset key={option.key} className="dashboard-preset-options__section" data-walkthrough={option.key === "summary" ? "preset-summary" : option.key === "experience" ? "preset-entries" : undefined}>
               <legend className="ocv-label">{option.label}</legend>
               {option.items.length === 0 ? (
                 <p className="ocv-meta">{labels.no_items}</p>
@@ -537,7 +546,17 @@ function PresetModal({
       </div>
 
       {open && showWalkthrough && (
-        <ProductWalkthrough inDialog onEnd={() => setShowWalkthrough(false)} steps={[
+        <ProductWalkthrough inDialog onEnd={() => setShowWalkthrough(null)} steps={showWalkthrough === "create" ? [
+          walkthroughStep("preset-title", create.name),
+          walkthroughStep("preset-summary", create.summary),
+          walkthroughStep("preset-entries", create.entries),
+          walkthroughStep("appearance-template", create.style),
+          walkthroughStep("appearance-save", create.save),
+        ] : showWalkthrough === "update" ? [
+          walkthroughStep("preset-entries", update.entries),
+          walkthroughStep("preset-publication", update.languages),
+          walkthroughStep("appearance-save", update.confirm),
+        ] : [
           walkthroughStep("appearance-template", appearance.template),
           walkthroughStep("appearance-color", appearance.color),
           walkthroughStep("appearance-layout", appearance.layout),
@@ -726,7 +745,7 @@ function PresetActionsMenu({
   }
 
   return (
-    <details className="dashboard-preset-menu" ref={menuRef}>
+    <details className="dashboard-preset-menu" ref={menuRef} data-walkthrough="dashboard-menu">
       <summary
         className="ocv-icon-btn"
         aria-label={formatAppMessage(labels.settings_aria, { title: preset.title })}
@@ -779,8 +798,8 @@ export default function DashboardClient({
   const { locale, dictionary } = useAppI18n();
   const labels = dictionary.dashboard;
   const guides = dictionary.walkthroughs;
-  const [dashboardGuide, setDashboardGuide] = useState<"publish" | "appearance" | null>(null);
-  const [guidePreset, setGuidePreset] = useState(false);
+  const [dashboardGuide, setDashboardGuide] = useState<GuideId | null>(null);
+  const [guidePreset, setGuidePreset] = useState<PresetGuide | null>(null);
   const [guidePublish, setGuidePublish] = useState(false);
   const [presets, setPresets] = useState(initialPresets);
   const [options, setOptions] = useState<PresetOption[]>([]);
@@ -853,7 +872,7 @@ export default function DashboardClient({
     openPresetEditor(null);
   }
 
-  function openPresetEditor(preset: ResumePresetRow | null, withGuide = false) {
+  function openPresetEditor(preset: ResumePresetRow | null, withGuide: PresetGuide | null = null) {
     const source = preset ? documents.find((document) => document.id === preset.document_id) : masterResume;
     if (!source) {
       showToast(labels.messages.source_unavailable, "error");
@@ -1104,8 +1123,55 @@ export default function DashboardClient({
   }
 
   function startAppearanceGuide() {
-    if (guideVersion) openPresetEditor(guideVersion, true);
+    if (guideVersion) openPresetEditor(guideVersion, "appearance");
     else setDashboardGuide("appearance");
+  }
+
+  function startRequestedGuide(id: GuideId) {
+    // Never close or overwrite an editor, publication or confirmation dialog to open help.
+    if (isModalOpen || publishDraft || previewPreset || confirmDeletePreset || pendingImport) return;
+    setDashboardGuide(null);
+    if (id === "publish") startPublishGuide();
+    else if (id === "appearance") startAppearanceGuide();
+    else if (id === "create" && hasMasterResume && yamlReady && !documentError) openPresetEditor(null, "create");
+    else if (id === "update" && guideVersion?.is_public && yamlReady) openPresetEditor(guideVersion, "update");
+    else setDashboardGuide(id);
+  }
+
+  useGuideRequest("dashboard", walkthroughsEnabled, !hasMasterResume || yamlReady || Boolean(documentError), startRequestedGuide);
+
+  const versionStep = "dashboard-versions";
+  const missingSteps = {
+    create: guides.create.missing,
+    update: guides.update.missing,
+    share: guides.share.missing,
+    lifecycle: guides.lifecycle.missing,
+  };
+  function dashboardSteps(id: GuideId) {
+    if (id === "publish") return [walkthroughStep(versionStep,
+      presets.some(preset => !preset.onboarding_test_run_id) ? guides.publish.select : guides.publish.empty)];
+    if (id === "appearance") return [walkthroughStep(versionStep, guides.appearance.select)];
+    if (id === "library") {
+      if (!presets.length) return [walkthroughStep(versionStep, guides.library.empty)];
+      return [
+        walkthroughStep("dashboard-filters", guides.library.filters),
+        walkthroughStep(versionStep, guides.library.preview),
+        ...(guideVersion ? [walkthroughStep("dashboard-menu", guides.library.delete)] : []),
+      ];
+    }
+    if (id === "share" && guideVersion?.is_public) return [
+      walkthroughStep("dashboard-copy", guides.share.link),
+      walkthroughStep("dashboard-open", guides.share.preview),
+      walkthroughStep("dashboard-menu", guides.share.exports),
+    ];
+    if (id === "lifecycle" && guideVersion) return [
+      walkthroughStep("dashboard-version-detail", guides.lifecycle.state),
+      walkthroughStep("dashboard-menu", guides.lifecycle.menu),
+      walkthroughStep("dashboard-actions", guides.lifecycle.restore),
+    ];
+    if (id === "create" || id === "update" || id === "share" || id === "lifecycle")
+      return [walkthroughStep(versionStep, missingSteps[id])];
+    return [];
   }
 
   return (
@@ -1143,14 +1209,12 @@ export default function DashboardClient({
             <Button size="small" onClick={startAppearanceGuide} disabled={Boolean(guideVersion) && !yamlReady}>
               {guides.appearance.launch}
             </Button>
+            <GuideCatalog scope="dashboard" />
           </div>
         </Panel>
       )}
       {dashboardGuide && (
-        <ProductWalkthrough onEnd={() => setDashboardGuide(null)} steps={[
-          walkthroughStep("dashboard-versions", dashboardGuide === "appearance" ? guides.appearance.select :
-            presets.some((preset) => !preset.onboarding_test_run_id) ? guides.publish.select : guides.publish.empty),
-        ]} />
+        <ProductWalkthrough key={dashboardGuide} onEnd={() => setDashboardGuide(null)} steps={dashboardSteps(dashboardGuide)} />
       )}
 
       <Panel as="section" className="dashboard-master" aria-labelledby="dashboard-master-title">
@@ -1288,7 +1352,7 @@ export default function DashboardClient({
             </p>
           </div>
           {presets.length ? (
-            <div className="dashboard-library__filters">
+            <div className="dashboard-library__filters" data-walkthrough="dashboard-filters">
               <SearchField
                 label={labels.library.search_aria}
                 placeholder={labels.library.search_placeholder}
@@ -1381,7 +1445,7 @@ export default function DashboardClient({
             <Panel as="section" id="dashboard-detail" className="dashboard-library__detail" aria-labelledby={selectedPreset ? "dashboard-detail-title" : undefined}>
               {selectedPreset ? (
                 <div key={selectedPreset.id} className="dashboard-detail__body">
-                  <header className="dashboard-detail__head">
+                  <header className="dashboard-detail__head" data-walkthrough="dashboard-version-detail">
                     <p className="dashboard-detail__tag">{labels.library.next_title}</p>
                     <h3 id="dashboard-detail-title" className="ocv-subheading">
                       {selectedPreset.title}
@@ -1390,14 +1454,14 @@ export default function DashboardClient({
                       {selectedPreset.is_public ? labels.library.next_published : labels.library.next_private}
                     </p>
                   </header>
-                  <div className="dashboard-library__actions">
+                  <div className="dashboard-library__actions" data-walkthrough="dashboard-actions">
                     {!selectedPreset.onboarding_test_run_id && !selectedPreset.is_public ? (
                       <Button variant="primary" onClick={() => openPublishSavedVersion(selectedPreset)}>
                         {labels.library.publish}
                       </Button>
                     ) : null}
                     {selectedPreset.is_public ? (
-                      <Button variant="primary" onClick={() => copyPublicLink(selectedPreset)}>
+                      <Button variant="primary" data-walkthrough="dashboard-copy" onClick={() => copyPublicLink(selectedPreset)}>
                         {labels.library.copy_link}
                       </Button>
                     ) : null}
@@ -1411,7 +1475,7 @@ export default function DashboardClient({
                         {labels.library.open_test_cv}
                       </Link>
                     ) : (
-                      <Button onClick={() => withViewTransition("sheet", () => setPreviewPreset(selectedPreset))}>
+                      <Button data-walkthrough="dashboard-open" onClick={() => withViewTransition("sheet", () => setPreviewPreset(selectedPreset))}>
                         {dictionary.dashboard.preview.open_cv}
                       </Button>
                     )}
@@ -1540,6 +1604,7 @@ export default function DashboardClient({
           languageOptions={languageVersions}
           indexingEnabled={indexingEnabled}
           startWalkthrough={guidePreset}
+          walkthroughsEnabled={walkthroughsEnabled}
           onClose={() => {
             setIsModalOpen(false);
             setActivePreset(null);
@@ -1576,6 +1641,7 @@ export default function DashboardClient({
           languageOptions={languageVersions}
           indexingEnabled={indexingEnabled}
           startWalkthrough={guidePublish}
+          walkthroughsEnabled={walkthroughsEnabled}
           onClose={() => setPublishDraft(null)}
           onPublish={publishPreset}
         />

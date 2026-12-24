@@ -11,6 +11,7 @@ import AppHeaderNavigation from "./components/app-header-navigation";
 import AppLanguageMenu from "./components/app-language-menu";
 import AppThemeSwitch from "./components/app-theme-switch";
 import AccountMenu from "./components/account-menu";
+import GuideCatalog from "./components/guide-catalog";
 import { AppI18nProvider } from "./components/app-i18n-provider";
 import { getRequestAppI18n } from "./i18n/server";
 import { getAppBaseUrl } from "./lib/env";
@@ -143,6 +144,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 items={navItems}
                 language={<AppLanguageMenu />}
                 theme={<AppThemeSwitch initialTheme={initialTheme} />}
+                help={actor ? <GuideCatalog icon /> : null}
                 account={
                   actor ? (
                     <AccountMenu

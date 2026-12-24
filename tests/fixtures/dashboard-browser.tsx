@@ -6,6 +6,8 @@ import "../../app/components/design-system/primitives.css";
 import "../../app/components/app-shell.css";
 import "../../app/onboarding/onboarding.css";
 import DashboardClient from "../../app/dashboard/dashboard-client";
+import GuideCatalog from "../../app/components/guide-catalog";
+import AppHeaderNavigation from "../../app/components/app-header-navigation";
 import WorkspaceBreadcrumbs from "../../app/components/workspace-breadcrumbs";
 import EditorCanvasClient from "../../app/master-resume/editor-canvas-client";
 import { ResumePreviewFrame } from "../../app/components/design-system/molecules/ResumePreviewFrame";
@@ -13,7 +15,7 @@ import { BasicResumeDocument } from "../../app/components/resume-renderer/BasicR
 import ResumeLivePreview from "../../app/master-resume/resume-live-preview";
 import { normalizeResumeDocument } from "../../app/lib/resume-schema";
 import { normalizeResumeStyle } from "../../app/lib/resume-style";
-import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
+import { PathnameContext, SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { AppI18nProvider } from "../../app/components/app-i18n-provider";
 import type { AppI18nContextValue } from "../../app/i18n/types";
 
@@ -101,6 +103,7 @@ const presets = [
   updated_at: "2026-09-08T12:00:00Z"
 }));
 const query = new URLSearchParams(location.search);
+const editorRoute = query.has("editor") || window.location.pathname === "/master-resume";
 const sample = normalizeResumeDocument(content("en"), "Ada Example");
 if (query.has("invalid-preset-source")) {
   documents[1].yaml_content = "experience: [invalid";
@@ -140,20 +143,36 @@ const languageRows = documents.map((doc) => ({
   short_label_override: null
 }));
 Object.assign(window, { dashboardFixture: { documents, presets, languageRows } });
-fetch(query.has("pl") ? "/fixture-i18n.json?locale=pl" : "/fixture-i18n.json")
+fetch(query.has("pl") || query.get("lang") === "pl" ? "/fixture-i18n.json?locale=pl" : "/fixture-i18n.json")
   .then((response) => response.json())
   .then((appI18n: AppI18nContextValue) =>
     createRoot(document.getElementById("root")!).render(
       <AppI18nProvider value={appI18n}>
         <SearchParamsContext.Provider value={query}>
-          <header className="app-header">
+          {query.has("header-help") ? (
+            <PathnameContext.Provider value="/dashboard">
+              <header className="app-header ocv-topbar">
+                <div className="ocv-topbar__inner">
+                  <a className="app-brand" href="/"><span className="app-brand__logo">OCV</span><span className="app-brand__name">OpenCiVera</span></a>
+                  <AppHeaderNavigation
+                    items={[{ href: "/dashboard", label: "Dashboard" }, { href: "/docs", label: "Docs" }]}
+                    language={<div className="ocv-seg ocv-topbar__language"><button className="ocv-seg__option">PL</button><button className="ocv-seg__option">EN</button></div>}
+                    theme={<button className="ocv-icon-btn" aria-label="Theme">☼</button>}
+                    help={<GuideCatalog icon scope="dashboard" />}
+                    account={<button className="ocv-avatar" aria-label="Account">A</button>}
+                  />
+                </div>
+              </header>
+            </PathnameContext.Provider>
+          ) : <header className="app-header">
             <div className="app-shell app-header__inner">
               <a href="/">OpenCiVera</a>
+              {!query.has("onboarding") && <GuideCatalog icon scope={editorRoute ? "editor" : "dashboard"} />}
               <nav>
                 <a href="/dashboard">Dashboard</a> <a href="/master-resume">Master Resume</a>
               </nav>
             </div>
-          </header>
+          </header>}
           <main className="app-shell app-main">
             {query.has("hub") ? (
               <div style={{ width: 300 }}><ResumePreviewFrame resume={sample} locale="en" /></div>
@@ -164,7 +183,7 @@ fetch(query.has("pl") ? "/fixture-i18n.json?locale=pl" : "/fixture-i18n.json")
               <main className="container pb-8 public-resume-route cv-domain-page">
                 <BasicResumeDocument resume={sample} locale="en" mode="public" status="public" />
               </main>
-            ) : query.has("editor") ? (
+            ) : editorRoute ? (
               <EditorCanvasClient
                 draftPdfEnabled={false}
                 onboarding={query.has("onboarding") ? {

@@ -77,6 +77,7 @@ const dependencies = {
     StatusToast: () => null,
     useStatusToast: () => ({ toast: null, showToast() {}, closeToast() {} }),
   },
+  "../components/guide-catalog": { default: () => null, useGuideRequest() {} },
   "../components/PublishSavedVersionModal": () => null,
   "../components/PublicationLanguageFields": { default: () => null, validatePublicationLanguages: () => null },
   "../components/resume-renderer/A4Sheet": { A4Sheet: ({ children }) => createElement("div", { "data-testid": "a4-sheet" }, children) },

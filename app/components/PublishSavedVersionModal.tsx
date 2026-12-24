@@ -27,6 +27,7 @@ type Props = {
   languageOptions: LanguageMetadata[];
   indexingEnabled: boolean;
   startWalkthrough?: boolean;
+  walkthroughsEnabled?: boolean;
   onClose: () => void;
   onPublish: (payload: {
     preset: ResumePresetRow;
@@ -43,6 +44,7 @@ export default function PublishSavedVersionModal({
   languageOptions,
   indexingEnabled,
   startWalkthrough = false,
+  walkthroughsEnabled = true,
   onClose,
   onPublish,
 }: Props) {
@@ -76,6 +78,8 @@ export default function PublishSavedVersionModal({
       closeLabel={labels.close_aria}
       footer={
         <>
+          {walkthroughsEnabled && !draft.preset.onboarding_test_run_id && <Button size="small" disabled={showWalkthrough || isSubmitting}
+            onClick={() => setShowWalkthrough(true)}>{dictionary.walkthroughs.catalog.help}</Button>}
           <Button onClick={onClose}>{labels.cancel}</Button>
           <Button variant="primary" busy={isSubmitting} disabled={showWalkthrough} data-walkthrough="publish-confirm" onClick={() => void submit()}>
             {isSubmitting ? labels.publishing : labels.publish}

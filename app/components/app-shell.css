@@ -258,6 +258,18 @@
   }
 }
 
+/* Keep the help icon and all touch targets at 320px without clipping the header. */
+@media (max-width: 640px) {
+  .ocv-topbar__inner:has(.ocv-topbar__end--with-help) {
+    width: min(calc(100% - 12px), max(308px, calc(100% - var(--layout-gutter) - var(--layout-gutter))));
+    gap: 4px;
+  }
+
+  .ocv-topbar__end--with-help {
+    gap: 2px;
+  }
+}
+
 /* ---------- Page frame ---------- */
 
 /* The dotted floor of the landing scene, laid flat behind the top of every page.

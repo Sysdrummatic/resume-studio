@@ -7,6 +7,7 @@ import { Button } from "./design-system/primitives";
 import { formatAppMessage } from "../i18n/locale";
 import type { WalkthroughStepCopy } from "../i18n/types";
 import "./product-walkthrough.css";
+import { CANCEL_GUIDE_EVENT } from "./guide-catalog";
 
 export function walkthroughStep(anchor: string, copy: WalkthroughStepCopy): Step {
   return {
@@ -74,7 +75,11 @@ export default function ProductWalkthrough({ steps, onEnd, inDialog = false }: {
       onEnd();
     }
     window.addEventListener("keydown", handleKey, true);
-    return () => window.removeEventListener("keydown", handleKey, true);
+    window.addEventListener(CANCEL_GUIDE_EVENT, onEnd);
+    return () => {
+      window.removeEventListener("keydown", handleKey, true);
+      window.removeEventListener(CANCEL_GUIDE_EVENT, onEnd);
+    };
   }, [onEnd]);
 
   return (
@@ -102,7 +107,8 @@ export default function ProductWalkthrough({ steps, onEnd, inDialog = false }: {
             spotlightPadding: 5,
             spotlightRadius: 8,
             width: "min(360px, calc(100vw - 32px))",
-            zIndex: 110,
+            // The mobile editor drawer is above the sticky header (z-index 1400).
+            zIndex: inDialog ? 110 : 2000,
           }}
           onEvent={({ type }) => {
             if (type === EVENTS.TOUR_END) onEnd();

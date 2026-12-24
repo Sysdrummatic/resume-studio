@@ -58,3 +58,124 @@ walkthroughs:
     save_public:
       title: Review before updating the link
       text: Update LiveCV replaces the content under the existing public link. End the guide and confirm only when you want visitors to see your changes.
+  catalog:
+    help: Help and interactive guides
+    all: All interactive guides
+    close: Close guides
+    editor: Experience Base
+    dashboard: LiveCVs and sharing
+  create:
+    launch: How to create a tailored LiveCV
+    missing:
+      title: Start with the Experience Base
+      text: Fill in and save your Experience Base first. Come back here to create a private LiveCV from selected entries.
+    name:
+      title: Name the new LiveCV
+      text: Use a title that helps you distinguish applications, for example Backend Engineer. This is a private version until you publish it.
+    summary:
+      title: Choose one professional profile
+      text: Pick the summary relevant to the position. The version requires exactly one professional summary.
+    entries:
+      title: Choose relevant entries
+      text: Include the experience, education, courses and skills that support the role. Unselected entries stay in your private Experience Base.
+    style:
+      title: Choose its appearance
+      text: Select a template, color and column layout. The same Experience Base can be used for many tailored CVs.
+    save:
+      title: Save a private LiveCV
+      text: Finish the guide, make your selections and create the version yourself. Select it in the library to review the preview before publishing.
+  update:
+    launch: How to update a published LiveCV
+    missing:
+      title: Select a published LiveCV
+      text: Choose the published version you want to update, then restart this guide. A private version must be published before its public link can be updated.
+    entries:
+      title: Review the selected content
+      text: Changes to the Experience Base alone do not update a public snapshot. Review which entries are selected for this LiveCV.
+    languages:
+      title: Review publication languages
+      text: Choose the languages and default locale you want visitors to see under the existing link.
+    confirm:
+      title: Update the existing link explicitly
+      text: Finish the guide and verify your preview and choices. Update LiveCV replaces the published snapshot under the same URL. It does not publish on its own.
+  share:
+    launch: How to share and download a LiveCV
+    missing:
+      title: Select a published LiveCV to share
+      text: A private draft is not a public link. Publish the chosen version first, then restart this guide to copy or download it.
+    link:
+      title: Copy the public link
+      text: Copy the link for this published version and send it to the intended recipient. Anyone with the link can open it.
+    preview:
+      title: Open and verify the LiveCV
+      text: Open the CV and check the language and public content. The dashboard preview can reflect current selections while the link uses the last published snapshot.
+    exports:
+      title: Download the published version
+      text: The settings menu offers PDF and text exports. Open the published LiveCV for PDF and the ATS Ready menu (CVasCode, TXT and YAML). The download uses published content.
+  lifecycle:
+    launch: How to manage a public LiveCV link
+    missing:
+      title: Select a LiveCV first
+      text: Create or select an ordinary LiveCV from the library, then run this guide again.
+    state:
+      title: Check published or private status
+      text: Published means the link is accessible. Private means it is not publicly available. Search indexing and link visibility are different things.
+    menu:
+      title: Withdraw publication when necessary
+      text: Open the version settings and choose Unpublish to revoke public access. It does not delete your private version. Do this yourself after the guide only if intended.
+    restore:
+      title: Republish the same version
+      text: Select the private version and choose Publish again. Its existing link can be restored. Review the content and languages before confirming.
+  library:
+    launch: How to manage the LiveCV library
+    empty:
+      title: Your LiveCV library is empty
+      text: Create a private LiveCV from your Experience Base first. You can then organize, preview and manage versions here.
+    filters:
+      title: Find the right version
+      text: Search by title and filter all, public or private versions. Filters do not change your saved CVs.
+    preview:
+      title: Select and inspect a LiveCV
+      text: Select a version to view its actions and current selected content. Removing a filter restores a hidden selection unless you choose another.
+    delete:
+      title: Manage a version safely
+      text: The settings menu offers editing, publication and deletion. Deletion requires confirmation and is separate from unpublishing. No version is deleted by the guide.
+  import:
+    launch: How to import an existing CV
+    file:
+      title: Choose your CV file
+      text: Use the import button for PDF, DOCX, YAML or TXT. Finish this guide before uploading your own document.
+    review:
+      title: Review the extracted information
+      text: After upload, inspect the import review, select only relevant entries, correct mistakes, and confirm the additive import into the form. Nothing is published.
+    save:
+      title: Review and save the Experience Base
+      text: Check the result in the form and preview. Save the Experience Base explicitly; imported content is not automatically public.
+  languages:
+    launch: How to add a CV language
+    add:
+      title: Open language management
+      text: Use + Language to add a two-letter code, name and short label, or change the default language. App language and CV language are independent.
+    translate:
+      title: Fill the translated content
+      text: Switch to the new language tab and complete the translation. Inspect the entries before saving.
+    parity:
+      title: Keep language versions aligned
+      text: Adding or removing entries in the form affects matching language versions. For manual YAML changes use Match when the structures differ, and review any removal warning.
+    save:
+      title: Save before publishing languages
+      text: After finishing, save the Experience Base. Choose the languages that should be public separately in the publication dialog.
+  history:
+    launch: How to recover an earlier Experience Base
+    list:
+      title: Find the revision history
+      text: Each confirmed save creates a revision for the selected language. A local unsaved draft is stored only in this browser.
+    preview:
+      title: Inspect an earlier revision
+      text: Preview an earlier saved revision before restoring it. The preview itself does not change the current document.
+    restore:
+      title: Restore only when you are ready
+      text: Finish the guide and restore the chosen revision yourself if desired. This replaces current Experience Base content for the selected language; published links do not automatically change.
+    empty:
+      title: No earlier revision to restore
+      text: Save the Experience Base to create history. If a local draft exists you can restore or discard it separately; discarding loses unsaved edits.

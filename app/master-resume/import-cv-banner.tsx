@@ -36,6 +36,7 @@ export default function ImportCvBanner({ isBusy, compact = false, onFileSelected
       <button
         type="button"
         className={compact ? "ocv-btn ocv-btn--small" : "ocv-btn"}
+        data-walkthrough="experience-import"
         onClick={() => inputRef.current?.click()}
         disabled={isBusy}
       >

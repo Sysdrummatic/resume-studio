@@ -22,6 +22,7 @@ type Props = {
   /** Language switch, shown before the theme switch (mockup order). */
   language?: ReactNode;
   theme?: ReactNode;
+  help?: ReactNode;
   forceInlineItems?: boolean;
 };
 
@@ -91,7 +92,7 @@ function MenuIcon() {
   );
 }
 
-export default function AppHeaderNavigation({ account, items, language = null, theme = null, forceInlineItems = false }: Props) {
+export default function AppHeaderNavigation({ account, items, language = null, theme = null, help = null, forceInlineItems = false }: Props) {
   const { dictionary } = useAppI18n();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -239,10 +240,11 @@ export default function AppHeaderNavigation({ account, items, language = null, t
 
   // Page links lead; guest sign-in/sign-up actions close the row, where the account menu sits when signed in.
   return (
-    <div className="ocv-topbar__end">
+    <div className={`ocv-topbar__end${help ? " ocv-topbar__end--with-help" : ""}`}>
       {forceInlineItems ? null : inlineNavigation}
       {language}
       {theme}
+      {help}
       {forceInlineItems ? inlineNavigation : null}
       {navigationMenu}
       {account}

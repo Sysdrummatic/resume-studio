@@ -165,6 +165,15 @@ export type AppDictionary = {
     title: string;
     description: string;
     controls: { back: string; next: string; last: string; skip: string; progress: string };
+    catalog: { help: string; all: string; close: string; editor: string; dashboard: string };
+    create: { launch: string; missing: WalkthroughStepCopy; name: WalkthroughStepCopy; summary: WalkthroughStepCopy; entries: WalkthroughStepCopy; style: WalkthroughStepCopy; save: WalkthroughStepCopy };
+    update: { launch: string; missing: WalkthroughStepCopy; entries: WalkthroughStepCopy; languages: WalkthroughStepCopy; confirm: WalkthroughStepCopy };
+    share: { launch: string; missing: WalkthroughStepCopy; link: WalkthroughStepCopy; exports: WalkthroughStepCopy; preview: WalkthroughStepCopy };
+    lifecycle: { launch: string; missing: WalkthroughStepCopy; state: WalkthroughStepCopy; menu: WalkthroughStepCopy; restore: WalkthroughStepCopy };
+    library: { launch: string; empty: WalkthroughStepCopy; filters: WalkthroughStepCopy; preview: WalkthroughStepCopy; delete: WalkthroughStepCopy };
+    import: { launch: string; file: WalkthroughStepCopy; review: WalkthroughStepCopy; save: WalkthroughStepCopy };
+    languages: { launch: string; add: WalkthroughStepCopy; translate: WalkthroughStepCopy; parity: WalkthroughStepCopy; save: WalkthroughStepCopy };
+    history: { launch: string; list: WalkthroughStepCopy; preview: WalkthroughStepCopy; restore: WalkthroughStepCopy; empty: WalkthroughStepCopy };
     experience: {
       launch: string;
       language: WalkthroughStepCopy;
