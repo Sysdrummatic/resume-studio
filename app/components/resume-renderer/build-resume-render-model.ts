@@ -1,4 +1,4 @@
-import type { ResumeLocale, ResumeDocument } from "../../lib/resume-schema";
+import type { ResumeLocale, ResumeDocument, ResumePreviewLabels } from "../../lib/resume-schema";
 import { getDefaultSummary, getPreviewLabels, normalizeLocale } from "../../lib/resume-schema";
 import type { ResumeLanguageOption } from "../resume-language-switcher";
 
@@ -9,18 +9,8 @@ export type ResumeRenderMode = "public" | "editor" | "preview" | "pdf";
 export type ResumeTemplateId = typeof DEFAULT_TEMPLATE_ID;
 export type ResumeThemeId = typeof DEFAULT_THEME_ID;
 
-export type ResumeRendererLabels = {
+export type ResumeRendererLabels = ResumePreviewLabels & {
   languageSwitcher: string;
-  summary: string;
-  experience: string;
-  education: string;
-  courses: string;
-  personalInfo: string;
-  skills: string;
-  techStack: string;
-  languages: string;
-  interests: string;
-  qrCodes: string;
   qrCodeAlt: string;
   publicBadge: string;
   draftBadge: string;
@@ -62,19 +52,7 @@ export type ResumeRenderConfig = {
   chrome: ResumeRenderChrome;
 };
 
-const DEFAULT_RENDERER_LABELS: ResumeRendererLabels = {
-  languageSwitcher: "LiveCV language",
-  summary: "Summary",
-  experience: "Experience",
-  education: "Education",
-  courses: "Courses",
-  personalInfo: "Personal Info",
-  skills: "Skills",
-  techStack: "Tech stack",
-  languages: "Languages",
-  interests: "Interests",
-  qrCodes: "QR codes",
-  qrCodeAlt: "QR code linking to",
+const DEFAULT_RENDERER_LABELS: Omit<ResumeRendererLabels, keyof ResumePreviewLabels | "languageSwitcher" | "qrCodeAlt"> = {
   publicBadge: "Public",
   draftBadge: "Draft",
   aiGeneratedBadge: "AI generated",
@@ -114,16 +92,7 @@ export function buildResumeRendererLabels(
   return {
     ...DEFAULT_RENDERER_LABELS,
     languageSwitcher: normalizeLocale(locale) === "pl" ? "Język LiveCV" : "LiveCV language",
-    summary: previewLabels.summary,
-    experience: previewLabels.experience,
-    education: previewLabels.education,
-    courses: previewLabels.courses,
-    personalInfo: previewLabels.personalInfo,
-    skills: previewLabels.skills,
-    techStack: previewLabels.techStack,
-    languages: previewLabels.languages,
-    interests: previewLabels.interests,
-    qrCodes: previewLabels.qrCodes,
+    ...previewLabels,
     qrCodeAlt: normalizeLocale(locale) === "pl" ? "Kod QR prowadzący do" : "QR code linking to",
     ...sanitizedOverrides,
   };

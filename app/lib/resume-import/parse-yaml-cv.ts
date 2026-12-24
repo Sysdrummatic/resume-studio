@@ -58,14 +58,18 @@ function looksLikeJsonResume(source: Record<string, unknown>): boolean {
   return asObject(source.basics) !== null || Array.isArray(source.work);
 }
 
+function formatPeriod(start: string, end: string): string {
+  return [start, end || (start ? "Present" : "")].filter(Boolean).join(" – ");
+}
+
 function mapJsonResumeWork(items: unknown[]): ResumeExperience[] {
   return items.map((item) => {
     const row = asObject(item) ?? {};
     const start = pickText(row, ["startDate"]);
-    const end = pickText(row, ["endDate"]) || (start ? "Present" : "");
+    const end = pickText(row, ["endDate"]);
     const highlights = asArray(row.highlights).map(asText).filter(Boolean);
     return {
-      period: [start, end].filter(Boolean).join(" – "),
+      period: formatPeriod(start, end),
       company: pickText(row, ["name", "company"]),
       role: pickText(row, ["position", "title", "role"]),
       highlights: highlights.length > 0 ? highlights : [pickText(row, ["summary"])].filter(Boolean),
@@ -77,11 +81,11 @@ function mapJsonResumeEducation(items: unknown[]): ResumeEducation[] {
   return items.map((item) => {
     const row = asObject(item) ?? {};
     const start = pickText(row, ["startDate"]);
-    const end = pickText(row, ["endDate"]) || (start ? "Present" : "");
+    const end = pickText(row, ["endDate"]);
     const degree = [pickText(row, ["studyType"]), pickText(row, ["area"])].filter(Boolean).join(" ");
     const score = pickText(row, ["score"]);
     return {
-      period: [start, end].filter(Boolean).join(" – "),
+      period: formatPeriod(start, end),
       school: pickText(row, ["institution", "school"]),
       degree,
       detail: score ? `Score: ${score}` : "",
@@ -209,10 +213,10 @@ function mapGenericExperience(items: unknown[]): ResumeExperience[] {
   return items.map((item) => {
     const row = asObject(item) ?? {};
     const start = asText(findKeyCaseInsensitive(row, ["start", "start_date", "from"]));
-    const end = asText(findKeyCaseInsensitive(row, ["end", "end_date", "to"])) || (start ? "Present" : "");
+    const end = asText(findKeyCaseInsensitive(row, ["end", "end_date", "to"]));
     const highlights = asArray(findKeyCaseInsensitive(row, ["highlights", "achievements", "bullets"])).map(asText).filter(Boolean);
     return {
-      period: [start, end].filter(Boolean).join(" – "),
+      period: formatPeriod(start, end),
       company: asText(findKeyCaseInsensitive(row, ["company", "employer", "organization"])),
       role: asText(findKeyCaseInsensitive(row, ["role", "title", "position"])),
       highlights,
@@ -224,9 +228,9 @@ function mapGenericEducation(items: unknown[]): ResumeEducation[] {
   return items.map((item) => {
     const row = asObject(item) ?? {};
     const start = asText(findKeyCaseInsensitive(row, ["start", "start_date", "from"]));
-    const end = asText(findKeyCaseInsensitive(row, ["end", "end_date", "to"])) || (start ? "Present" : "");
+    const end = asText(findKeyCaseInsensitive(row, ["end", "end_date", "to"]));
     return {
-      period: [start, end].filter(Boolean).join(" – "),
+      period: formatPeriod(start, end),
       school: asText(findKeyCaseInsensitive(row, ["school", "institution", "university"])),
       degree: asText(findKeyCaseInsensitive(row, ["degree", "field", "study"])),
       detail: asText(findKeyCaseInsensitive(row, ["detail", "notes"])),
