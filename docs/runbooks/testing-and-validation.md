@@ -99,6 +99,62 @@ Preserve existing development servers. Reuse an appropriate server or create an
 isolated test instance; do not stop the user's process merely to free a port/lock.
 Use test data for publication checks.
 
+### End-to-end CV lifecycle (local Supabase)
+
+Unlike the isolated dashboard/CV visual tests, `npm run test:e2e` launches the
+production Next.js build and real Chromium against a **disposable local
+Supabase CLI stack**. The first suite follows signup, sign-in, onboarding,
+reviewed YAML import, Experience Base editing, private version creation and
+style selection, anonymous published LiveCV, publication lifecycle, four
+exports and cross-account access control. UI interactions use the actual app;
+language creation, snapshot updates/withdrawal and download checks use its
+real HTTP endpoints. The service role only provisions/confirms synthetic test
+accounts and deletes them afterward. Email delivery and OTP verification are
+not tested by this suite. There are no mocked app API responses.
+
+CI runs the `end-to-end` job for PRs targeting master/main and on their pushes.
+It uses the same pinned Supabase CLI as `database-security`, its own runner,
+a production build with a reserved `.example` canonical origin and a fresh
+local stack. It uploads synthetic screenshots, traces and Next logs on failure
+for three days. A failed stage reports its scenario ID. The normal `npm test`
+only runs the environment guard and skips the live lifecycle; `npm run test:e2e`
+requires the environment and fails instead of silently skipping.
+
+For a **fresh disposable checkout** on a machine with Docker, Node 22 and
+Supabase CLI 2.105.0, use Bash (do not run this against a developer's existing
+Supabase project or with real user data):
+
+```bash
+npm ci
+npx playwright install chromium --only-shell
+supabase start
+set -a
+eval "$(supabase status -o env \
+  --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
+  --override-name auth.anon_key=NEXT_PUBLIC_SUPABASE_ANON_KEY \
+  --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY)"
+set +a
+export NEXT_PUBLIC_APP_BASE_URL=https://opencivera.example
+export NEXT_PUBLIC_APP_ENV=e2e
+npm run build
+npm run test:e2e
+supabase stop --no-backup
+```
+
+The suite refuses any Supabase URL other than `http://127.0.0.1:54321`, a
+production environment/canonical origin, or missing keys. Port 3000 must be
+free; it refuses to attach to an existing app instead of stopping it. Test
+accounts and content are fictional. Do not copy production keys even onto a
+local machine. The browser has separate owner, anonymous mobile and outsider
+contexts; the test asserts snapshots are filtered and the private data survives
+negative cross-account requests. Treat local test artifacts as short-lived
+because they contain synthetic session information.
+
+Follow-up coverage: mail link/OTP delivery, history and rollback, Joyride tours
+once their PR lands, fault injection/retry, and a broader PL/EN UI, theme,
+viewport and browser matrix. A mobile viewport is not a physical handset test.
+Production monitoring remains read-only and separate from E2E.
+
 ### Landing animation
 
 With the application running, execute `node scripts/qa/landing-animation.mjs`.
