@@ -6,11 +6,10 @@ import { LIVE_URL } from "./scene-cv";
 
 /* a computer can enlarge its window; a phone in landscape already has its own layout */
 const SHORT_SCREEN_QUERY = "(max-height: 560px) and (pointer: fine)";
-const LINES = 10;
 
 type Props = {
   copy: { title: string; text: string; action: string };
-  name: string;
+  locale: string;
   /** the visitor chose the simplified version over enlarging the window */
   onSimplify: () => void;
 };
@@ -19,7 +18,7 @@ type Props = {
  * Full screen over the landing while the window is too short for the story. It opens and closes
  * with the window height; once dismissed (button or Esc) it stays closed until the page reloads.
  */
-export default function ShortWindowScreen({ copy, name, onSimplify }: Props) {
+export default function ShortWindowScreen({ copy, locale, onSimplify }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const dismissed = useRef(false);
 
@@ -63,12 +62,7 @@ export default function ShortWindowScreen({ copy, name, onSimplify }: Props) {
             <span>{LIVE_URL}</span>
           </div>
           <div className={styles.shortScreenView}>
-            <div className={`ocv-paper ${styles.shortScreenSheet}`}>
-              <b>{name}</b>
-              {Array.from({ length: LINES }, (_, index) => (
-                <span key={index} />
-              ))}
-            </div>
+            <div className={styles.shortScreenSheet} data-locale={locale} />
           </div>
         </div>
         <div className={styles.shortScreenMeasure}>

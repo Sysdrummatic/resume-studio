@@ -7,7 +7,7 @@ register("./helpers/ts-extension-resolve.mjs", import.meta.url);
 const model = await import("../app/components/landing/scene-model.ts");
 const { buildSceneCv, versionSections, LIVE_URL, versionPath } = await import("../app/components/landing/scene-cv.ts");
 const {
-  STAGE_IDS, STAGE_COUNT, AT, buildScene, buildLabels, samplePose, applyMotion, viewAt, toScreen,
+  STAGE_IDS, STAGE_COUNT, AT, buildScene, samplePose, applyMotion, viewAt, toScreen,
   worldMatrix, follow, FOLLOW, BROWSER, paceAt, entryCount, pickedEntries, placeBrowserFrame,
 } = model;
 
@@ -70,7 +70,6 @@ test("phones get a lighter base and no 3D tiles; the desktop keeps the mockup's 
     assert.equal(scene.cards.length, entryCount(lite));
     assert.equal(scene.picks.length, pickedEntries(lite).length);
     assert.equal(scene.tiles.length, lite ? 0 : 11);
-    for (const label of buildLabels(lite)) assert.ok(scene[label.on[0]][label.on[1]], label.key);
   }
 });
 
@@ -111,15 +110,23 @@ test("the browser window traces round the hero in LiveCV? and once round the bui
   assert.equal(at(AT.go), "once", "the window is drawn round the published LiveCV and stays (#331)");
 });
 
-test("no two resting sheets share a shape (#331)", () => {
-  const scene = buildScene(false, false, 11);
-  const shapes = [...scene.cards, ...scene.sheets, ...scene.snaps].map((thing) => {
-    const { top, bottom, twist } = model.restShape(thing);
-    return `${top.toFixed(2)}|${bottom.toFixed(2)}|${twist.toFixed(2)}`;
-  });
-  assert.equal(new Set(shapes).size, shapes.length);
-  const tops = scene.cards.map((card) => Math.sign(model.restShape(card).top));
-  assert.ok(tops.includes(1) && tops.includes(-1), "margins curl both ways");
+test("versions enlarge only the centre page, history returns to its original scale, strips stay level", () => {
+  for (const lite of [true, false]) {
+    const scene = buildScene(lite, lite, 6);
+    for (const sheet of scene.sheets) {
+      samplePose(sheet, AT.versions);
+      const scale = sheet.index === 0 ? 1.5 : 1;
+      assert.deepEqual(sheet.pose.size.slice(0, 2), model.PAPER.slice(0, 2).map(v => v * scale));
+    }
+    samplePose(scene.sheets[0], AT.history);
+    assert.deepEqual(scene.sheets[0].pose.size, model.PAPER);
+    for (const strip of scene.picks) {
+      for (let t = AT.pick; t <= AT.ready; t += 0.02) {
+        samplePose(strip, t);
+        assert.deepEqual(strip.pose.rotation, [0, 0, 0]);
+      }
+    }
+  }
 });
 
 test("a sheet in a whole browser window is pressed flat and gets its shape back after (#331)", () => {
@@ -130,12 +137,10 @@ test("a sheet in a whole browser window is pressed flat and gets its shape back 
   assert.ok(model.pressFramed(scene, AT.ready, 1, 1 / 60), "still pressing");
   for (let frame = 0; frame < 120; frame++) model.pressFramed(scene, AT.ready, 1, 1 / 60);
   assert.equal(live.flat, 1);
-  assert.deepEqual(Object.values(model.paperBend(live)).map(Math.abs), [0, 0, 0]);
   assert.deepEqual(model.airSway(live).map(Math.abs), [0, 0, 0]);
   assert.equal(model.pressFramed(scene, AT.ready, 1, 1 / 60), false, "settled");
   model.pressFramed(scene, AT.ready, 0, 0);
   assert.equal(live.flat, 0, "a still frame jumps back");
-  assert.notEqual(model.paperBend(live).top, 0);
   /* in LiveCV? the hero file is the one pressed; the LiveCV keeps its shape */
   model.pressFramed(scene, AT.livecv, 1, 0);
   assert.equal(scene.cards[3].flat, 1);
@@ -221,6 +226,27 @@ test("dragged CVs turn gently toward the pointer and come back when let go", () 
   assert.ok(Math.abs(far.rotation[1] + 0.2) <= 0.5 && Math.abs(far.rotation[0] - 0.1) <= 0.5, "gently: never more than a small turn");
   assert.equal(model.tugToward(1, false, 0), 0, "a still frame lets go at once");
   assert.ok(model.tugToward(0, true, 1 / 60) > 0 && model.tugToward(0, true, 1 / 60) < 1, "eases in");
+});
+
+test("phone cards follow the timeline without idle drift or orbit in either orientation", () => {
+  for (const narrow of [false, true]) {
+    const { cards } = buildScene(narrow, true, 6);
+    for (const progress of [AT.start, 0.5, AT.livecv, 1.5]) {
+      for (const card of cards) {
+        const poseAtTime = (time) => {
+          samplePose(card, progress);
+          applyMotion(card, 1 / 60, { time, intro: 1, progress, orbitFlow: 1 });
+          return [...card.pose.position, ...card.pose.rotation];
+        };
+        assert.deepEqual(poseAtTime(0), poseAtTime(10), `${card.key} at ${progress}`);
+      }
+    }
+    const desktop = buildScene(narrow, false, 6).cards[0];
+    samplePose(desktop, AT.start);
+    assert.ok(desktop.pose.drift > 0);
+    samplePose(desktop, AT.livecv);
+    assert.ok(desktop.pose.orbit > 0);
+  }
 });
 
 test("the opening vortex starts tight and opens into the hovering files", () => {
@@ -315,6 +341,45 @@ test("some transitions are slower: the base building up, the picks going into th
   assert.ok(follow(0, 1, 1 / 60, FOLLOW * 0.55) < follow(0, 1, 1 / 60), "a slower pace closes less of the way per frame");
 });
 
+test("phone selection and assembly finish in about 2 and 2.5 seconds in both directions", () => {
+  for (const [from, to, seconds] of [
+    [AT.base, AT.pick, 2], [AT.pick, AT.base, 2],
+    [AT.pick, AT.ready, 2.5], [AT.ready, AT.pick, 2.5],
+  ]) {
+    for (const hz of [30, 60, 120]) {
+      let p = from;
+      let frames = 0;
+      while (p !== to && frames < 6 * hz) {
+        const next = follow(p, to, 1 / hz, FOLLOW * paceAt(p, to, true));
+        assert.ok(Math.abs(to - next) < Math.abs(to - p), "always approaches the target");
+        p = next;
+        frames++;
+      }
+      assert.equal(p, to);
+      assert.ok(Math.abs(frames / hz - seconds) < 0.15, `${from} → ${to} at ${hz} Hz took ${frames / hz}s`);
+    }
+  }
+  for (const [position, target] of [[AT.start, AT.livecv], [AT.base, AT.history], [AT.ready, AT.versions]]) {
+    assert.equal(paceAt(position, target, true), paceAt(position, target), "other segments and long flings keep their pace");
+  }
+});
+
+test("phone captions hand over at the midpoint without lingering on a blank frame", () => {
+  for (const stage of [AT.base, AT.pick]) {
+    for (let i = 0; i <= 100; i++) {
+      const progress = stage + i / 100;
+      const outgoing = model.captionOpacity(progress, stage, true);
+      const incoming = model.captionOpacity(progress, stage + 1, true);
+      assert.ok(!outgoing || !incoming, "titles do not overlap");
+      if (i !== 50) assert.ok(Math.max(outgoing, incoming) > 0);
+      if (Math.abs(i - 50) >= 3) assert.ok(Math.max(outgoing, incoming) > 0.1);
+    }
+  }
+  assert.equal(model.captionOpacity(AT.base + 0.45, AT.base, false), 0);
+  assert.equal(model.captionOpacity(AT.start, AT.start, true), 1);
+  assert.equal(model.captionOpacity(AT.start + 0.45, AT.start, true), 0);
+});
+
 test("the first strip gives way to its printed row while the last strip is still visible", () => {
   const scene = buildScene(false, false, 11);
   const pick = scene.picks[0];
@@ -392,14 +457,11 @@ test("inertia follows travel, settles after braking and resets for a still frame
       sheet.pose.position[2] += 1 / fps;
       model.feelAir(sheet, 1 / fps);
     }
-    const moving = model.paperBend(sheet);
-    assert.ok(moving.twist < 0);
-    assert.notEqual(moving.top, moving.bottom);
+    assert.ok(model.airSway(sheet)[1] > 0);
     model.feelAir(sheet, 1 / fps);
-    const rest = model.restShape(sheet).twist;
-    assert.ok(Math.abs(model.paperBend(sheet).twist - rest) > 0.01, "trails the stop");
+    assert.ok(model.airSway(sheet)[1] > 0.01, "trails the stop");
     for (let frame = 0; frame < fps * 3; frame++) model.feelAir(sheet, 1 / fps);
-    assert.ok(Math.abs(model.paperBend(sheet).twist - rest) < 0.001);
+    assert.ok(Math.abs(model.airSway(sheet)[1]) < 0.001);
     sheet.pose.position[1] += 2;
     model.feelAir(sheet, 1 / fps);
     model.feelAir(sheet, 0);

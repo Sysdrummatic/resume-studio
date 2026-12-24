@@ -19,14 +19,15 @@ import {
   type View,
 } from "./scene-model";
 import { BASE, DEPTH_OF, FACES, K, SceneBox } from "./scene-faces";
+import { CvFace, DocFace } from "./scene-print-template";
 import type { SceneCv } from "./scene-cv";
+import { REDUCED_QUERY } from "./media-queries";
 import styles from "../../landing.module.css";
 
 /* The sheets of the start page in a small scene of their own (the mockup's "sheets in the air"). */
 const COUNT = 10;
 const EYE: Vec3 = [0, 0.6, 12.5];
 const DIM = 0.62;
-const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 
 function makeSheets(withCv: boolean): Thing[] {
   return Array.from({ length: COUNT }, (_, i) => ({
@@ -145,7 +146,11 @@ export default function FloatingSheets({ cv }: { cv: SceneCv | null }) {
       <div className={styles.ambientLens} data-lens>
         <div className={styles.world} data-world>
           {sheets.map((sheet) => (
-            <SceneBox key={sheet.key} thing={sheet} cv={cv ?? undefined} />
+            <SceneBox
+              key={sheet.key}
+              thing={sheet}
+              loginFace={cv && sheet.face === "fe" ? <CvFace cv={cv} version="fe" /> : <DocFace />}
+            />
           ))}
         </div>
       </div>

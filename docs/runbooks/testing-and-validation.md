@@ -122,15 +122,72 @@ It checks the current CSS 3D landing (the old homepage iframe and
   4s), drifts again after, and gives way to a finger scroll.
 - On a short computer window Escape and the screen's button both lead to the simplified
   version.
+- With the scene chunk blocked or slow, each stage still shows its text and signup works;
+  a late scene takes over on the same stage.
 - CTAs and the sample link keep their routes, `/login` renders, no runtime errors.
-- Screenshots of stages 0, 4 and 8 on desktop and phone, PL/EN, light/dark, for
+- Screenshots of stages 0, 1, 4, 6 and 8 on desktop and phone, PL/EN, light/dark, for
   comparing frames before and after a change.
 
 Motion quality itself still needs a look in a real browser. These are local checks,
 not Supabase integration or production validation.
 
+#### Mobile animation performance (#334)
+
+Run `node scripts/qa/landing-performance.mjs` with `QA_BASE_URL` pointing to a
+production build. The default is `http://localhost:3000`. Use the same browser,
+viewport and CPU settings on both revisions. The script uses Chromium at 360 × 800
+CSS pixels, DPR 3, Polish, dark theme and touch input. Set `QA_BROWSER_PATH` to a
+Chromium-based executable such as Brave and `QA_CPU_RATE=2` for a separate run at
+half CPU speed. Run each comparison without other browser tests in parallel.
+
+The script checks that the opening scene has no looping background particles.
+On the phone, Start and LiveCV? must stop requesting frames after settling.
+The LiveCV? window draws once and stays visible. Check that the paper uses
+one surface on both devices. Orbiting tiles mount on desktop and disappear
+when resizing back to a phone.
+During each Start ↔ LiveCV? transition the browser checks for repeated
+`inert` writes. Only the settled caption accepts focus, and hidden captions
+have no active transform.
+It reports the 95th percentile of intervals between frame callbacks,
+gaps over 50 ms, style recalculation time and main-thread time per second for
+four Start ↔ LiveCV? transitions. These timings depend on the machine. Only the
+carousel should request frames once the phone's Features scene settles. Enabling
+reduced motion should stop both loops, and disabling it should restore the
+carousel and navigation. The script fails if these behaviors regress.
+
+For device sign-off, repeat in Brave on a Moto G42. Compare touch scroll, quick
+reversals, the last-to-first jump and 30 seconds at rest on Start, Your LiveCV
+and Features. Check orientation changes, tab backgrounding and return. Record
+the browser version and separate emulated results from device measurements.
+Compare CPU and GPU activity separately. Callback frequency alone cannot show
+how many frames reached the display or how much power the device used.
+
+Run `node scripts/qa/landing-profile.mjs` once for each production build. Use
+different `QA_SCREENSHOTS` directories. The script records all nine stages
+in Polish dark mode, aiming for the same 16 forward and reverse transitions
+at 1440×900 and 360×800 (DPR 3, touch, CPU throttled 4×). Compare the JSON
+reports alongside the images. Interval samples cover scrolling until the
+caption settles. The trace also includes screenshot and frame-reveal waits.
+GPU process tasks and raster times can overlap. They do not measure hardware
+utilization. Compare the same Chromium channel with no competing tests.
+
+#### Paper layout and navigation
+
+The landing combines `paper.svg` with checked-in transparent PNGs for CVs, strips and anonymous files.
+After changing the public sample, localized version titles, print typography or
+paper dimensions, run `node scripts/dev/landing-prints.mjs` from the repository
+root with Playwright Chromium installed. Review and commit `public/images/landing/`
+and `app/components/landing/scene-prints.module.css` together. The generator uses
+the public sample in both languages and records crop positions from the same
+render as the PNGs. The login page keeps its own live layout.
+
+Check the three versions with motion reduced, then enable motion and scrub
+forward and backward across selection and assembly. Each strip should meet the
+matching entry without clipping, double text or a jump when the page settles.
+
 Run `node scripts/qa/landing-paper.mjs` against the same app to check compact
-layouts and rapid navigation. It accepts the same `QA_BASE_URL` and
+layouts and rapid navigation. It verifies that the decorative papers have no
+live text and their PNGs decode in PL and EN. It accepts the same `QA_BASE_URL` and
 `QA_SCREENSHOTS` variables. Chromium checks the Polish dark theme at 768×800,
 800×600, 900×700, 768×1024, 820×1180, 360×640 and 320×568. It checks the paper
 against the caption and rail bounds and samples the visible paper in screenshots
@@ -141,19 +198,37 @@ rapid jumps 3 → 4 → 3, 4 → 3 → 4, 2 → 3 → 2 and 3 → 4 → 5 (zero-
 Check the paper animation manually on desktop and phone in PL and EN, in both themes.
 Scroll or use the stage buttons. Timing follows scroll progress.
 
-1. Watch Ariana Holt’s papers fan out and settle into a stack. The margins should
-   trail the motion, then settle without jitter. Check that the navigation stays clear.
+1. Watch Ariana Holt’s papers fan out and settle into a stack. Check for straight edges,
+   a bright centre and darker margins. Only the desktop pages sway. Leave Start and
+   LiveCV? idle, then scroll again to check that the scene wakes immediately.
+   Check that the navigation stays clear.
 2. Advance to Selection. Six strips should leave the stack in sequence, showing
    two roles, education, a course and two skills. The source stack stays intact.
 3. Advance to Your LiveCV. Each strip should turn into the matching printed entry
    on arrival. Check both skill columns, then reverse direction halfway through
-   the transition and check for duplicated or missing rows.
+   the transition and check for duplicated or missing rows. With motion enabled,
+   time single steps on a phone in both directions. Allow about 2 seconds for
+   Base ↔ Selection and 2.5 seconds for Selection ↔ Your LiveCV, plus any input
+   delay. Check that captions hand over without a prolonged blank or double text.
 4. With reduced motion enabled, jump between Selection and Your LiveCV. Check for
    six strips at Selection and six printed entries on the completed page.
 5. Rotate a tablet and resize across the 767/768 and 979/980 boundaries. Check
-   the fan, both actions, the six strips and the desktop count against the rail
+   the fan, both actions, the six strips and the version fan against the rail
    and text. Switch motion preferences during a transition and verify the last
    selected stage remains visible.
+
+6. Verify selection and copy on a later caption. After the window outline finishes,
+   check that red, yellow and green dots appear in order without a play triangle.
+   Reduced motion shows all three immediately. Check the enlarged central version.
+   Scroll both ways through History: the pages cascade from the oldest at the top left
+   to the current publication at the bottom right, parallel to the screen diagonal,
+   and each page has its own horizontal line, all of one length, to its dot and date
+   (no vertical line joins the dots).
+7. On a portrait phone check that the final CV fills the space between the stage
+   navigation and the heading. Scroll the footer into view and back. The signup
+   action must stay usable. On a real phone scroll until the browser toolbar
+   collapses: Scroll/Back and FAQ stay at the bottom edge, with no empty band below. Check the language links with another query parameter
+   present. Switching theme keeps the URL.
 
 ## Reporting
 

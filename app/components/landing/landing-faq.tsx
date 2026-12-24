@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, type MouseEvent } from "react";
 import type { AppDictionary } from "../../i18n/types";
+import { safeJsonLdScript } from "../../lib/jsonld";
+import { buildFaqPageJsonLd } from "../../lib/jsonld-schemas";
 import styles from "../../landing.module.css";
 
 /**
@@ -43,6 +45,10 @@ export default function LandingFaq({ faq }: { faq: AppDictionary["landing"]["faq
 
   return (
     <dialog id="faq" ref={ref} className={styles.drawer} aria-labelledby="faq-title" onClick={closeOnBackdrop}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLdScript(buildFaqPageJsonLd(faq.items)) }}
+      />
       <div className={styles.drawerInner}>
         <header className={styles.drawerHead}>
           <h2 id="faq-title">{faq.title}</h2>

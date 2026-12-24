@@ -69,7 +69,7 @@
   overflow: visible;
 }
 
-.ocv-topbar .app-brand__logo svg {
+.ocv-topbar .app-brand__logo :is(img, svg) {
   width: 48px;
   height: 48px;
   margin: -10px;
@@ -127,6 +127,9 @@
 }
 
 .ocv-topbar__language .ocv-seg__option {
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
   min-width: 32px;
   height: 30px;
   padding: 0 8px;
@@ -229,8 +232,19 @@
     height: var(--ocv-hit);
   }
 
+  /* 36px option + 3px padding + 1px border = the 44px of the buttons beside it */
   .ocv-topbar__language .ocv-seg__option {
+    position: relative;
+    min-width: 40px;
+    min-height: 0;
     height: 36px;
+  }
+
+  /* the touch target still spans the full 44px through the padding of the pill */
+  .ocv-topbar__language .ocv-seg__option::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
   }
 }
 

@@ -1,11 +1,11 @@
 import type { AppDictionary } from "../../i18n/types";
 import { BROWSER, PAPER, SHEET, STRIP, TILE_RATIO, type Thing, type Vec3 } from "./scene-model";
-import { LIVE_URL, VERSION_PICKS, versionSections, type SceneCv, type SceneCvVersionKey } from "./scene-cv";
+import { LIVE_URL, VERSION_PICKS } from "./scene-cv";
+import prints from "./scene-prints.module.css";
 import styles from "../../landing.module.css";
 
 /** px per scene unit inside the world element */
 export const K = 100;
-export const FORMATS = ["PDF", "YAML", "TXT"];
 const TILE_WIDTH = 2;
 
 /* element sizes in px; a box's transform maps them onto the size the model gives. Printed faces are
@@ -34,33 +34,33 @@ export const FACES: Array<{ name: string; normal: Vec3 }> = [
 /* the DOM for one box of the scene; all poses are written by the frame loop, never rendered */
 export function SceneBox({
   thing,
-  cv,
+  loginFace,
   feature,
-  paper = false,
+  paperLocale,
 }: {
-  paper?: boolean;
+  paperLocale?: string;
   thing: Pick<Thing, "key" | "kind" | "tone" | "index" | "face">;
-  /** absent: CV faces fall back to plain files */
-  cv?: SceneCv;
+  loginFace?: React.ReactNode;
   feature?: AppDictionary["landing"]["features"]["items"][number];
 }) {
-  if (paper && cv && ["card", "sheet", "snap", "pick"].includes(thing.kind)) {
+  if (paperLocale && ["card", "sheet", "snap", "pick"].includes(thing.kind)) {
+    const locale = paperLocale === "pl" ? "pl" : "en";
+    const assemble = thing.key === "sheet-0";
     const version = thing.face === "pf" || thing.face === "ai" ? thing.face : "fe";
+    const print = thing.face === "doc" ? "doc" : `${locale}-${assemble ? "base" : version}`;
     return (
       <div className={styles.box} data-obj={thing.key} data-kind={thing.kind} data-paper={version}>
         {thing.kind === "pick" ? (
-          <EntryStrip cv={cv} index={thing.index} />
+          <div className={prints.print} data-print={`${locale}-strips`} data-strip={VERSION_PICKS.fe.picks[thing.index]} />
         ) : (
-          <div className={styles.leaf} data-face="front" data-tear={(thing.index + (thing.kind === "card" ? 0 : 1)) % 3}>
-            <i className={styles.marginTop} />
+          <div className={styles.leaf}>
             <div className={styles.printArea}>
-              {thing.face === "doc" ? <DocFace /> : <CvFace cv={cv} version={version} assemble={thing.key === "sheet-0"} />}
+              <i className={prints.print} data-print={print} />
+              {assemble && VERSION_PICKS.fe.picks.map((id) => (
+                <i className={prints.print} key={id} data-print={`${locale}-fe`} data-entry={id} />
+              ))}
               {thing.kind === "card" ? <i className={styles.indexMark} /> : null}
-              <i className={styles.layerLight} />
-              <i className={styles.layerFog} />
             </div>
-            <i className={styles.marginFoot} />
-            <i className={styles.marginTip} />
           </div>
         )}
       </div>
@@ -70,8 +70,7 @@ export function SceneBox({
   /* thin boxes never turn their back far enough to show it: one face, half the layer memory */
   const faces = solid ? FACES : FACES.slice(0, 1);
   const front = (() => {
-    if (thing.face === "doc") return <DocFace />;
-    if (thing.face === "fe" || thing.face === "pf" || thing.face === "ai") return cv ? <CvFace cv={cv} version={thing.face} /> : <DocFace />;
+    if (loginFace) return loginFace;
     if (thing.face === "web") return <WebFace />;
     if (thing.face === "tile" && feature) return <TileFace feature={feature} />;
     return null;
@@ -99,72 +98,11 @@ export function SceneBox({
               <i className={styles.layerEdgeSel} />
             </>
           ) : null}
-          <i className={styles.layerLight} />
-          <i className={styles.layerFog} />
+          {thing.kind !== "frame" && <i className={styles.layerLight} />}
+          {thing.kind !== "frame" && <i className={styles.layerFog} />}
         </div>
       ))}
       {thing.kind === "frame" ? <i className={styles.trace} /> : null}
-    </div>
-  );
-}
-
-/* What is printed on the faces of the scene's boxes, as real DOM text (the mockup paints the same onto textures). */
-
-/** an anonymous CV file: a name bar, a subtitle and lines of grey text */
-export function DocFace() {
-  return (
-    <div className={styles.doc}>
-      <i />
-      <i />
-      {Array.from({ length: 15 }, (_, line) => (
-        <i key={line} />
-      ))}
-    </div>
-  );
-}
-
-/** The strip and its destination share the same sample entry ID. */
-function EntryStrip({ cv, index }: { cv: SceneCv; index: number }) {
-  const id = VERSION_PICKS.fe.picks[index];
-  const entry = cv.entries.find((item) => item.id === id);
-  if (!entry) return null;
-  const role = entry.type === "role";
-  return (
-    <div className={styles.strip} data-strip={id}>
-      <div>
-        <span>{role ? entry.title : cv.headings[entry.type]}</span>
-        <b>{role ? entry.org || entry.title : entry.title}</b>
-      </div>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" />
-        <path d="m7 12 3.2 3.2L17 8.5" />
-      </svg>
-    </div>
-  );
-}
-
-export function CvFace({ cv, version, assemble = false }: { cv: SceneCv; version: SceneCvVersionKey; assemble?: boolean }) {
-  return (
-    <div className={styles.cv}>
-      <span className={styles.monogram}>{cv.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("")}</span>
-      <b className={styles.cvName}>{cv.name}</b>
-      <span className={styles.cvRole}>{cv.versions[version].title}</span>
-      <span className={styles.cvContact}>{cv.contact}</span>
-      {versionSections(cv, version).map((section) => (
-        <div key={section.type} className={styles.cvSection} data-type={section.type}>
-          <span className={styles.cvHeading}>{section.heading}</span>
-          {section.entries.map((entry) => (
-            <div key={entry.id} className={styles.cvEntry} data-entry={assemble ? entry.id : undefined}>
-              <span className={styles.cvTitle}>
-                <span>{entry.title}</span>
-                {entry.when ? <span className={styles.cvWhen}>{entry.when}</span> : null}
-              </span>
-              {entry.org ? <span className={styles.cvOrg}>{entry.org}</span> : null}
-              {entry.line ? <span className={styles.cvLine}>{entry.line}</span> : null}
-            </div>
-          ))}
-        </div>
-      ))}
     </div>
   );
 }
@@ -174,9 +112,9 @@ export function WebFace() {
   return (
     <div className={styles.web}>
       <div className={styles.webBar}>
-        <i />
-        <i />
-        <i />
+        <span className={styles.webControl} data-window-control="close" />
+        <span className={styles.webControl} data-window-control="minimize" />
+        <span className={styles.webControl} data-window-control="zoom" />
         <span className={styles.webUrl}>{LIVE_URL}</span>
       </div>
     </div>
