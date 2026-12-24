@@ -110,12 +110,17 @@ async function signin(page, email, secret) {
   await page.locator('input[type="password"]').fill(secret);
   const response = page.waitForResponse(r => r.url().endsWith("/api/auth/signin") && r.request().method() === "POST");
   await page.locator('form button[type="submit"]').click();
-  const signed = await json(await response, "UI sign in");
+  // The UI navigates immediately on success; Chromium may discard the old
+  // response body before the test reads it. Assert the real status and then
+  // verify identity through the new page’s authenticated session endpoint.
+  const signed = await response;
+  assert.equal(signed.status(), 200, "UI sign in");
   await page.waitForURL(/\/(onboarding|dashboard)(\?.*)?$/);
   const session = await json(await page.request.get("/api/auth/session"), "session cookie");
-  assert.equal(session.actor.userId, signed.user.id);
+  assert.equal(session.actor.email, email);
   assert.equal(session.actor.role, "user");
-  return signed.user.id;
+  assert.ok(session.actor.userId);
+  return session.actor.userId;
 }
 
 const fixture = {
@@ -166,7 +171,7 @@ test("real CV lifecycle: E01–E07 and E10", { skip: !enabled, timeout: 240_000 
     await owner.locator('form input[type="checkbox"]').last().check(); // terms/privacy, not beta opt-in
     const signup = owner.waitForResponse(r => r.url().endsWith("/api/auth/signup") && r.request().method() === "POST");
     await owner.locator('form button[type="submit"]').click();
-    await json(await signup, "UI signup");
+    assert.equal((await signup).status(), 200, "UI signup");
     const listed = await admin("?page=1&per_page=1000");
     const enrolled = listed.users.find(user => user.email === email);
     assert.ok(enrolled?.id, "Sign-up created an Auth user in the local database");
