@@ -296,6 +296,11 @@
   opacity: var(--paper);
 }
 
+/* The login scene uses live paper faces; the landing uses SVG/PNG paper. */
+.box[data-kind="card"] .layerPaper {
+  color-scheme: only light;
+}
+
 .box[data-tone="file"] .layerPaper {
   background: var(--ocv-file);
 }
@@ -715,6 +720,7 @@
 
 /* The SVG and all print crops share one plane. Flatten only the stock, never the ink. */
 .box[data-paper] {
+  color-scheme: only light;
   transform-style: flat;
 }
 

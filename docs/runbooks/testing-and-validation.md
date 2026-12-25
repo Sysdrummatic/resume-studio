@@ -230,6 +230,24 @@ Scroll or use the stage buttons. Timing follows scroll progress.
    collapses: Scroll/Back and FAQ stay at the bottom edge, with no empty band below. Check the language links with another query parameter
    present. Switching theme keeps the URL.
 
+## Browser automatic darkening
+
+With the built local app running, run `node scripts/qa/browser-theme.mjs`
+(Playwright Chromium, optional `QA_BASE_URL`, `QA_BROWSER_PATH` and
+`QA_SCREENSHOTS`). The CI runs the same check after the build. It checks
+actual screenshot brightness for the portal and the CV paper with Chromium Auto
+Dark both on and off, in light/dark, EN/PL and phone/desktop viewports. It also
+checks the system default, keyboard toggle and persistence after reload.
+
+For physical acceptance, use Samsung Internet on a Galaxy phone: enable browser
+Dark sites and system dark mode, open the landing and sample CV, switch the
+portal both ways, reload and repeat with browser Dark sites disabled. Light
+portal surfaces should remain light and CV paper should retain its template
+colors in both themes. Compare Android Chrome and repeat in portrait/landscape.
+Browser emulation is not a Samsung Internet test; report the device and browser
+version separately. Keep forced-colors/high-contrast available; no inversion
+filters or device detection.
+
 ## Reporting
 
 State the commands and outcomes, browser checks actually performed, and remaining

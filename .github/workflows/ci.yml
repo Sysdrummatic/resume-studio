@@ -48,6 +48,28 @@ jobs:
         env:
           NEXT_PUBLIC_APP_BASE_URL: https://opencivera.example
 
+      - name: Check browser automatic darkening
+        env:
+          NEXT_PUBLIC_APP_BASE_URL: https://opencivera.example
+          QA_BASE_URL: http://127.0.0.1:3038
+        run: |
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3038 > /tmp/ocv-theme-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail --silent "$QA_BASE_URL/" > /dev/null
+          node scripts/qa/browser-theme.mjs
+
+      - name: Upload browser theme evidence on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-theme
+          path: |
+            tmp/browser-theme/
+            /tmp/ocv-theme-server.log
+          if-no-files-found: ignore
+          retention-days: 3
+
       - name: Check PDF font traces
         run: node scripts/qa/check-pdf-traces.mjs
 
@@ -55,6 +77,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # The local Supabase ports sit in Linux's ephemeral range, so an outgoing connection could take one.
+      - name: Reserve local Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Checkout
         uses: actions/checkout@v4
 

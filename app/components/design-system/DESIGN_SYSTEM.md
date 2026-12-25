@@ -19,7 +19,10 @@ palety CV (`app/resume/resume.css`).
   malowaniem (ADR 0012, poprawka z 2026-11-21, #289).
   `data-app-theme` działa na dowolnym elemencie (np. jasny podpanel na ciemnej stronie):
   blok tokenów jest deklarowany także tam, bo `var()` rozwiązuje się w miejscu deklaracji;
-  ustawia też `color-scheme`. `light-dark()` odrzucone: wymaga Chrome 123 / Safari 17.5
+  ustawia też `color-scheme: only light/dark`, aby przeglądarka nie nadpisywała
+  wybranego motywu własnym automatycznym przyciemnianiem. Arkusze CV (w tym sceny
+  i podglądy A4) jawnie używają `color-scheme: only light`; nie zmienia to kolorów
+  szablonów ani ustawienia kontrastu systemowego. `light-dark()` odrzucone: wymaga Chrome 123 / Safari 17.5
   (powyżej domyślnych celów Next.js) i nie obsłuży tokenu wagi Fraunces.
 - **Znaczenie koloru:** indygo = prywatna Baza doświadczeń (oraz focus),
   teal = opublikowane LiveCV, bursztyn = niezapisane zmiany, czerwień = tylko akcje

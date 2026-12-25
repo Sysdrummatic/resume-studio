@@ -1,12 +1,12 @@
 export const APP_THEME_CONFIG = {
   dark: {
     label: "Dark",
-    colorScheme: "dark",
+    colorScheme: "only dark",
     enabled: true,
   },
   light: {
     label: "Light",
-    colorScheme: "light",
+    colorScheme: "only light",
     enabled: true,
   },
 } as const;

@@ -24,7 +24,7 @@ export const SHEET_PAGE_HEIGHT_PX = (SHEET_PAGE_WIDTH_PX * 297) / 210;
  * measure shorter than the one before it.
  */
 const SHEET_SRC_DOC =
-  "<!doctype html><html><head><style>.resume-editor-basic--plain,.resume-editor-basic--plain.resume-view-page,.resume-editor-basic--plain .resume{width:100%!important}.resume-view-page,.resume{min-height:0!important}html{overflow:hidden!important}</style></head><body data-a4-sheet></body></html>";
+  "<!doctype html><html><head><meta name=\"color-scheme\" content=\"only light\"><style>.resume-editor-basic--plain,.resume-editor-basic--plain.resume-view-page,.resume-editor-basic--plain .resume{width:100%!important}.resume-view-page,.resume{min-height:0!important}html{overflow:hidden!important}</style></head><body data-a4-sheet></body></html>";
 
 type A4SheetProps = {
   children: React.ReactNode;
@@ -44,6 +44,8 @@ function syncHost(target: Document) {
   for (const { name, value } of Array.from(source.documentElement.attributes)) {
     target.documentElement.setAttribute(name, value);
   }
+  // Preserve the host tokens, but never let its scheme darken the printed sheet.
+  target.documentElement.style.colorScheme = "only light";
   target.body.className = source.body.className;
 }
 

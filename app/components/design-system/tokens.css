@@ -29,12 +29,14 @@
   --ocv-L: ;
   --ocv-D: initial;
   color-scheme: dark;
+  color-scheme: only dark;
 }
 
 [data-app-theme="light"] {
   --ocv-L: initial;
   --ocv-D: ;
   color-scheme: light;
+  color-scheme: only light;
 }
 
 @media (prefers-color-scheme: dark) {
