@@ -132,6 +132,7 @@ landing:
   cta:
     primary_action: Utwórz LiveCV
   footer:
+    blog: Blog
     sample_resume: Przykładowe LiveCV
     docs: Dokumentacja
     faq: FAQ

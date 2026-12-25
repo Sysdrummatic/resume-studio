@@ -3,6 +3,7 @@ import { buildLanguageAlternates } from "./i18n/locale";
 import { getAppI18nConfig } from "./i18n/server";
 import { getAppBaseUrl } from "./lib/env";
 import { listDocs } from "./lib/docs/content";
+import { getBlogSitemapPaths } from "./lib/blog/content";
 import { fetchIndexablePublicLinksForSitemap } from "./lib/resume-server";
 
 // Rendered per request so a missing Supabase config at build time cannot fail the build.
@@ -29,7 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .filter((doc) => doc.isPublic)
       .map((doc) => `/docs/tutorials/${doc.slug}`),
   ];
-  const entries: MetadataRoute.Sitemap = [...staticPaths, ...docPaths].flatMap((pathname) =>
+  const entries: MetadataRoute.Sitemap = [...staticPaths, ...docPaths, ...getBlogSitemapPaths()].flatMap((pathname) =>
     appLocales.map((locale) => {
       const { canonical, languages } = buildLanguageAlternates({
         baseUrl: base,

@@ -151,7 +151,7 @@ export default function DocsHub({
             {sections
               .filter((section) => !["start", "workflow"].includes(section.key))
               .map((section) => (
-                <section key={section.key}>
+                <section key={section.key} className={section.key === "changelog" ? "docs-support__wide" : undefined}>
                   <div className="docs-section-heading">
                     <h2>{section.title}</h2>
                   </div>

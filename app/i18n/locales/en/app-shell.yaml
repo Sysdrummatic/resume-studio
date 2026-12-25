@@ -29,6 +29,7 @@ common:
 footer:
   aria_label: Footer
   docs: Docs
+  blog: Blog
   privacy: Privacy Policy
   terms: Terms of Service
 navigation:
@@ -36,6 +37,7 @@ navigation:
   dashboard: Dashboard
   sample_cv: Sample LiveCV
   docs: Docs
+  blog: Blog
   sign_up: Sign up
   sign_in: Sign in
   primary_aria: Primary navigation

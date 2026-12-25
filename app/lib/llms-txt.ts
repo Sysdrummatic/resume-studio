@@ -10,6 +10,8 @@ export const LLMS_TXT_PATHS = [
   "/#faq",
   "/resume",
   "/docs",
+  "/blog",
+  "/docs/tutorials/changelog",
   ...GUIDE_PAGES.map((page) => page.path),
   "/privacy",
   "/terms",
@@ -38,6 +40,8 @@ ${GUIDE_PAGES.map((page) => `- [${page.title}](${link(page.path)}): ${page.summa
 ## Documentation and policies
 
 - [Documentation](${link("/docs")}): public tutorials on creating, editing and publishing a LiveCV
+- [Blog](${link("/blog")}): articles about professional identity and product development
+- [Changelog](${link("/docs/tutorials/changelog")}): user-facing product updates
 - [Privacy policy](${link("/privacy")})
 - [Terms of service](${link("/terms")})
 

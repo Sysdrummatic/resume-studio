@@ -94,8 +94,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         { href: "/dashboard", label: appI18n.dictionary.navigation.dashboard },
         { href: "/resume", label: appI18n.dictionary.navigation.sample_cv },
         { href: "/docs", label: appI18n.dictionary.navigation.docs },
+        { href: "/blog", label: appI18n.dictionary.navigation.blog },
       ]
     : [
+        { href: "/blog", label: appI18n.dictionary.navigation.blog },
         {
           href: "/login?mode=signin",
           label: appI18n.dictionary.navigation.sign_in,

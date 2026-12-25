@@ -1,0 +1,41 @@
+status: published
+category: behind-the-scenes
+date: "2026-12-25"
+author: OpenCiVera
+cover: prototype
+featured: false
+locales:
+  pl:
+    title: "Od jednego HTML-a do LiveCV"
+    description: "Jak powstawała idea wyboru doświadczeń do różnych wersji CV."
+    body: |
+      ## Pierwszy działający prototyp
+
+      27 grudnia 2025 roku w repozytorium pojawiła się działająca wersja CV w HTML, CSS i JavaScript z danymi w YAML. Nie był to publiczny start produktu.
+
+      ## Od dokumentu do wyboru danych
+
+      4 stycznia 2026 roku rozwijaliśmy konfigurator z wyborem doświadczeń i presetami. Istota pomysłu była prosta: z jednego źródła danych przygotować różne wersje CV.
+
+      ## Idea, która pozostała
+
+      Interfejs i technologia zmieniały się, natomiast rozdzielenie doświadczeń od konkretnej wersji CV wciąż stanowi podstawę OpenCiVera.
+
+      Źródła: [pierwszy prototyp](https://github.com/Sysdrummatic/resume-studio/commit/9324bdb) i [konfigurator](https://github.com/Sysdrummatic/resume-studio/commit/9127a1f).
+  en:
+    title: "From one HTML file to LiveCV"
+    description: "How the idea of selecting experience for different CV versions evolved."
+    body: |
+      ## The first working prototype
+
+      On 27 December 2025 a working CV appeared in the repository: HTML, CSS and JavaScript with YAML data. This was not the public launch.
+
+      ## From document to data selection
+
+      On 4 January 2026 the configurator gained experience selection and presets. The idea was simple: create different CV versions from one data source.
+
+      ## The idea that survived
+
+      The interface and technology changed, but separating experience from a specific CV version remains the foundation of OpenCiVera.
+
+      Sources: [first prototype](https://github.com/Sysdrummatic/resume-studio/commit/9324bdb) and [configurator](https://github.com/Sysdrummatic/resume-studio/commit/9127a1f).

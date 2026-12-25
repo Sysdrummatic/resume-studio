@@ -1,6 +1,7 @@
 import type { DocNavGroup } from "./content";
 import type { AppDictionary } from "../../i18n/types";
 
+export const CHANGELOG_GUIDE = "/docs/tutorials/changelog";
 export const FIRST_CV_GUIDE = "/docs/tutorials/publishing-your-first-cv";
 export const DOC_TOPIC_GUIDES = [
   "/docs/tutorials/master-resume-basics",
@@ -53,6 +54,7 @@ export function buildDocsSections(
 ): DocsSection[] {
   const tutorials = groups.find((group) => group.key === "tutorials")?.items || [];
   const workflow = buildDocsTopics(groups, copy);
+  const changelog = tutorials.filter((item) => item.href === CHANGELOG_GUIDE);
   const helpSlugs = [
     "troubleshooting-save-publish",
     "save-and-publish-limits",
@@ -63,10 +65,12 @@ export function buildDocsSections(
   );
   const used = new Set([
     FIRST_CV_GUIDE,
+    CHANGELOG_GUIDE,
     ...workflow.map((item) => item.href),
     ...help.map((item) => item.href)
   ]);
   return [
+    { key: "changelog", title: changelog[0]?.title || "", items: changelog },
     {
       key: "start",
       title: copy.start,

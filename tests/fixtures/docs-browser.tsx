@@ -1,9 +1,13 @@
 import { createRoot } from "react-dom/client";
 import "../../app/globals.css";
+import "../../app/components/design-system/tokens.css";
+import "../../app/components/design-system/primitives.css";
+import "../../app/components/app-shell.css";
 import DocsLayout from "../../app/components/docs-layout";
 import DocsHub from "../../app/components/docs-hub";
 import AppBrand from "../../app/components/app-brand";
 import type { DocNavGroup } from "../../app/lib/docs/content";
+import { CHANGELOG_GUIDE } from "../../app/lib/docs/presentation";
 import type { DocHeading } from "../../app/lib/docs/markdown";
 import type { AppDictionary } from "../../app/i18n/types";
 import { AppI18nProvider } from "../../app/components/app-i18n-provider";
@@ -26,19 +30,19 @@ fetch(`/fixture.json?${query}`)
       <AppI18nProvider
         value={{ locale: fixture.locale, locales: [], dictionary: fixture.dictionary }}
       >
-        <header className="app-header">
-          <div className="app-shell app-header__inner">
+        <header className="app-header ocv-topbar">
+          <div className="ocv-topbar__inner">
             <AppBrand />
             <nav>Dashboard · Docs</nav>
           </div>
         </header>
-        <main className="app-main">
+        <main className="app-shell app-main">
           <DocsLayout
             groups={fixture.groups}
             activeHref={location.pathname}
             locale={fixture.locale}
             copy={fixture.dictionary.docs}
-            toc={article ? fixture.headings : []}
+            toc={article ? fixture.headings.filter((heading) => location.pathname !== CHANGELOG_GUIDE || heading.depth === 2) : []}
           >
             {article ? (
               <article className="docs-article">

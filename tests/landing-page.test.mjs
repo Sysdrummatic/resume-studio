@@ -127,12 +127,13 @@ for (const locale of ["pl", "en"]) {
   test(`CTAs lead to real routes only (${locale})`, async () => {
     const html = await renderLanding(locale);
     const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
-    const allowed = new Set(["/login", "/login?mode=signup", "/resume", "/docs", "/privacy", "/terms", "/#faq"]);
+    const allowed = new Set(["/login", "/login?mode=signup", "/resume", "/docs", "/blog", "/privacy", "/terms", "/#faq"]);
     for (const href of hrefs) {
       assert.ok(allowed.has(href) || href.startsWith("mailto:"), `unexpected link ${href}`);
     }
     assert.ok(hrefs.filter((h) => h === "/login?mode=signup").length >= 2, "start and last stage invite sign-up");
     assert.ok(hrefs.includes("/resume"));
+    assert.ok(hrefs.includes("/blog"), "the public blog is discoverable in the landing footer");
   });
 
   test(`copy keeps epic #190's rules: snapshots, no automatic updates or translation, no stats (${locale})`, () => {

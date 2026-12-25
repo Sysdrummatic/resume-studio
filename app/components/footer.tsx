@@ -11,6 +11,7 @@ export default function LandingPageFooter({ labels }: { labels: AppDictionary["l
         <nav className={styles.footerLinks}>
           <Link href="/resume">{labels.sample_resume}</Link>
           <Link href="/docs">{labels.docs}</Link>
+          <Link href="/blog">{labels.blog}</Link>
           <Link href="/#faq">{labels.faq}</Link>
           <Link href="/login">{labels.platform}</Link>
           <Link href="/privacy">{labels.privacy_policy}</Link>

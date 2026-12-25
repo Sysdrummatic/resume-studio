@@ -1,0 +1,41 @@
+status: published
+category: engineering
+date: "2026-12-25"
+author: OpenCiVera
+cover: motion
+featured: false
+locales:
+  pl:
+    title: "Efektowna strona nie musi obciążać telefonu"
+    description: "Jak rozdzielamy treść od dekoracyjnej animacji i projektujemy dla różnych urządzeń."
+    body: |
+      ## To nie jest mobile first
+
+      Wrażenia na dużym ekranie i na telefonie są różne. Nie trzeba rezygnować z bogatego desktopowego doświadczenia, aby przygotować prostszą prezentację mobilną.
+
+      ## Koszt dekoracji
+
+      Ruch, przezroczystości i wiele elementów 3D mają koszt renderowania. Zamiast animować wciąż te same elementy, lepiej ograniczyć pracę, gdy scena jest nieruchoma, i utrzymać semantyczną treść niezależnie od animacji.
+
+      ## Testy z rozróżnieniem środowisk
+
+      Test w emulowanym Chromium pomaga znaleźć regresje, ale nie jest pomiarem fizycznego telefonu. Dlatego liczby z emulacji nie powinny być przedstawiane jako wyniki sprzętowe.
+
+      Zobacz [stronę OpenCiVera](/?lang=pl).
+  en:
+    title: "An expressive website need not burden a phone"
+    description: "Separating content from decorative motion and designing for different devices."
+    body: |
+      ## Not mobile first
+
+      A large screen and a phone offer different experiences. There is no need to give up a rich desktop design in order to prepare a simpler mobile presentation.
+
+      ## The cost of decoration
+
+      Motion, transparency and many 3D elements cost rendering time. Stop unnecessary work when a scene is idle and keep semantic content independent of the animation.
+
+      ## Different test environments
+
+      An emulated Chromium test helps find regressions, but it does not measure a physical phone. Emulated results should not be presented as hardware measurements.
+
+      Explore [OpenCiVera](/?lang=en).

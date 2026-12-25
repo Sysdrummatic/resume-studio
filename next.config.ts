@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
   // without this the serverless bundle for /resume may not contain those files.
   outputFileTracingIncludes: {
     "/resume": ["./public/data/public/**/*"],
+    "/blog": ["./content/blog/*.yaml"],
+    "/blog/**/*": ["./content/blog/*.yaml"],
+    "/sitemap.xml": ["./content/blog/*.yaml"],
     // engine-react-pdf.ts builds the font paths at runtime, which file tracing cannot follow.
     "/api/resume/export/pdf": ["./public/fonts/*.ttf"],
     "/api/resume/export/pdf/preview": ["./public/fonts/*.ttf"],

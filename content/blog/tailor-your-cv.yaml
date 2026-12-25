@@ -1,0 +1,41 @@
+status: published
+category: career
+date: "2026-12-25"
+author: OpenCiVera
+cover: tailoring
+featured: false
+locales:
+  pl:
+    title: "Jak dopasować CV do konkretnej oferty?"
+    description: "Selekcja doświadczeń zamiast przepisywania całego dokumentu."
+    body: |
+      ## Zacznij od wymagań
+
+      Przeczytaj ofertę i wypisz najważniejsze wymagania. Wybierz doświadczenia, które rzeczywiście pokazują, że możesz je spełnić.
+
+      ## Pokaż dowody
+
+      Zamiast mnożyć ogólne hasła, opisz jeden konkretny rezultat albo odpowiedzialność. Nie dodawaj umiejętności, których nie posiadasz.
+
+      ## Zachowaj źródło
+
+      Nie usuwaj informacji tylko dlatego, że nie pasują do tej oferty. Zachowaj je w Bazie doświadczeń i wybierz inny zestaw w kolejnej wersji LiveCV.
+
+      [Sprawdź przykładowe CV](/resume?lang=pl).
+  en:
+    title: "How to tailor a CV to a specific role"
+    description: "Select relevant experience instead of rewriting the entire document."
+    body: |
+      ## Start with the requirements
+
+      Read the job posting and identify its key requirements. Select experience that genuinely shows how you can meet them.
+
+      ## Show evidence
+
+      Instead of adding generic claims, describe a specific outcome or responsibility. Do not list skills you do not have.
+
+      ## Keep the source
+
+      Do not delete information just because it is not relevant to this vacancy. Keep it in the Experience Base and select different entries for another LiveCV.
+
+      [Explore the sample CV](/resume?lang=en).
