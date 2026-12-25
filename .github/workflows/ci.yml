@@ -77,6 +77,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # The local Supabase ports sit in Linux's ephemeral range, so an outgoing connection could take one.
+      - name: Reserve local Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Checkout
         uses: actions/checkout@v4
 
