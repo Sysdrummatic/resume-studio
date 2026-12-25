@@ -653,6 +653,7 @@ select.ocv-input {
 /* ---------- Paper: the CV sheet, white in both themes ---------- */
 
 .ocv-paper {
+  color-scheme: only light;
   container-type: inline-size;
   display: block;
   width: 100%;

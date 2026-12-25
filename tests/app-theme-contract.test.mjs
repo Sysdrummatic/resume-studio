@@ -81,7 +81,7 @@ test("the system-theme script sets the theme from the system and stops once a ch
   const light = run({ prefersLight: true, cookie: "" });
   assert.equal(light.document.documentElement.dataset.appTheme, "light");
   assert.equal(light.document.body.dataset.appTheme, "light");
-  assert.equal(light.document.documentElement.style.colorScheme, "light");
+  assert.equal(light.document.documentElement.style.colorScheme, "only light");
 
   light.media.matches = false;
   light.listeners.forEach((listener) => listener());

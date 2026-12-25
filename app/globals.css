@@ -17,6 +17,7 @@
 
 :root {
   color-scheme: dark;
+  color-scheme: only dark;
   --app-theme: dark;
   --app-header-height: 64px;
   --workspace-breadcrumbs-height: 42px;
@@ -260,6 +261,7 @@
 :root[data-app-theme="light"] {
   --workspace-page-bg: #ffffff;
   color-scheme: light;
+  color-scheme: only light;
   --app-theme: light;
 
   /* OpenCiVera Design System â€” Day Mode */

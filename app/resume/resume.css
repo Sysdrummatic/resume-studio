@@ -1,4 +1,6 @@
 .resume-view-page {
+  /* The document's authored palette is independent of the portal and UA Auto Dark. */
+  color-scheme: only light;
   --accent: #009c8a;
   --accent-dark: #007d6c;
   --accent-light: #e6f4f2;
