@@ -133,6 +133,13 @@ not Supabase integration or production validation.
 
 #### Mobile animation performance (#334)
 
+The [device-aware performance standard](../guides/development/mobile-performance.md)
+defines the acceptance criteria and proposed adaptive motion checker. Use this
+section for the existing measurement scripts. Compare previous and candidate
+production builds under equivalent conditions; keep raw diagnostics and
+screenshots with the change. Material animation changes require a physical
+modest-phone check before release. If unavailable, record sign-off as outstanding.
+
 Run `node scripts/qa/landing-performance.mjs` with `QA_BASE_URL` pointing to a
 production build. The default is `http://localhost:3000`. Use the same browser,
 viewport and CPU settings on both revisions. The script uses Chromium at 360 × 800

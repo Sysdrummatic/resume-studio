@@ -56,6 +56,17 @@ required commands are in the [validation runbook](runbooks/testing-and-validatio
 - [ ] Admin test drafts remain isolated from real Master CV/profile/languages.
 - [ ] Shared shell/navigation works after leaving the changed screen.
 
+## Mobile performance / motion (when UI or rendering is affected)
+
+Follow [device-aware performance](guides/development/mobile-performance.md).
+
+- [ ] Mobile essential content, controls, focus and touch remain usable independently of decoration.
+- [ ] Narrow/landscape layouts and desktop verified; reduced motion and scene failure checked when affected.
+- [ ] Performance-sensitive changes compare production builds with equivalent conditions; no unexplained mobile regression.
+- [ ] Material animation changes checked on a physical modest phone, or physical sign-off explicitly marked outstanding.
+- [ ] Settled/hidden scenes and static/off paths stop optional work; no duplicate loops or stale navigation.
+- [ ] Report lab/field/device evidence separately; do not infer actual FPS or GPU use from callbacks.
+
 ## Public CV / SEO
 
 - [ ] Active `/{personSlug}/{publicId}` links render their selected snapshot data.

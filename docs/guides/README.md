@@ -12,6 +12,7 @@ For setting up a local environment or understanding code patterns.
 - [Local Development Setup](development/local-development.md) — Prerequisites, database setup, running tests
 - [Environment Matrix](development/environment-matrix.md) — Env vars across preview/production
 - [Responsive UI & Drawer Patterns](development/responsive-ui-and-drawer-patterns.md) — UI component patterns
+- [Device-aware Performance and Adaptive Motion](development/mobile-performance.md) — Mobile performance acceptance, lessons learned, proposed runtime fallback
 - [Project Agent Instructions](../../AGENTS.md) — Codex working agreements and contract boundaries
 - [Codex Setup](development/codex-setup.md) — Instruction discovery, configuration and maintenance
 

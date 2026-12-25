@@ -5,7 +5,7 @@
 - Respond in Polish unless the user asks otherwise. Keep identifiers consistent with existing code.
 - Deliver the requested change through implementation and validation; make routine, reversible decisions independently.
 - Prefer KISS, DRY and readable TypeScript: reuse existing components and domain functions before adding abstractions or dependencies.
-- Prioritize data integrity and security, then correctness, maintainability, performance and delivery speed.
+- Prioritize data integrity and security, then correctness, maintainability, performance and delivery speed. Mobile performance is a mandatory acceptance criterion, not optional polish.
 - Inspect the working tree before editing. Preserve existing changes and running development servers.
 - **Surface contradictions before acting.** When a request conflicts with something already decided — a rule in `CLAUDE.md`/`AGENTS.md`, `PRODUCT.md`/`DESIGN.md`, an ADR, a guide, a contract test, or a decision made earlier in this same conversation — say so first: name the file and section (or the earlier turn), quote the rule verbatim, and state which part of the request conflicts with it. Then resolve it in the same change, never silently: either follow the request **and** update the written rule so code and documentation agree, or keep the rule and explain why. The user decides; when they have already said to change the rule, change it. Leaving a rule on disk that the code contradicts is the one outcome that is always wrong. This applies to a request that merely restores something a rule caused to be removed, not only to a head-on "do the opposite".
 - Follow the current [Git workflow](docs/guides/development/git-workflow.md) for branching, commits, and issue/PR metadata (project, assignee, priority, milestone, label); do not duplicate those rules here or invent issue/PR numbers.
@@ -48,6 +48,8 @@
 - Reuse editor `--ed-*` tokens and the existing portal theme tokens in their respective surfaces. Do not introduce a parallel palette or replace the styling system incidentally.
 - Reuse forms, validation, import review and rendering components. Keep product copy free of implementation details unless users need them to decide.
 - Maintain keyboard access, visible focus, responsive layout and both supported themes. Verify layout changes in a real browser.
+- **Device-aware UI and performance (mandatory):** For every change, assess its impact on phone layout, interactions and performance; test and adapt the affected experience. Desktop may be visually rich; adapt layout, assets and effects to compact screens and actual rendering cost. Do not require a mobile-first design workflow or limit desktop visuals to the phone variant. Never make content or actions depend on expensive motion. Read [mobile performance and adaptive motion](docs/guides/development/mobile-performance.md).
+- Profile performance-sensitive changes on comparable production builds; test compact layouts and a physical modest phone for changed animations (reference: Moto G42/Brave). Do not claim real-device or GPU/FPS results from emulation or callback timing. Retain reduced-motion and static/failure fallbacks; stop optional work when hidden or settled. Follow the [validation runbook](docs/runbooks/testing-and-validation.md).
 
 ## TDD and definition of done
 
