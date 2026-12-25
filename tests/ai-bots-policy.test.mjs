@@ -33,11 +33,11 @@ test("every listed AI bot UA is recognised, browsers and link previews are not",
 });
 
 test("public CV paths are blocked for bots, including slugs that merely start with a route name", () => {
-  for (const p of ["/jan-kowalski/abc123", "/apicella-rossi/abc123", "/apiary/xyz", "/docs-team/abc", "/resume-jan/abc", "/%6Aan/abc123"]) {
+  for (const p of ["/jan-kowalski/abc123", "/apicella-rossi/abc123", "/apiary/xyz", "/docs-team/abc", "/blog-team/abc", "/resume-jan/abc", "/%6Aan/abc123"]) {
     assert.equal(isPublicCvPath(p), true, p);
     assert.equal(shouldBlockAiBot("GPTBot/1.2", p), true, p);
   }
-  for (const p of ["/", "/resume", "/docs", "/docs/tutorials", "/privacy", "/terms", "/login", "/dashboard/x", "/%61dmin/x", "/robots.txt"]) {
+  for (const p of ["/", "/resume", "/docs", "/docs/tutorials", "/blog", "/blog/article", "/blog/category/product", "/privacy", "/terms", "/login", "/dashboard/x", "/%61dmin/x", "/robots.txt"]) {
     assert.equal(isPublicCvPath(p), false, p);
   }
   assert.equal(shouldBlockAiBot("GPTBot/1.2", "/docs/tutorials"), false);
@@ -58,7 +58,8 @@ test("the CV share image under a third segment is blocked for bots, other third 
 
 test("reserved slugs cover every top-level app and public folder, in TypeScript and in SQL", () => {
   const folders = [...topLevelDirs("app"), ...topLevelDirs("public")];
-  const sql = read("supabase/migrations/20261122000000_reserve_adminsettings_person_slug.sql");
+  const migration = fs.readdirSync("supabase/migrations").filter(name => /reserve_.*person_slug.*\.sql$/.test(name)).sort().at(-1);
+  const sql = read(`supabase/migrations/${migration}`);
   const sqlList = [...sql.match(/array\[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   for (const folder of folders) {
     assert.ok(RESERVED_PERSON_SLUGS.includes(folder), `${folder} missing from RESERVED_PERSON_SLUGS`);

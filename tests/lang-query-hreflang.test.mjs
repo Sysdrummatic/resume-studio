@@ -34,6 +34,8 @@ test("an unsupported ?lang= falls through to cookie, then Accept-Language", () =
 test("withLangParam adds the language to public paths only", () => {
   assert.equal(withLangParam("/", "en"), "/?lang=en");
   assert.equal(withLangParam("/resume", "pl"), "/resume?lang=pl");
+  assert.equal(withLangParam("/blog/article?lang=en", "pl"), "/blog/article?lang=pl");
+  assert.equal(withLangParam("/blog-team/abc", "pl"), "/blog-team/abc");
   assert.equal(withLangParam("/docs/tutorials/a#steps", "en"), "/docs/tutorials/a?lang=en#steps");
   assert.equal(withLangParam("/docs?lang=pl", "en"), "/docs?lang=en");
   assert.equal(withLangParam("/login?mode=signup", "en"), "/login?mode=signup");

@@ -29,6 +29,7 @@ common:
 footer:
   aria_label: Stopka
   docs: Dokumentacja
+  blog: Blog
   privacy: Polityka prywatności
   terms: Warunki korzystania
 navigation:
@@ -36,6 +37,7 @@ navigation:
   dashboard: Panel
   sample_cv: Przykładowe LiveCV
   docs: Dokumentacja
+  blog: Blog
   sign_up: Załóż konto
   sign_in: Zaloguj się
   primary_aria: Główna nawigacja

@@ -1,0 +1,41 @@
+status: published
+category: product
+date: "2026-12-25"
+author: OpenCiVera
+cover: snapshot
+featured: false
+locales:
+  pl:
+    title: "Co naprawdę publikujesz, udostępniając LiveCV?"
+    description: "Prywatna baza, wybrana wersja i publiczna migawka to trzy różne rzeczy."
+    body: |
+      ## Prywatne dane pozostają prywatne
+
+      Tworzenie CV zaczyna się w prywatnej Bazie doświadczeń. Dopiero wybrana wersja może zostać opublikowana jako LiveCV.
+
+      ## Świadoma publikacja
+
+      Link prowadzi do opublikowanej migawki, a nie do całej Bazy doświadczeń. Jeśli zmienisz Bazę, publiczna wersja pozostanie bez zmian, dopóki samodzielnie jej nie zaktualizujesz.
+
+      ## Kontrola nad udostępnianiem
+
+      Możesz wycofać publiczny link. Pamiętaj, że pobrane kopie dokumentu mogą pozostać u odbiorców.
+
+      Więcej: [Co to jest LiveCV?](/docs/tutorials/what-is-a-livecv?lang=pl).
+  en:
+    title: "What do you publish when sharing a LiveCV?"
+    description: "The private source, selected version and public snapshot are different things."
+    body: |
+      ## Private data stays private
+
+      Creating a CV starts in your private Experience Base. Only a selected version can be published as a LiveCV.
+
+      ## Deliberate publishing
+
+      The link points to a published snapshot, not the entire Experience Base. Changes to the base do not automatically update that snapshot.
+
+      ## Control over sharing
+
+      You can withdraw the public link. Copies that someone already downloaded may remain with the recipient.
+
+      Learn more: [What is a LiveCV?](/docs/tutorials/what-is-a-livecv?lang=en).

@@ -83,6 +83,18 @@ test("anonymous visitors read public docs, never test scenarios (ADR 0025)", asy
   await assert.rejects(pages.article(params("test-scenarios", "signup-and-login")), /NOT_FOUND/);
 });
 
+test("anonymous users reach Changelog from docs and see the release history", async () => {
+  const pages = loadPages(null);
+  const index = renderToStaticMarkup(await pages.index({}));
+  assert.match(index, /href="\/docs\/tutorials\/changelog(?:\?lang=en)?"/);
+  const article = renderToStaticMarkup(await pages.article(params("tutorials", "changelog")));
+  assert.match(article, /<h1[^>]*>Changelog<\/h1>/);
+  assert.match(article, /aria-current="page"[\s\S]*?Changelog/);
+  assert.match(article, /href="#2026-12-24"/);
+  assert.doesNotMatch(article, /href="#improvements"/);
+  assert.doesNotMatch(article, /docs-step-context/);
+});
+
 test("a non-public doc still sends anonymous visitors to login", async () => {
   const dir = path.resolve("content/docs/locales/en/tutorials/private-fixture");
   mkdirSync(dir, { recursive: true });

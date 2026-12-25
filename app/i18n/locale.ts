@@ -6,7 +6,7 @@ export const APP_LANG_QUERY_PARAM = "lang";
 export const APP_LANG_QUERY_HEADER_NAME = "x-opencivera-lang-query";
 export const X_DEFAULT_LANGUAGE = "x-default";
 
-const LOCALIZED_PATH_PATTERN = /^\/(?:$|resume$|privacy$|terms$|docs(?:\/|$))/;
+const LOCALIZED_PATH_PATTERN = /^\/(?:$|resume$|privacy$|terms$|blog(?:\/|$)|docs(?:\/|$))/;
 
 /**
  * Adds `?lang=` to internal links to public, indexable pages so a crawler keeps

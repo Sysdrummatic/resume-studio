@@ -105,3 +105,30 @@ test("search and navigation contain test scenarios only for the existing four-ro
       }
   }
 });
+
+test("the public Changelog is searchable and has its own navigation item in both languages", () => {
+  const href = "/docs/tutorials/changelog";
+  let releaseDates;
+  for (const [index, dictionary] of dictionaries.entries()) {
+    const locale = index === 0 ? "en" : "pl";
+    const groups = listDocNavGroups(false, locale, { publicOnly: true });
+    const section = buildDocsSections(groups, dictionary.docs).find((entry) => entry.key === "changelog");
+    assert.ok(section, "Changelog is a separate navigation section");
+    assert.equal(section.items.length, 1);
+    assert.equal(section.items[0].href, href);
+    assert.equal(section.items[0].title, "Changelog");
+    assert.equal(buildDocsTopics(groups, dictionary.docs).some((item) => item.href === href), false);
+    assert.equal(filterDocs(groups.flatMap((group) => group.items), "changelog")[0].href, href);
+
+    const article = getDoc("tutorials", "changelog", locale);
+    assert.ok(article?.isPublic);
+    assert.equal(article.locale, locale, "no translation fallback");
+    const dates = renderMarkdownWithOutline(article.markdown).headings
+      .filter((heading) => heading.depth === 2)
+      .map((heading) => heading.text);
+    assert.ok(dates.length >= 2 && dates.every((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)));
+    assert.deepEqual(dates, [...new Set(dates)].sort().reverse());
+    if (releaseDates) assert.deepEqual(dates, releaseDates, "same release dates in both locales");
+    releaseDates = dates;
+  }
+});

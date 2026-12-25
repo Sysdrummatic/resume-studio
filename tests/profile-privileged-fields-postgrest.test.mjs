@@ -84,6 +84,19 @@ test(
       }
 
       const byRole = Object.fromEntries(users.map((user) => [user.role, user]));
+      // Real trigger check in the disposable database: the new blog route may
+      // not be allocated as a profile's exact public person slug.
+      await expectAllowed(
+        patchProfileAsService(byRole.user.id, { person_slug: "blog" }),
+        "reserve public blog route when assigning profile slug"
+      );
+      const slugResult = await request(
+        `/rest/v1/profiles?select=person_slug&id=eq.${byRole.user.id}`,
+        { token: serviceRoleKey }
+      );
+      assert.ok(slugResult.response.ok);
+      assert.match(slugResult.data[0].person_slug, /^blog-[1-9][0-9]*$/);
+
       const privilegedAttempts = [
         { role: "admin", is_active: false, is_test_user: true, is_ocv_staff: true },
         { role: "user", is_active: false, is_test_user: true, is_ocv_staff: true },

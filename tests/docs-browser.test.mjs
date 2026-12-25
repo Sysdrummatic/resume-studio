@@ -82,6 +82,9 @@ test(
           res.writeHead(404);
           res.end();
         }
+      } else if (req.url === "/images/brand.svg") {
+        res.setHeader("Content-Type", "image/svg+xml");
+        res.end(await readFile("public/images/brand.svg"));
       } else if (req.url === "/bundle.js") {
         res.setHeader("Content-Type", "text/javascript");
         res.end(await readFile(path.join(output, "bundle.js")));
@@ -90,7 +93,7 @@ test(
       else {
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         res.end(
-          '<!doctype html><html data-app-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@font-face{font-family:Geist;src:url(/test-geist.woff2);font-weight:100 900}:root{--font-geist-sans:Geist}</style></head><body><div id="root"></div><script>window.process={env:{}}</script><script src="/bundle.js"></script></body></html>'
+          '<!doctype html><html data-app-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@font-face{font-family:Geist;src:url(/test-geist.woff2);font-weight:100 900}:root{--font-geist-sans:Geist;--font-fraunces:Georgia;--font-fraunces-ext:Georgia;--font-geist-mono:monospace}</style></head><body><div id="root"></div><script>window.process={env:{}}</script><script src="/bundle.js"></script></body></html>'
         );
       }
     });
@@ -112,8 +115,15 @@ test(
       );
       const header = await page.locator(".app-header").boundingBox();
       const crumb = await page.locator(".workspace-breadcrumbs").boundingBox();
-      assert.ok(Math.abs(crumb.y - header.y - header.height) <= 1);
+      const docsPage = page.locator(".docs-page");
+      const pageBox = await docsPage.boundingBox();
+      const pagePadding = await docsPage.evaluate((el) => parseFloat(getComputedStyle(el).paddingTop));
+      assert.ok(crumb.y >= header.y + header.height);
+      assert.ok(Math.abs(crumb.y - pageBox.y - pagePadding) <= 1);
       assert.equal(await page.locator(".docs-steps > li").count(), 4);
+      const support = await page.locator(".docs-support").boundingBox();
+      const releaseNotes = await page.locator(".docs-support__wide").boundingBox();
+      assert.ok(Math.abs(support.width - releaseNotes.width) <= 1);
       assert.equal(await page.locator('a[href*="test-scenarios"]').count(), 0);
       await page.keyboard.press("Control+k");
       const search = page.getByRole("searchbox", { name: "Search documentation" });
@@ -129,7 +139,7 @@ test(
       const found = await page
         .locator(".docs-resources a")
         .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-      assert.ok(found.some((href) => href?.endsWith("/docs/tutorials/master-resume-basics")), JSON.stringify(found));
+      assert.ok(found.some((href) => href && new URL(href, base).pathname === "/docs/tutorials/master-resume-basics"), JSON.stringify(found));
       assert.equal(new Set(found).size, found.length);
       await page.goto(`${base}/docs?lang=pl`);
       await page.getByRole("heading", { name: "Stwórz swoje LiveCV krok po kroku" }).waitFor();
@@ -148,7 +158,7 @@ test(
         await page.goto(`${base}/docs`);
         await page.locator(".docs-step .docs-button").nth(index).click();
         await page.locator(".docs-article").waitFor();
-        assert.ok(page.url().endsWith(slug));
+        assert.ok(new URL(page.url()).pathname.endsWith(slug));
         assert.match(
           await page.locator(".docs-step-context").innerText(),
           new RegExp(`Step ${index + 1} of 4`)
@@ -159,25 +169,43 @@ test(
         if (index < 3) {
           await next.click();
           await page.locator(".docs-article").waitFor();
-          assert.ok(page.url().endsWith(slugs[index + 1]));
-          await page.locator(`.docs-step-navigation a[href="/docs/tutorials/${slug}"]`).click();
+          assert.ok(new URL(page.url()).pathname.endsWith(slugs[index + 1]));
+          await page.locator(`.docs-step-navigation a[href^="/docs/tutorials/${slug}?"]`).click();
           await page.locator(".docs-article").waitFor();
-          assert.ok(page.url().endsWith(slug));
+          assert.ok(new URL(page.url()).pathname.endsWith(slug));
         }
       }
       await page.goto(`${base}/docs`);
       await page.locator(".docs-optional a").click();
       await page.locator(".docs-article").waitFor();
-      assert.ok(page.url().endsWith("add-language-version"));
+      assert.ok(new URL(page.url()).pathname.endsWith("add-language-version"));
+      await page.goto(`${base}/docs`);
+      const changelog = page.locator(".docs-nav").getByRole("link", { name: "Changelog", exact: true });
+      await changelog.click();
+      await page.getByRole("heading", { name: "Changelog", level: 1 }).waitFor();
+      assert.equal(await page.locator(".docs-nav [aria-current='page']").textContent(), "Changelog");
+      assert.equal(new URL(page.url()).searchParams.get("lang"), "en");
+      assert.equal(await page.locator(".docs-step-context").count(), 0);
+      const releaseLinks = await page.locator(".docs-outline a").evaluateAll(
+        (links) => links.map((link) => link.getAttribute("href"))
+      );
+      assert.ok(releaseLinks.length >= 2 && releaseLinks.every((href) => /^#\d{4}-\d{2}-\d{2}$/.test(href)));
+      await page.locator('.docs-outline a[href="#2026-12-24"]').click();
+      assert.ok(page.url().endsWith("#2026-12-24"));
+      await page.goto(`${base}/docs`);
+      await page.getByRole("searchbox").fill("changelog");
+      assert.equal(await page.locator(".docs-resources a").count(), 1);
+      await page.locator(".docs-resources a").click();
+      await page.getByRole("heading", { name: "Changelog", level: 1 }).waitFor();
       await page.goto(`${base}/docs/tutorials/publishing-your-first-cv`);
-      await page.locator(".docs-outline a").nth(1).click();
+      await page.locator('.docs-outline a[href="#four-steps"]').click();
       assert.ok(page.url().endsWith("#four-steps"));
 
       for (const width of [390, 768, 1440])
         for (const language of ["en", "pl"])
           for (const theme of ["dark", "light"]) {
             await page.setViewportSize({ width, height: 1000 });
-            for (const route of ["/docs", "/docs/tutorials/master-resume-basics"]) {
+            for (const route of ["/docs", "/docs/tutorials/master-resume-basics", "/docs/tutorials/changelog"]) {
               await page.goto(`${base}${route}?lang=${language}`);
               await page.locator("h1").waitFor();
               await page.evaluate(
@@ -193,7 +221,7 @@ test(
                 await page.screenshot({
                   path: path.join(
                     output,
-                    `${route === "/docs" ? "hub" : "article"}-${width}-${theme}.png`
+                    `${route === "/docs" ? "hub" : route.split("/").at(-1)}-${width}-${theme}.png`
                   ),
                   fullPage: route === "/docs"
                 });
@@ -208,6 +236,11 @@ test(
       assert.equal(await page.locator(".docs-sidebar").isVisible(), false);
       assert.equal(await menu.evaluate((el) => el === document.activeElement), true);
       assert.notEqual(await menu.evaluate((el) => getComputedStyle(el).outlineStyle), "none");
+      await menu.click();
+      await page.locator(".docs-nav").getByRole("link", { name: "Changelog", exact: true }).click();
+      await page.getByRole("heading", { name: "Changelog", level: 1 }).waitFor();
+      assert.equal(await page.locator(".docs-sidebar").isVisible(), false);
+      await page.goto(`${base}/docs`);
       await menu.click();
       await page.getByRole("link", { name: "Publishing your first LiveCV", exact: true }).click();
       await page.locator(".docs-article").waitFor();

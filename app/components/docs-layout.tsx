@@ -11,7 +11,8 @@ import {
   buildDocsSections,
   buildDocsTopics,
   docsHref,
-  FIRST_CV_GUIDE
+  FIRST_CV_GUIDE,
+  CHANGELOG_GUIDE
 } from "../lib/docs/presentation";
 import { formatAppMessage } from "../i18n/locale";
 import type { AppDictionary } from "../i18n/types";
@@ -51,7 +52,9 @@ export default function DocsLayout({
     ...(activeItem && activeGroup
       ? [
           { label: copy.title, href: docsHref("/docs") },
-          { label: activeGroup.key === "test-scenarios" ? copy.test_scenarios : copy.tutorials }
+          ...(activeHref === CHANGELOG_GUIDE ? [] : [
+            { label: activeGroup.key === "test-scenarios" ? copy.test_scenarios : copy.tutorials }
+          ])
         ]
       : [])
   ];
@@ -114,7 +117,9 @@ export default function DocsLayout({
               </Link>
               {sections.map((group) => (
                 <div key={group.key} className="docs-nav__group">
-                  <span className="docs-nav__label">{group.title}</span>
+                  {group.key !== "changelog" ? (
+                    <span className="docs-nav__label">{group.title}</span>
+                  ) : null}
                   {group.items.map((item) => (
                     <Link
                       key={item.href}

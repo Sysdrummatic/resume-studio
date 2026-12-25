@@ -30,7 +30,7 @@ export const AI_BOT_ROBOTS_ONLY_TOKENS = ["Google-Extended", "Applebot-Extended"
  * Anchored with $ or a trailing slash: robots.txt matches by prefix, and a bare
  * "/docs" would also allow a CV published under the slug "docs-team".
  */
-export const AI_BOT_ALLOWED_PATHS = ["/$", "/docs$", "/docs/", "/resume$", "/privacy$", "/terms$", "/login$", "/llms.txt$", "/llms-full.txt$", "/sitemap.xml$"] as const;
+export const AI_BOT_ALLOWED_PATHS = ["/$", "/docs$", "/docs/", "/blog$", "/blog/", "/resume$", "/privacy$", "/terms$", "/login$", "/llms.txt$", "/llms-full.txt$", "/sitemap.xml$"] as const;
 
 export function buildAiBotRobotsRule() {
   return {
@@ -52,6 +52,7 @@ export const RESERVED_PERSON_SLUGS = [
   "adminsettings",
   "animations",
   "api",
+  "blog",
   "components",
   "cv-templates",
   "dashboard",

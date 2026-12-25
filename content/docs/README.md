@@ -52,3 +52,34 @@ tests/docs-routes.test.mjs tests/beta-docs-site.test.mjs`. For isolated browser 
 set `$env:DOCS_BROWSER_TEST='1'` and run `node --test tests/docs-browser.test.mjs`.
 This checks real components in desktop/mobile, EN/PL and both themes; it does not
 exercise live authentication or Supabase.
+
+## Changelog
+
+The public Changelog is an ordinary localized Markdown document at
+`locales/<locale>/tutorials/changelog/changelog.md` and is reachable at
+`/docs/tutorials/changelog` (PL/EN). It has a dedicated sidebar item and hub
+section, is indexed with the other public docs, and does not change the
+four-step learning path or any access rules.
+
+Keep the dates in the two files identical and newest first, using `## YYYY-MM-DD`
+headings for date anchors. Group concise, user-facing descriptions below each
+date; link relevant tutorials if a user needs instructions. Update both
+translations and their `updatedAt` fields together. Do not copy raw commit logs,
+unreleased work, personal details, test accounts, or private repository data.
+Verify that each change is included in the main product version; if describing
+a production rollout rather than the merge, independently verify deployment.
+For the initial history, the main-branch evidence is:
+
+| Date (Europe/Warsaw) | Main-branch changes |
+| --- | --- |
+| 2026-12-24 | #335 (`8d83d0a`) |
+| 2026-12-23 | #337 (`a5249b0`) |
+| 2026-12-20 | #299, #325, #323, #319, #320 |
+| 2026-12-12 | #317, #322 |
+| 2026-10-18 | #239 (`94aa709`) |
+| 2026-10-10 | #215 (`6fff962`) |
+| 2026-10-08 | #205 (`192c851`) |
+
+A maintained user-facing Changelog is not an automatic dump of Git history.
+Unmerged PRs or previews are not released changes. In particular, do not claim
+physical-device performance from an emulated browser benchmark.

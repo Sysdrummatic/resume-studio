@@ -37,12 +37,13 @@ export type AppDictionary = {
     close_notification: string;
     skip_to_content: string;
   };
-  footer: { aria_label: string; docs: string; privacy: string; terms: string };
+  footer: { aria_label: string; docs: string; blog: string; privacy: string; terms: string };
   navigation: {
     personal_hub: string;
     dashboard: string;
     sample_cv: string;
     docs: string;
+    blog: string;
     sign_up: string;
     sign_in: string;
     primary_aria: string;
@@ -121,6 +122,7 @@ export type AppDictionary = {
     footer: {
       sample_resume: string;
       docs: string;
+      blog: string;
       faq: string;
       platform: string;
       privacy_policy: string;

@@ -20,6 +20,7 @@ export default function AppFooter() {
         <span>© 2026 OpenCiVera</span>
         <nav className="ocv-footer__links" aria-label={labels.aria_label}>
           <Link href="/docs">{labels.docs}</Link>
+          <Link href="/blog">{labels.blog}</Link>
           <Link href="/privacy">{labels.privacy}</Link>
           <Link href="/terms">{labels.terms}</Link>
         </nav>

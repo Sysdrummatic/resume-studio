@@ -1,0 +1,41 @@
+status: published
+category: engineering
+date: "2026-12-25"
+author: OpenCiVera
+cover: code
+featured: false
+locales:
+  pl:
+    title: "CV jako kod: po co komu YAML?"
+    description: "Dane o karierze mogą istnieć niezależnie od wyglądu dokumentu."
+    body: |
+      ## Dane i prezentacja
+
+      PDF jest świetnym dokumentem do przesłania, ale nie jest wygodnym formatem do aktualizowania danych. YAML pozwala zapisać informacje w ustrukturyzowany, czytelny sposób.
+
+      ## Przenośność
+
+      OpenCiVera obsługuje import oraz eksport danych CV. Dzięki temu wygląd dokumentu i jego treść nie muszą być przywiązane do jednego edytora.
+
+      ## Własne dane
+
+      Warto rozumieć strukturę pliku i zachować własną kopię. Przed importem sprawdź rozpoznane sekcje.
+
+      Przeczytaj [przewodnik CV as Code](/docs/tutorials/cv-as-code-yaml?lang=pl).
+  en:
+    title: "CV as code: why use YAML?"
+    description: "Career information can exist independently of document design."
+    body: |
+      ## Data and presentation
+
+      PDF is a useful document to send, but it is not convenient for updating underlying information. YAML stores information in a structured, readable form.
+
+      ## Portability
+
+      OpenCiVera supports importing and exporting CV data. Content and document design do not have to be tied to a single editor.
+
+      ## Your own data
+
+      Understand the file structure and keep your own copy. Review recognised sections before importing.
+
+      Read the [CV as Code guide](/docs/tutorials/cv-as-code-yaml?lang=en).

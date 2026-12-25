@@ -10,6 +10,7 @@ import {
   listDocNavGroups
 } from "../../../lib/docs/content";
 import { renderMarkdownWithOutline } from "../../../lib/docs/markdown";
+import { CHANGELOG_GUIDE } from "../../../lib/docs/presentation";
 import { getAppBaseUrl } from "../../../lib/env";
 import { safeJsonLdScript } from "../../../lib/jsonld";
 import { buildBreadcrumbListJsonLd, buildTechArticleJsonLd } from "../../../lib/jsonld-schemas";
@@ -87,6 +88,7 @@ export default async function DocPage({ params }: DocPageProps) {
   const { html, headings } = renderMarkdownWithOutline(doc.markdown);
   const baseUrl = getAppBaseUrl().replace(/\/+$/, "");
   const docPath = `/docs/${category}/${slug}`;
+  const isChangelog = docPath === CHANGELOG_GUIDE;
   const categoryTitle =
     locale === "en" ? DOC_CATEGORY_TITLES[category] : category === "test-scenarios" ? dictionary.docs.test_scenarios : dictionary.docs.tutorials;
   const docSchemas = [
@@ -100,7 +102,7 @@ export default async function DocPage({ params }: DocPageProps) {
     buildBreadcrumbListJsonLd([
       { name: "OpenCiVera", url: baseUrl },
       { name: "Docs", url: `${baseUrl}/docs` },
-      { name: categoryTitle, url: `${baseUrl}/docs#${category}` },
+      ...(isChangelog ? [] : [{ name: categoryTitle, url: `${baseUrl}/docs#${category}` }]),
       { name: doc.title, url: `${baseUrl}${docPath}` },
     ]),
   ];
@@ -109,7 +111,7 @@ export default async function DocPage({ params }: DocPageProps) {
     <DocsLayout
       groups={listDocNavGroups(showTestScenarios, locale, { publicOnly: !actor })}
       activeHref={`/docs/${category}/${slug}`}
-      toc={headings}
+      toc={isChangelog ? headings.filter((heading) => heading.depth === 2) : headings}
       locale={locale}
       copy={dictionary.docs}
     >
@@ -123,7 +125,7 @@ export default async function DocPage({ params }: DocPageProps) {
       <article className="docs-article">
         <div className="docs-article__meta">
           <span className="docs-tag">
-            {locale === "en" ? DOC_CATEGORY_TITLES[category] : category === "test-scenarios" ? dictionary.docs.test_scenarios : dictionary.docs.tutorials}
+            {isChangelog ? doc.title : categoryTitle}
           </span>
           {doc.locale !== locale ? <span>{dictionary.docs.article_fallback}</span> : null}
         </div>

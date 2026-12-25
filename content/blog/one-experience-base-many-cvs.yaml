@@ -1,0 +1,37 @@
+status: published
+category: product
+date: "2026-12-25"
+author: OpenCiVera
+cover: experience
+featured: true
+locales:
+  pl:
+    title: "Jedna baza doświadczeń. Wiele wersji CV."
+    description: "Dlaczego warto oddzielić historię kariery od konkretnej aplikacji o pracę."
+    body: |
+      Zwykle zmieniamy CV, kopiując poprzedni plik. Po kilku miesiącach trudno ustalić, która wersja zawiera najnowsze informacje.
+
+      ## Jedno źródło, różne cele
+
+      W OpenCiVera Baza doświadczeń jest prywatnym zapisem kariery. Możesz w niej przechowywać więcej informacji niż w pojedynczym CV, a następnie wybrać te, które pasują do określonej roli.
+
+      ## Wersja, nie kopia
+
+      LiveCV jest osobną, wybraną wersją. Zmieniasz jej wygląd i decydujesz, czy ją publikować. Publiczna wersja jest migawką; edycja Bazy nie zmienia jej automatycznie.
+
+      Zobacz [przykładowe LiveCV](/resume?lang=pl) lub [przewodnik po wersjach](/docs/tutorials/one-master-cv-many-versions?lang=pl).
+  en:
+    title: "One Experience Base. Many CV versions."
+    description: "Why the career record should be separate from a specific job application."
+    body: |
+      People often update a CV by copying the last file. After a few months it becomes difficult to tell which version contains the latest information.
+
+      ## One source, different goals
+
+      In OpenCiVera, the Experience Base is a private career record. Keep more information there than a single CV needs, then select what matters for a specific role.
+
+      ## A version, not a copy
+
+      A LiveCV is a selected version. Adjust its appearance and decide whether to publish it. The public version is a snapshot; editing the base does not automatically change it.
+
+      Explore the [sample LiveCV](/resume?lang=en) or [version guide](/docs/tutorials/one-master-cv-many-versions?lang=en).
