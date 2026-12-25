@@ -122,10 +122,7 @@ export type ResumeLanguageRow = {
   updated_at: string;
 };
 
-export type ResumeLanguageInput = {
-  code: string;
-  label: string;
-  shortLabel?: string;
+export type ResumeLanguageInput = ResumeUserLocaleInput & {
   labels?: Record<string, string>;
   isEnabled?: boolean;
 };
@@ -368,17 +365,10 @@ function getFallbackLanguageLabel(code: ResumeLocale) {
 }
 
 export function normalizeResumeLanguageInput(input: ResumeLanguageInput): ResumeLanguageInput {
-  const code = normalizeLocale(input.code);
-  const label = String(input.label || "").trim();
-  const shortLabel = String(input.shortLabel || code.toUpperCase())
-    .trim()
-    .toUpperCase()
-    .slice(0, 2);
+  const locale = normalizeResumeUserLocaleInput(input);
   const labels = normalizeLabelMap(input.labels);
   return {
-    code,
-    label,
-    shortLabel,
+    ...locale,
     labels: {
       ...PREVIEW_LABELS.en,
       ...labels,
@@ -393,7 +383,10 @@ export function normalizeResumeLanguageInput(input: ResumeLanguageInput): Resume
 }
 
 export function validateResumeLanguageInput(input: ResumeLanguageInput): string[] {
-  const normalized = normalizeResumeLanguageInput(input);
+  return validateNormalizedLocale(normalizeResumeLanguageInput(input));
+}
+
+function validateNormalizedLocale(normalized: ResumeUserLocaleInput): string[] {
   const errors: string[] = [];
   if (!/^[a-z]{2}$/.test(normalized.code)) {
     errors.push("Language code must be a two-letter ISO code.");
@@ -422,18 +415,7 @@ function normalizeResumeUserLocaleInput(input: ResumeUserLocaleInput): ResumeUse
 }
 
 export function validateResumeUserLocaleInput(input: ResumeUserLocaleInput): string[] {
-  const normalized = normalizeResumeUserLocaleInput(input);
-  const errors: string[] = [];
-  if (!/^[a-z]{2}$/.test(normalized.code)) {
-    errors.push("Language code must be a two-letter ISO code.");
-  }
-  if (!normalized.label) {
-    errors.push("Language name is required.");
-  }
-  if (!/^[A-Z]{2}$/.test(normalized.shortLabel || "")) {
-    errors.push("Short label must contain two uppercase letters.");
-  }
-  return errors;
+  return validateNormalizedLocale(normalizeResumeUserLocaleInput(input));
 }
 
 export async function fetchResumeLanguages(options: { enabledOnly?: boolean } = {}): Promise<ResumeLanguageRow[]> {
