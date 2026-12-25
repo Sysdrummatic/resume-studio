@@ -148,7 +148,7 @@ test("CV version actions render in a compact toolbar above the CV preview", () =
   // menu — both should be immediately visible next to "Open CV".
   const client = read("app/dashboard/dashboard-client.tsx");
 
-  const actionsIndex = client.indexOf('<div className="dashboard-library__actions">');
+  const actionsIndex = client.search(/<div className="dashboard-library__actions"(?:\s|>)/);
   const previewIndex = client.indexOf("<PresetPreviewModal");
   assert.ok(actionsIndex > -1, "dashboard action toolbar not found");
   assert.ok(previewIndex > -1, "PresetPreviewModal render not found");

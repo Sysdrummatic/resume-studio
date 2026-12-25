@@ -6,6 +6,7 @@ dictionary_files:
   - auth.yaml
   - dashboard.yaml
   - editor.yaml
+  - walkthroughs.yaml
   - admin.yaml
   - user.yaml
   - onboarding.yaml

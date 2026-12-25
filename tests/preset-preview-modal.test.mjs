@@ -28,6 +28,8 @@ const { outputText } = ts.transpileModule(readFileSync("app/dashboard/dashboard-
 const dashboardModule = { exports: {} };
 const dependencies = {
   "next/link": ({ children, ...props }) => createElement("a", props, children),
+  "../components/localized-link": ({ children, ...props }) => createElement("a", props, children),
+  "../components/product-walkthrough": { default: () => null, walkthroughStep: () => null },
   "./dashboard.css": {},
   "../lib/resume-schema": resumeSchema,
   "../i18n/locale": { formatAppMessage: (template, values = {}) => template.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? `{${key}}`)) },
@@ -75,6 +77,7 @@ const dependencies = {
     StatusToast: () => null,
     useStatusToast: () => ({ toast: null, showToast() {}, closeToast() {} }),
   },
+  "../components/guide-catalog": { default: () => null, useGuideRequest() {} },
   "../components/PublishSavedVersionModal": () => null,
   "../components/PublicationLanguageFields": { default: () => null, validatePublicationLanguages: () => null },
   "../components/resume-renderer/A4Sheet": { A4Sheet: ({ children }) => createElement("div", { "data-testid": "a4-sheet" }, children) },

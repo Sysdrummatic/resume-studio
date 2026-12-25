@@ -1,0 +1,181 @@
+walkthroughs:
+  title: Interaktywne przewodniki
+  description: Wybierz przewodnik. Możesz do niego wrócić w każdej chwili.
+  controls:
+    back: Wstecz
+    next: Dalej
+    last: Gotowe
+    skip: Zakończ przewodnik
+    progress: "Krok {current} z {total}"
+  experience:
+    launch: Jak zaktualizować Bazę doświadczeń
+    language:
+      title: Wybierz język treści
+      text: Wybierz wersję językową Bazy doświadczeń, którą chcesz zmienić. Język treści jest niezależny od języka aplikacji.
+    section:
+      title: Otwórz sekcję
+      text: Wybierz sekcję, na przykład Doświadczenie lub Umiejętności. Na telefonie użyj listy wyboru sekcji.
+    edit:
+      title: Zmień potrzebne dane
+      text: Użyj formularza lub trybu YAML, aby dodać wpis albo zmienić istniejący. Sprawdź podgląd i upewnij się, że edytujesz właściwy język.
+    save:
+      title: Zapisz w Bazie doświadczeń
+      text: Po zakończeniu przewodnika wybierz Zapisz Bazę doświadczeń, opcjonalnie dodaj opis zmian i potwierdź. Zapis dodaje punkt w historii wersji. Baza pozostanie prywatna, a opublikowane LiveCV nie zmienią się automatycznie.
+  publish:
+    launch: Jak opublikować LiveCV
+    select:
+      title: Zacznij od prywatnej wersji
+      text: W sekcji Twoje LiveCV wybierz prywatną wersję i uruchom przewodnik ponownie. Jeśli masz tylko opublikowane wersje, utwórz nową prywatną lub wybierz Edytuj i Zaktualizuj LiveCV, by zmienić treść pod istniejącym linkiem.
+    empty:
+      title: Najpierw utwórz prywatne LiveCV
+      text: Zapisz Bazę doświadczeń, a następnie użyj Utwórz LiveCV i wybierz treści. Wróć do przewodnika po zapisaniu i wybraniu prywatnej wersji.
+    languages:
+      title: Wybierz publiczne języki
+      text: Zaznacz języki, które chcesz udostępnić, i wybierz język domyślny. Odbiorcy zobaczą tylko udostępnione wersje.
+    visibility:
+      title: Sprawdź, kto może otworzyć link
+      text: Każdy, kto ma publiczny link, może zobaczyć opublikowaną treść. Brak indeksowania w wyszukiwarkach nie oznacza, że link jest prywatny.
+    finish:
+      title: Opublikuj, gdy wszystko jest gotowe
+      text: Zakończ przewodnik, sprawdź wybrane języki i samodzielnie wybierz Opublikuj. Po powrocie do panelu użyj Kopiuj link do LiveCV. Sama edycja Bazy nie aktualizuje publicznej strony.
+  appearance:
+    launch: Jak zmienić wygląd LiveCV
+    select:
+      title: Najpierw wybierz LiveCV
+      text: Wybierz LiveCV, którego wygląd chcesz zmienić, i uruchom przewodnik ponownie. Jeśli nie masz wersji, zapisz Bazę doświadczeń i wybierz Utwórz LiveCV.
+    template:
+      title: Wybierz szablon
+      text: Szablon zmienia wygląd tego LiveCV, a nie treść w Bazie doświadczeń. Jeśli zostawisz domyślny kolor szablonu, akcent dopasuje się do nowego szablonu.
+    color:
+      title: Dobierz kolor akcentu
+      text: Użyj pola Kolor główny, by zmienić akcent tej wersji. Własny kolor zostaje po zmianie szablonu.
+    layout:
+      title: Wybierz jedną lub dwie kolumny
+      text: Układ CV określa, czy to LiveCV ma jedną kolumnę, czy dwie. Zmienia tylko rozmieszczenie treści, a nie to, które wpisy są widoczne.
+    save_private:
+      title: Zapisz i sprawdź efekt
+      text: Zakończ przewodnik, wprowadź zmiany i wybierz Zapisz LiveCV. Użyj Otwórz LiveCV, by sprawdzić efekt. Wersja pozostanie prywatna do momentu publikacji.
+    save_public:
+      title: Sprawdź zmiany przed aktualizacją linku
+      text: Zaktualizuj LiveCV podmienia treść pod istniejącym publicznym linkiem. Zakończ przewodnik i potwierdź dopiero wtedy, gdy chcesz udostępnić zmiany odbiorcom.
+  catalog:
+    help: Pomoc i interaktywne przewodniki
+    all: Wszystkie interaktywne przewodniki
+    close: Zamknij przewodniki
+    editor: Baza doświadczeń
+    dashboard: LiveCV i udostępnianie
+  create:
+    launch: Jak utworzyć dopasowane LiveCV
+    missing:
+      title: Zacznij od Bazy doświadczeń
+      text: Najpierw uzupełnij i zapisz Bazę doświadczeń. Wróć tutaj, aby utworzyć prywatne LiveCV z wybranych wpisów.
+    name:
+      title: Nazwij nowe LiveCV
+      text: Użyj nazwy ułatwiającej rozróżnianie aplikacji, np. Backend Engineer. Wersja pozostanie prywatna do momentu publikacji.
+    summary:
+      title: Wybierz jeden profil zawodowy
+      text: Wybierz podsumowanie pasujące do stanowiska. Każde LiveCV wymaga dokładnie jednego podsumowania zawodowego.
+    entries:
+      title: Wybierz pasujące wpisy
+      text: Zaznacz doświadczenia, edukację, kursy i umiejętności istotne dla stanowiska. Niezaznaczone wpisy pozostają w prywatnej Bazie doświadczeń.
+    style:
+      title: Wybierz wygląd CV
+      text: Dobierz szablon, kolor i układ kolumn. Ta sama Baza doświadczeń pozwala tworzyć wiele dopasowanych CV.
+    save:
+      title: Zapisz prywatne LiveCV
+      text: Zakończ przewodnik, dokonaj wyboru i samodzielnie utwórz wersję. Wybierz ją w bibliotece i sprawdź podgląd przed publikacją.
+  update:
+    launch: Jak zaktualizować opublikowane LiveCV
+    missing:
+      title: Wybierz opublikowane LiveCV
+      text: Wybierz opublikowaną wersję, którą chcesz zmienić, i uruchom przewodnik ponownie. Prywatną wersję trzeba najpierw opublikować.
+    entries:
+      title: Sprawdź wybrane treści
+      text: Sama zmiana Bazy doświadczeń nie aktualizuje publicznej migawki. Sprawdź, które wpisy są wybrane dla tego LiveCV.
+    languages:
+      title: Sprawdź języki publikacji
+      text: Wybierz języki i język domyślny, które odbiorcy mają zobaczyć pod istniejącym linkiem.
+    confirm:
+      title: Zaktualizuj istniejący link świadomie
+      text: Zakończ przewodnik, sprawdź podgląd i ustawienia. Zaktualizuj LiveCV podmienia opublikowaną migawkę pod tym samym URL-em. Przewodnik niczego nie publikuje.
+  share:
+    launch: Jak udostępnić i pobrać LiveCV
+    missing:
+      title: Wybierz opublikowane LiveCV
+      text: Prywatny szkic nie jest publicznym linkiem. Najpierw opublikuj wybraną wersję, a potem wróć do przewodnika, aby skopiować lub pobrać dokument.
+    link:
+      title: Skopiuj link publiczny
+      text: Skopiuj link wybranej wersji i przekaż go właściwemu odbiorcy. Każdy, kto ma link, może go otworzyć.
+    preview:
+      title: Otwórz i sprawdź LiveCV
+      text: Otwórz CV i zweryfikuj język oraz publiczne treści. Podgląd w panelu może odzwierciedlać aktualny wybór, a publiczny link ostatnią opublikowaną migawkę.
+    exports:
+      title: Pobierz opublikowaną wersję
+      text: Menu ustawień oferuje eksport PDF i tekstu. Otwórz publiczne LiveCV, aby skorzystać z PDF i menu ATS Ready (CVasCode, TXT i YAML). Eksport korzysta z opublikowanej treści.
+  lifecycle:
+    launch: Jak zarządzać publicznym linkiem LiveCV
+    missing:
+      title: Najpierw wybierz LiveCV
+      text: Utwórz lub wybierz zwykłe LiveCV z biblioteki i uruchom przewodnik ponownie.
+    state:
+      title: Sprawdź status publiczny lub prywatny
+      text: Opublikowana wersja ma dostępny link. Prywatna nie jest dostępna publicznie. Indeksowanie przez wyszukiwarki i dostępność linku to różne kwestie.
+    menu:
+      title: Wycofaj publikację w razie potrzeby
+      text: Otwórz ustawienia wersji i wybierz Wycofaj publikację, aby odebrać publiczny dostęp. Prywatna wersja nie jest usuwana. Zrób to samodzielnie po zakończeniu przewodnika tylko wtedy, gdy chcesz.
+    restore:
+      title: Opublikuj ponownie tę samą wersję
+      text: Wybierz prywatną wersję i ponownie użyj Opublikuj. Istniejący link można przywrócić. Sprawdź treść i języki przed potwierdzeniem.
+  library:
+    launch: Jak zarządzać biblioteką LiveCV
+    empty:
+      title: Twoja biblioteka LiveCV jest pusta
+      text: Najpierw utwórz prywatne LiveCV z Bazy doświadczeń. Tu możesz później przeglądać i zarządzać wersjami.
+    filters:
+      title: Znajdź właściwą wersję
+      text: Wyszukuj po nazwie i filtruj wszystkie, publiczne lub prywatne wersje. Filtry nie zmieniają zapisanych CV.
+    preview:
+      title: Wybierz i sprawdź LiveCV
+      text: Wybierz wersję, aby zobaczyć jej akcje i aktualnie wybraną treść. Usunięcie filtra przywraca ukryty wybór, o ile nie wybierzesz innej wersji.
+    delete:
+      title: Bezpiecznie zarządzaj wersją
+      text: Menu ustawień pozwala edytować, publikować i usuwać wersję. Usunięcie wymaga potwierdzenia i różni się od wycofania publikacji. Przewodnik niczego nie usuwa.
+  import:
+    launch: Jak zaimportować istniejące CV
+    file:
+      title: Wybierz plik CV
+      text: Użyj przycisku importu dla PDF, DOCX, YAML lub TXT. Zakończ przewodnik przed wgraniem własnego dokumentu.
+    review:
+      title: Sprawdź rozpoznane informacje
+      text: Po wgraniu sprawdź podgląd importu, wybierz pasujące wpisy, zweryfikuj błędy i potwierdź dodanie danych do formularza. Nic nie jest publikowane.
+    save:
+      title: Sprawdź i zapisz Bazę doświadczeń
+      text: Zweryfikuj formularz i podgląd. Samodzielnie zapisz Bazę doświadczeń; zaimportowana treść nie jest automatycznie publiczna.
+  languages:
+    launch: Jak dodać język CV
+    add:
+      title: Otwórz zarządzanie językami
+      text: Użyj + Język, aby dodać dwuliterowy kod, nazwę i skrót lub zmienić język domyślny. Język aplikacji i język CV są niezależne.
+    translate:
+      title: Uzupełnij tłumaczenie treści
+      text: Wybierz nową zakładkę językową i uzupełnij tłumaczenie. Sprawdź wpisy przed zapisem.
+    parity:
+      title: Zachowaj zgodność wersji językowych
+      text: Dodawanie i usuwanie wpisów w formularzu wpływa na odpowiadające wersje językowe. Po ręcznej edycji YAML użyj Dopasuj, jeśli struktury się różnią, i sprawdź ostrzeżenia o utracie danych.
+    save:
+      title: Zapisz przed publikacją języków
+      text: Po zakończeniu zapisz Bazę doświadczeń. Języki udostępniane publicznie wybierz oddzielnie w oknie publikacji.
+  history:
+    launch: Jak odzyskać wcześniejszą Bazę doświadczeń
+    list:
+      title: Otwórz historię wersji
+      text: Każdy potwierdzony zapis tworzy rewizję wybranego języka. Niezapisany lokalny szkic jest przechowywany tylko w tej przeglądarce.
+    preview:
+      title: Sprawdź wcześniejszą rewizję
+      text: Wyświetl podgląd poprzedniej zapisanej rewizji, zanim ją przywrócisz. Sam podgląd nie zmienia aktualnego dokumentu.
+    restore:
+      title: Przywróć wersję świadomie
+      text: Zakończ przewodnik i samodzielnie przywróć wybraną rewizję, jeśli tego chcesz. Zastępuje to bieżącą Bazę doświadczeń w wybranym języku; publiczne linki nie zmieniają się automatycznie.
+    empty:
+      title: Brak wcześniejszej rewizji do przywrócenia
+      text: Zapisz Bazę doświadczeń, aby utworzyć historię. Lokalny szkic można osobno odzyskać lub odrzucić; odrzucenie usuwa niezapisane zmiany.

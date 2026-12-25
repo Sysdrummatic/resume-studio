@@ -75,6 +75,7 @@ export default async function DashboardPage() {
         draftPdfEnabled={draftPdfEnabled && actor.role === "admin"}
         dataTransferEnabled={dataTransferEnabled}
         indexingEnabled={indexingEnabled}
+        walkthroughsEnabled={!onboarding || onboarding.status === "completed"}
       />
     </div>
   );

@@ -624,3 +624,231 @@ test(
     }
   }
 );
+
+test(
+  "post-onboarding walkthroughs replay without saving or publishing (PL mobile, EN desktop)",
+  { skip: process.env.WALKTHROUGH_BROWSER_TEST !== "1", timeout: 240000 },
+  async () => {
+    const { chromium } = await import("playwright");
+    const { server, output, base } = await browserFixture("dashboard-browser");
+    let browser;
+    try {
+      browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
+      const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
+      page.setDefaultTimeout(7500);
+      const writes = [];
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.route("**/api/**", (route) => {
+        if (route.request().method() !== "GET") writes.push(route.request().url());
+        return route.fulfill({ json: {}, status: 501 });
+      });
+
+      await page.goto(base);
+      await page.getByRole("progressbar", { name: "Experience Base completeness" }).waitFor();
+      assert.equal(await page.getByTestId("walkthrough-tooltip").count(), 0, "walkthroughs never auto-start on Dashboard");
+      await page.getByRole("button", { name: "All interactive guides", exact: true }).click();
+      const catalog = page.getByRole("dialog", { name: "Interactive guides" });
+      await catalog.getByRole("button", { name: "How to create a tailored LiveCV", exact: true }).click();
+      const createTip = page.getByTestId("walkthrough-tooltip");
+      await createTip.getByRole("heading", { name: "Name the new LiveCV" }).waitFor();
+      const createDialog = page.getByRole("dialog", { name: "Create LiveCV", exact: true });
+      assert.equal(await createDialog.getByRole("button", { name: "Create LiveCV", exact: true }).isDisabled(), true);
+      await page.keyboard.press("Escape");
+      await createTip.waitFor({ state: "hidden" });
+      await createDialog.getByRole("button", { name: "Cancel", exact: true }).click();
+      await createDialog.waitFor({ state: "hidden" });
+      await page.getByRole("button", { name: "How to publish a LiveCV" }).click();
+      const tip = page.getByTestId("walkthrough-tooltip");
+      await tip.getByRole("heading", { name: "Start with a private version" }).waitFor();
+      await page.keyboard.press("Escape");
+      await tip.waitFor({ state: "hidden" });
+      await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "How to publish a LiveCV");
+
+      await page.locator(".dashboard-library-item").filter({ hasText: "Private designer" }).click();
+      await page.getByRole("button", { name: "How to publish a LiveCV" }).click();
+      const publish = page.getByRole("dialog", { name: "Publish LiveCV version", exact: true });
+      await tip.getByRole("heading", { name: "Choose public languages" }).waitFor();
+      await tip.getByRole("button", { name: "Next", exact: true }).focus();
+      await page.keyboard.press("Tab");
+      assert.equal(await tip.evaluate((element) => element.contains(document.activeElement)), true);
+      assert.equal(await publish.getByRole("button", { name: "Publish", exact: true }).isDisabled(), true);
+      await tip.getByRole("button", { name: "Next", exact: true }).click();
+      await tip.getByRole("heading", { name: "Check who can open the link" }).waitFor();
+      await tip.getByRole("button", { name: "Back", exact: true }).click();
+      await tip.getByRole("heading", { name: "Choose public languages" }).waitFor();
+      await tip.getByRole("button", { name: "Next", exact: true }).click();
+      await tip.getByRole("button", { name: "Next", exact: true }).click();
+      await tip.getByRole("heading", { name: "Publish when you are ready" }).waitFor();
+      await tip.getByRole("button", { name: "Done", exact: true }).click();
+      await tip.waitFor({ state: "hidden" });
+      assert.equal(await publish.isVisible(), true);
+      assert.equal(await publish.getByRole("button", { name: "Publish", exact: true }).isEnabled(), true);
+      await publish.getByRole("button", { name: "Cancel", exact: true }).click();
+      await publish.waitFor({ state: "hidden" });
+
+      await page.locator(".dashboard-library-item").filter({ hasText: "Published designer" }).click();
+      await page.getByRole("button", { name: "How to change the look of a LiveCV" }).click();
+      const versionEditor = page.getByRole("dialog", { name: "Edit LiveCV version", exact: true });
+      await tip.getByRole("heading", { name: "Choose a template" }).waitFor();
+      await tip.getByRole("button", { name: "Next", exact: true }).click();
+      await tip.getByRole("heading", { name: "Choose an accent color" }).waitFor();
+      await tip.getByRole("button", { name: "Next", exact: true }).click();
+      await tip.getByRole("heading", { name: "Choose one or two columns" }).waitFor();
+      await tip.getByRole("button", { name: "Next", exact: true }).click();
+      await tip.getByText(/Update LiveCV.*existing public link/).waitFor();
+      assert.equal(await versionEditor.getByRole("button", { name: "Update LiveCV", exact: true }).isDisabled(), true);
+      await page.keyboard.press("Escape");
+      await tip.waitFor({ state: "hidden" });
+      assert.equal(await versionEditor.isVisible(), true, "Escape stops the walkthrough before closing the editor");
+      await versionEditor.getByRole("button", { name: "Cancel", exact: true }).click();
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${base}/?pl`);
+      await page.evaluate(() => { document.documentElement.dataset.appTheme = "light"; });
+      await page.getByRole("progressbar", { name: "Kompletność Bazy doświadczeń" }).waitFor();
+      await page.locator(".dashboard-library-item").filter({ hasText: "Private designer" }).click();
+      await page.getByRole("button", { name: "Jak opublikować LiveCV", exact: true }).click();
+      const mobilePublish = page.getByRole("dialog", { name: "Opublikuj wersję LiveCV", exact: true });
+      for (const [index, title] of ["Wybierz publiczne języki", "Sprawdź, kto może otworzyć link", "Opublikuj, gdy wszystko jest gotowe"].entries()) {
+        await tip.getByRole("heading", { name: title }).waitFor();
+        const bounds = await tip.boundingBox();
+        assert.ok(bounds.x >= -1 && bounds.x + bounds.width <= 391, "dialog tooltip fits on a phone");
+        await tip.getByRole("button", { name: index === 2 ? "Gotowe" : "Dalej", exact: true }).click();
+      }
+      await tip.waitFor({ state: "hidden" });
+      await mobilePublish.getByRole("button", { name: "Anuluj", exact: true }).click();
+      await mobilePublish.waitFor({ state: "hidden" });
+      const editorGuideLink = page.getByRole("link", { name: "Jak zaktualizować Bazę doświadczeń" });
+      assert.match(await editorGuideLink.getAttribute("href"), /\/master-resume\?.*guide=experience/);
+      const fixture = await page.evaluate(() => window.dashboardFixture);
+      await page.route("**/api/resume/languages?withDocuments=true", (route) =>
+        route.fulfill({ json: { ok: true, languages: fixture.languageRows } })
+      );
+      await page.route("**/api/resume/document?locale=*", (route) => {
+        const language = new URL(route.request().url()).searchParams.get("locale");
+        return route.fulfill({ json: {
+          ok: true,
+          actor: { userId: "owner", displayName: "Ada Example", role: "user" },
+          document: fixture.documents.find((doc) => doc.locale === language),
+          revisions: page.url().includes("history-revisions") ? [
+            { id: "rev-2", revision_number: 2, change_note: "Updated", created_at: "2026-12-20T12:00:00Z" },
+            { id: "rev-1", revision_number: 1, change_note: "Original", created_at: "2026-12-19T12:00:00Z" },
+          ] : []
+        } });
+      });
+      // The fixture renders the real editor at ?editor instead of the authenticated App Router URL.
+      await page.goto(`${base}/?editor&pl&guide=experience`);
+      for (const [index, title] of ["Wybierz język treści", "Otwórz sekcję", "Zmień potrzebne dane", "Zapisz w Bazie doświadczeń"].entries()) {
+        await tip.getByRole("heading", { name: title }).waitFor();
+        const bounds = await tip.boundingBox();
+        assert.ok(bounds.x >= -1 && bounds.x + bounds.width <= 391, "tooltip fits a phone-width viewport");
+        if (index === 0) await page.screenshot({ path: path.join(output, "walkthrough-mobile-pl.png") });
+        await tip.getByRole("button", { name: index === 3 ? "Gotowe" : "Dalej", exact: true }).click();
+      }
+      await tip.waitFor({ state: "hidden" });
+      assert.equal(new URL(page.url()).searchParams.has("guide"), false, "used guide URL is cleared");
+      await page.getByRole("button", { name: "Jak zaktualizować Bazę doświadczeń" }).click();
+      await tip.getByRole("heading", { name: "Wybierz język treści" }).waitFor();
+      await tip.getByRole("button", { name: "Zakończ przewodnik" }).click();
+      await tip.waitFor({ state: "hidden" });
+      // Every new guide is available from the persistent header launcher. Test both
+      // desktop/EN and compact/PL without allowing mutations.
+      async function runCatalogGuide(label, title, steps, helpLabel, catalogTitle, nextLabel, doneLabel) {
+        await page.getByRole("button", { name: helpLabel, exact: true }).click();
+        const dialog = page.getByRole("dialog", { name: catalogTitle, exact: true });
+        await dialog.getByRole("button", { name: label, exact: true }).click();
+        await tip.getByRole("heading", { name: title, exact: true }).waitFor();
+        for (let n = 0; n < steps; n++) {
+          await tip.getByText(nextLabel === "Dalej" ? `Krok ${n + 1} z ${steps}` : `Step ${n + 1} of ${steps}`, { exact: true }).waitFor();
+          const bounds = await tip.boundingBox();
+          const size = page.viewportSize();
+          assert.ok(bounds && bounds.x >= -2 && bounds.x + bounds.width <= size.width + 2, "guide fits viewport: " + label);
+          await tip.getByRole("button", { name: n === steps - 1 ? doneLabel : nextLabel, exact: true }).click();
+        }
+        await tip.waitFor({ state: "hidden" });
+      }
+
+      for (const mobile of [false, true]) {
+        await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
+        const suffix = mobile ? "?pl" : "";
+        const controls = mobile
+          ? ["Pomoc i interaktywne przewodniki", "Interaktywne przewodniki", "Dalej", "Gotowe"]
+          : ["Help and interactive guides", "Interactive guides", "Next", "Done"];
+
+        await page.goto(base + suffix);
+        await page.locator(".dashboard-library-item").filter({ hasText: "Published designer" }).click();
+        await runCatalogGuide(mobile ? "Jak utworzyć dopasowane LiveCV" : "How to create a tailored LiveCV",
+          mobile ? "Nazwij nowe LiveCV" : "Name the new LiveCV", 5, ...controls);
+        await page.getByRole("button", { name: mobile ? "Anuluj" : "Cancel", exact: true }).click();
+        await page.getByRole("dialog").waitFor({ state: "hidden" });
+        await runCatalogGuide(mobile ? "Jak zaktualizować opublikowane LiveCV" : "How to update a published LiveCV",
+          mobile ? "Sprawdź wybrane treści" : "Review the selected content", 3, ...controls);
+        await page.getByRole("button", { name: mobile ? "Anuluj" : "Cancel", exact: true }).click();
+        await page.getByRole("dialog").waitFor({ state: "hidden" });
+        await runCatalogGuide(mobile ? "Jak udostępnić i pobrać LiveCV" : "How to share and download a LiveCV",
+          mobile ? "Skopiuj link publiczny" : "Copy the public link", 3, ...controls);
+        await runCatalogGuide(mobile ? "Jak zarządzać publicznym linkiem LiveCV" : "How to manage a public LiveCV link",
+          mobile ? "Sprawdź status publiczny lub prywatny" : "Check published or private status", 3, ...controls);
+        await runCatalogGuide(mobile ? "Jak zarządzać biblioteką LiveCV" : "How to manage the LiveCV library",
+          mobile ? "Znajdź właściwą wersję" : "Find the right version", 3, ...controls);
+        await page.goto(base + "/?editor" + (mobile ? "&pl" : ""));
+        await page.getByRole("button", { name: mobile ? "Jak zaktualizować Bazę doświadczeń" : "How to update the Experience Base" }).waitFor();
+        await runCatalogGuide(mobile ? "Jak zaimportować istniejące CV" : "How to import an existing CV",
+          mobile ? "Wybierz plik CV" : "Choose your CV file", 3, ...controls);
+        await runCatalogGuide(mobile ? "Jak dodać język CV" : "How to add a CV language",
+          mobile ? "Otwórz zarządzanie językami" : "Open language management", 4, ...controls);
+        await runCatalogGuide(mobile ? "Jak odzyskać wcześniejszą Bazę doświadczeń" : "How to recover an earlier Experience Base",
+          mobile ? "Otwórz historię wersji" : "Find the revision history", 2, ...controls);
+      }
+      await page.goto(base);
+      await page.getByRole("button", { name: "Help and interactive guides", exact: true }).click();
+      await page.getByRole("dialog", { name: "Interactive guides" }).getByRole("button", { name: "How to import an existing CV", exact: true }).click();
+      await page.waitForURL(/master-resume/);
+      await tip.getByRole("heading", { name: "Choose your CV file" }).waitFor();
+      await page.keyboard.press("Escape");
+      await tip.waitFor({ state: "hidden" });
+      // Same-page help must not reload the editor or discard its unsaved text.
+      await page.getByLabel("First name", { exact: true }).fill("Uncommitted example");
+      await runCatalogGuide("How to add a CV language", "Open language management", 4,
+        "Help and interactive guides", "Interactive guides", "Next", "Done");
+      assert.equal(await page.getByLabel("First name", { exact: true }).inputValue(), "Uncommitted example");
+      page.once("dialog", dialog => dialog.accept()); // discard only the synthetic unsaved test value
+      await page.goto(base + "/?editor&history-revisions&guide=history");
+      await tip.getByRole("heading", { name: "Find the revision history" }).waitFor();
+      await tip.getByRole("button", { name: "Next", exact: true }).click();
+      await tip.getByRole("heading", { name: "Inspect an earlier revision" }).waitFor();
+      await tip.getByRole("button", { name: "Next", exact: true }).click();
+      await tip.getByRole("heading", { name: "Restore only when you are ready" }).waitFor();
+      assert.equal(await page.locator('[data-walkthrough="experience-history-restore"]').isDisabled(), true);
+      await page.keyboard.press("Escape");
+      await tip.waitFor({ state: "hidden" });
+      await page.goto(base + "/?empty&guide=create");
+      await tip.getByRole("heading", { name: "Start with the Experience Base" }).waitFor();
+      await page.keyboard.press("Escape");
+      await tip.waitFor({ state: "hidden" });
+      await page.goto(base + "/?empty&guide=library");
+      await tip.getByRole("heading", { name: "Your LiveCV library is empty" }).waitFor();
+      await page.keyboard.press("Escape");
+      await tip.waitFor({ state: "hidden" });
+      const narrow = await browser.newPage({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+      try {
+        await narrow.goto(base + "/?header-help&pl");
+        const help = narrow.getByRole("button", { name: "Pomoc i interaktywne przewodniki", exact: true });
+        await help.waitFor();
+        const headerBounds = await narrow.locator(".ocv-topbar__end").boundingBox();
+        assert.ok(headerBounds.x + headerBounds.width <= 321, "header controls do not overflow at 320px");
+        const helpBounds = await help.boundingBox();
+        assert.ok(helpBounds.width >= 44 && helpBounds.height >= 44, "help remains a touch target");
+        await help.tap();
+        await narrow.getByRole("dialog", { name: "Interaktywne przewodniki", exact: true }).waitFor();
+        await narrow.screenshot({path: path.join(output, "guides-catalog-mobile-pl.png")});
+      } finally { await narrow.close(); }
+      assert.deepEqual(writes, [], "none of the guides creates, saves, or publishes anything");
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser?.close();
+      await new Promise((resolve) => server.close(resolve));
+    }
+  }
+);

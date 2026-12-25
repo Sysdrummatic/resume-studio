@@ -1,0 +1,18 @@
+.guide-catalog {
+  display: grid;
+  gap: var(--ocv-space-4, 16px);
+}
+.guide-catalog ul {
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.guide-catalog li > button {
+  width: 100%;
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: start;
+  min-height: var(--ocv-hit, 44px);
+}

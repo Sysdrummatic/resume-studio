@@ -1,5 +1,7 @@
 "use client";
 
+import ProductWalkthrough, { walkthroughStep } from "../components/product-walkthrough";
+import GuideCatalog, { useGuideRequest, type GuideId } from "../components/guide-catalog";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import OnboardingClient from "../onboarding/onboarding-client";
 import WorkspaceBreadcrumbs from "../components/workspace-breadcrumbs";
@@ -234,7 +236,12 @@ function clearLocalDraft(locale: string): void {
   }
 }
 
-export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding, testRun }: { draftPdfEnabled?: boolean; onboarding?: OnboardingState; testRun?: OnboardingTestRun } = {}) {
+export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding, testRun, walkthroughsEnabled = true }: {
+  draftPdfEnabled?: boolean;
+  onboarding?: OnboardingState;
+  testRun?: OnboardingTestRun;
+  walkthroughsEnabled?: boolean;
+} = {}) {
   const { locale: appLocale, dictionary } = useAppI18n();
   const editorText = (text: string) => dictionary.editor.text[text] ?? text;
   const { confirm, dialog: confirmDialog } = useConfirm({
@@ -250,6 +257,9 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
   const [onboardingImported, setOnboardingImported] = useState(onboarding?.imported ?? false);
   const searchParams = useSearchParams();
   const requestedPanel = searchParams.get("panel");
+  const [editorGuide, setEditorGuide] = useState<GuideId | null>(null);
+  const guideCopy = dictionary.walkthroughs;
+  const experienceGuide = guideCopy.experience;
 
   const {
     actor,
@@ -282,6 +292,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
     setActiveHighlights,
     highlightLosses,
   } = useMultiLocaleResumeDocuments(onboarding?.locale ?? searchParams.get("locale"), testRun);
+  const editorGuideActive = walkthroughsEnabled && !onboarding && editorGuide !== null && !isLoading && !loadError;
 
   const activeBuffer = buffers[locale];
   const resume = activeBuffer?.resume ?? defaultResumeDocument("");
@@ -362,6 +373,45 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
   const [activeSectionId, setActiveSectionId] = useState<string>(onboarding ? ONBOARDING_SECTIONS[onboarding.step - 2] ?? "personal" : EDITOR_SECTIONS[0].id);
   // Below 1020px the side panel leaves the grid and opens as a slide-over.
   const [isSidePanelOpen, setIsSidePanelOpen] = useState(false);
+  useGuideRequest("editor", walkthroughsEnabled && !onboarding, !isLoading && !loadError, startEditorGuide);
+
+  function startEditorGuide(id: GuideId) {
+    if (isBusy || isLanguageModalOpen || isSaveVersionModalOpen || importResult || isPreviewExpanded) return;
+    if (id === "import") { setEditorTab("human"); setIsSidePanelOpen(false); }
+    if (id === "history") { setSidePanelTab("history"); setIsSidePanelOpen(true); }
+    if (id === "languages" || id === "experience") { setEditorTab("human"); setIsSidePanelOpen(false); }
+    setEditorGuide(id);
+  }
+
+  function editorGuideSteps(id: GuideId) {
+    if (id === "import") return [
+      walkthroughStep("experience-import", guideCopy.import.file),
+      walkthroughStep("experience-edit", guideCopy.import.review),
+      walkthroughStep("experience-save", guideCopy.import.save),
+    ];
+    if (id === "languages") return [
+      walkthroughStep("experience-language", guideCopy.languages.add),
+      walkthroughStep("experience-sections", guideCopy.languages.translate),
+      walkthroughStep("experience-edit", guideCopy.languages.parity),
+      walkthroughStep("experience-save", guideCopy.languages.save),
+    ];
+    if (id === "history") return [
+      walkthroughStep("experience-history", guideCopy.history.list),
+      ...(revisions.length > 1 ? [
+        walkthroughStep("experience-history-preview", guideCopy.history.preview),
+        walkthroughStep("experience-history-restore", guideCopy.history.restore),
+      ] : [
+        walkthroughStep("experience-history-heading", guideCopy.history.empty),
+      ]),
+    ];
+    return [
+      walkthroughStep("experience-language", experienceGuide.language),
+      walkthroughStep("experience-sections", experienceGuide.section),
+      walkthroughStep("experience-edit", experienceGuide.edit),
+      walkthroughStep("experience-save", experienceGuide.save),
+    ];
+  }
+
   const yamlTextareaRef = useRef<HTMLTextAreaElement>(null);
   const sidePanelTabsRef = useRef<HTMLDivElement>(null);
   const [tabIndicator, setTabIndicator] = useState<{ left: number; width: number } | null>(null);
@@ -1361,11 +1411,23 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
         <header className="ocv-page-head resume-editor-page-head">
           <h1 className="ocv-title">{editorText("Master Resume")}</h1>
           <p className="ocv-lead">{editorText("Source for every CV version")}</p>
+          {walkthroughsEnabled && (
+            <div className="resume-editor-guide-button">
+              <button type="button" className="ocv-btn ocv-btn--small"
+                disabled={isLoading || Boolean(loadError)} onClick={() => startEditorGuide("experience")}>
+                {experienceGuide.launch}
+              </button>
+              <GuideCatalog scope="editor" />
+            </div>
+          )}
         </header>
       )}
 
+      {editorGuideActive && editorGuide && (
+        <ProductWalkthrough key={editorGuide} onEnd={() => setEditorGuide(null)} steps={editorGuideSteps(editorGuide)} />
+      )}
       <div className="resume-editor-layout">
-        <aside className="resume-editor-sidebar">
+        <aside className="resume-editor-sidebar" data-walkthrough="experience-sections">
           <EditorSectionNav groups={navGroups} activeId={activeSectionId} onSelect={handleSectionNavSelect} />
 
           <div className="resume-editor-completion">
@@ -1397,7 +1459,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
         </aside>
 
         <div className="resume-editor-toolbar">
-          <div className="resume-editor-toolbar__group">
+          <div className="resume-editor-toolbar__group" data-walkthrough="experience-language">
             <LocaleTabStrip
               variant="human"
               languageOptions={languageOptions}
@@ -1473,8 +1535,9 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
             <button
               className="ocv-btn ocv-btn--primary ocv-btn--small button--primary"
               type="button"
+              data-walkthrough="experience-save"
               onClick={() => setIsSaveVersionModalOpen(true)}
-              disabled={isBusy || isLoading || !parityStatus.ok}
+              disabled={isBusy || isLoading || !parityStatus.ok || editorGuideActive}
               title={!parityStatus.ok ? editorText("The language versions do not have the same entries. Use Match in the YAML editor before saving.") : undefined}
               aria-describedby={!parityStatus.ok ? "resume-editor-parity-status" : undefined}
             >
@@ -1490,6 +1553,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
           </label>
           <select
             id="resume-editor-section-select"
+            data-walkthrough="experience-sections"
             value={activeSectionId}
             onChange={(event) => handleSectionNavSelect(event.target.value)}
           >
@@ -1510,10 +1574,10 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
             <div className="resume-editor-restore-banner">
               <span>{formatAppMessage(editorText("Unsaved local draft from {time} found for this language version."), { time: formatClockTime(restorableDraft.savedAt) })}</span>
               <div className="actions-row">
-                <button type="button" className="ocv-btn ocv-btn--small" onClick={restoreLocalDraft}>
+                <button type="button" className="ocv-btn ocv-btn--small" disabled={editorGuideActive} onClick={restoreLocalDraft}>
                   {editorText("Restore")}
                 </button>
-                <button type="button" className="ocv-btn ocv-btn--small" onClick={discardLocalDraft}>
+                <button type="button" className="ocv-btn ocv-btn--small" disabled={editorGuideActive} onClick={discardLocalDraft}>
                   {editorText("Delete")}
                 </button>
               </div>
@@ -1522,7 +1586,7 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
 
           {editorTab === "human" ? <ImportCvBanner isBusy={isImporting} compact={completion.percent === 100} onFileSelected={(file) => void handleImportFile(file)} /> : null}
 
-          <header className="resume-editor-workspace__header">
+          <header className="resume-editor-workspace__header" data-walkthrough="experience-edit">
             <h2>
               {editorTab === "yaml" ? "YAML" : editorText(activeSection.label)}
               {editorTab === "yaml" ? (
@@ -1822,8 +1886,8 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                 </p>
               </div>
             ) : (
-              <div className="resume-editor-side-panel__history">
-                <h2>{editorText("Revision history")}</h2>
+              <div className="resume-editor-side-panel__history" data-walkthrough="experience-history">
+                <h2 data-walkthrough="experience-history-heading">{editorText("Revision history")}</h2>
                 {revisions.length === 0 && !hasUnsavedDraft ? (
                   <p className="cv-preview__placeholder">{editorText("No revisions yet.")}</p>
                 ) : (
@@ -1840,11 +1904,11 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                         </div>
                         <div className="actions-row">
                           {restorableDraft ? (
-                            <button type="button" className="ocv-btn ocv-btn--small" onClick={restoreLocalDraft}>
+                            <button type="button" className="ocv-btn ocv-btn--small" disabled={editorGuideActive} onClick={restoreLocalDraft}>
                               {editorText("Restore")}
                             </button>
                           ) : null}
-                          <button type="button" className="ocv-btn ocv-btn--small ocv-btn--outline-danger" onClick={discardLocalDraft}>
+                          <button type="button" className="ocv-btn ocv-btn--small ocv-btn--outline-danger" disabled={editorGuideActive} onClick={discardLocalDraft}>
                             {editorText("Delete")}
                           </button>
                         </div>
@@ -1871,16 +1935,18 @@ export default function EditorCanvasClient({ draftPdfEnabled = true, onboarding,
                               <button
                                 type="button"
                                 className="ocv-btn ocv-btn--small"
+                                data-walkthrough={index === 1 ? "experience-history-preview" : undefined}
                                 onClick={() => void previewRevision(revision)}
-                                disabled={isBusy || !documentRow}
+                                disabled={isBusy || !documentRow || editorGuideActive}
                               >
                                 {isBeingViewed ? editorText("Viewing") : editorText("Preview")}
                               </button>
                               <button
                                 type="button"
                                 className="ocv-btn ocv-btn--small"
+                                data-walkthrough={index === 1 ? "experience-history-restore" : undefined}
                                 onClick={() => void rollbackToRevision(revision.revision_number)}
-                                disabled={isBusy || !documentRow}
+                                disabled={isBusy || !documentRow || editorGuideActive}
                               >
                                 {editorText("Rollback")}
                               </button>
