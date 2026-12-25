@@ -64,6 +64,8 @@ try {
         const landing = async (expected) => {
           await theme(page, expected);
           await page.waitForSelector("[data-stage-root][data-ready]");
+          // The scene fades in after data-ready; mid-fade the paper blends with the dark portal.
+          await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-lens]")).opacity === "1");
           await page.evaluate(() => document.fonts.ready);
           const hero = await page.locator('[data-obj="card-3"]').boundingBox();
           const [portal, paper] = await pixels(page, name + "-landing-" + expected, [
