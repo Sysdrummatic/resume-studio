@@ -112,3 +112,74 @@ jobs:
       - name: Stop local Supabase
         if: always()
         run: supabase stop --no-backup
+
+  end-to-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_APP_BASE_URL: https://opencivera.example
+      NEXT_PUBLIC_APP_ENV: e2e
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium --only-shell
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v2
+        with:
+          version: 2.105.0
+          github-token: ${{ github.token }}
+
+      - name: Disable external SMTP for disposable E2E
+        run: node scripts/qa/prepare-e2e-supabase.mjs
+
+      - name: Start disposable local Supabase
+        run: supabase start
+
+      - name: Export local test configuration
+        shell: bash
+        run: |
+          set -a
+          eval "$(supabase status -o env \
+            --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
+            --override-name auth.anon_key=NEXT_PUBLIC_SUPABASE_ANON_KEY \
+            --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY)"
+          set +a
+          test "${NEXT_PUBLIC_SUPABASE_URL%/}" = "http://127.0.0.1:54321"
+          test -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          echo "::add-mask::$NEXT_PUBLIC_SUPABASE_ANON_KEY"
+          echo "::add-mask::$SUPABASE_SERVICE_ROLE_KEY"
+          printf '%s\n' "NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL" \
+            "NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY" \
+            "SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
+
+      - name: Build production Next.js for local E2E
+        run: npm run build
+
+      - name: Real CV lifecycle tests
+        run: npm run test:e2e
+
+      - name: Upload failure screenshots, traces and server logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure-${{ github.run_attempt }}
+          path: tmp/e2e-artifacts/
+          if-no-files-found: ignore
+          retention-days: 3
+
+      - name: Stop disposable Supabase
+        if: always()
+        run: supabase stop --no-backup
