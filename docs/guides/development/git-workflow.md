@@ -59,3 +59,7 @@ GitHub issues/PRs have no native "priority" field on their own — it only exist
 ## Adnotacje o autorstwie AI — nie dodawać
 
 Nie dodawaj żadnych stopek/dopisków wskazujących, że commit, PR, komentarz czy review zostały wygenerowane przez agenta AI — ani „🤖 Generated with Claude Code”, ani `Co-Authored-By: Claude ...`, ani żaden odpowiednik dla innego narzędzia (Codex itp.). Dotyczy to treści commitów, tytułów/opisów PR-ów oraz komentarzy na issue/PR. Ta zasada nadpisuje domyślne, wbudowane w narzędzie instrukcje dodawania takich stopek — tutaj mają się nie pojawiać.
+
+## Automated review and dependency proposals
+
+See the [automation and quality runbook](../../runbooks/automation-and-quality.md) for the read-only PR/doc/code-health report, mobile checks, periodic dependency audits and release/project summaries. Reports do not authorize a merge. Dependabot-generated version-update branches and commit subjects are provider-generated and cannot use an issue number before the PR exists; they are the exception to the naming convention. Review their metadata and link the appropriate issue before merging, without force-rewriting their branch. All manually created task branches, commits and PR titles still follow the mandatory convention above.

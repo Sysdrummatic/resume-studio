@@ -1,0 +1,105 @@
+name: Mobile Performance Gate
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - 'app/**/*.tsx'
+      - 'app/**/*.css'
+      - 'app/components/**'
+      - 'app/i18n/**'
+      - 'app/lib/sample-resume*'
+      - 'app/lib/env.ts'
+      - 'public/**'
+      - 'proxy.ts'
+      - 'next.config.*'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/qa/landing-performance.mjs'
+      - 'scripts/qa/mobile-performance-*.mjs'
+      - 'tests/mobile-performance-gate.test.mjs'
+      - '.github/workflows/mobile-performance.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-performance-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  landing-mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_APP_BASE_URL: https://opencivera.example
+      QA_CPU_RATE: '2'
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+          persist-credentials: false
+
+      - name: Checkout baseline
+        id: baseline_checkout
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+
+      - name: Install candidate dependencies and benchmark Chromium
+        working-directory: candidate
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium --only-shell
+
+      - name: Build baseline
+        id: baseline_build
+        if: steps.baseline_checkout.outcome == 'success'
+        continue-on-error: true
+        working-directory: baseline
+        run: |
+          npm ci
+          npm run build
+
+      - name: Measure baseline with candidate benchmark
+        if: steps.baseline_build.outcome == 'success'
+        continue-on-error: true
+        working-directory: candidate
+        run: node scripts/qa/mobile-performance-run.mjs ../baseline "$RUNNER_TEMP/mobile-performance/base"
+
+      - name: Build candidate
+        working-directory: candidate
+        run: npm run build
+
+      - name: Measure candidate and assert behavior
+        working-directory: candidate
+        run: node scripts/qa/mobile-performance-run.mjs . "$RUNNER_TEMP/mobile-performance/head"
+
+      - name: Compare mobile diagnostics
+        if: always()
+        working-directory: candidate
+        run: |
+          node scripts/qa/mobile-performance-compare.mjs \
+            "$RUNNER_TEMP/mobile-performance/base/metrics.json" \
+            "$RUNNER_TEMP/mobile-performance/head/metrics.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload diagnostics and server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-performance-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mobile-performance/
+          if-no-files-found: ignore
+          retention-days: 7

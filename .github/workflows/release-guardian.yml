@@ -1,0 +1,46 @@
+name: Release Guardian
+
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: "35 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: read
+
+concurrency:
+  group: release-guardian
+  cancel-in-progress: true
+
+jobs:
+  production-read-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Inspect public production and deployment provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          mkdir -p tmp/release-guardian
+          status=0
+          node scripts/qa/release-guardian.mjs | tee tmp/release-guardian/report.md || status=$?
+          cat tmp/release-guardian/report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Upload release evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-guardian
+          path: tmp/release-guardian/report.md
+          retention-days: 7
+          if-no-files-found: warn
